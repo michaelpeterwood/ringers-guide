@@ -136,7 +136,70 @@ export function NotebookChamber() {
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
       <button type="button" class="nc-ctl nc-method" data-tap="control"><small>Method</small> Plain Bob Minor</button>
-      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine}>Ring with the band <span aria-hidden="true">→</span></button>
+      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (mine) location.hash = `#/notebook-ringing?rope=${mine}`; }}>Ring with the band <span aria-hidden="true">→</span></button>
+    </div>
+  );
+}
+
+// Plain Bob Minor, first lead, worked out from its place notation (x16x16x16x16x16 then 12 at the lead end).
+function plainBobMinorLead(): number[][] {
+  const rows = [[1, 2, 3, 4, 5, 6]];
+  const pn = ['x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '12'];
+  for (const n of pn) {
+    const prev = rows[rows.length - 1];
+    const next = prev.slice();
+    const stay = n === 'x' ? [] : n.split('').map((c) => +c - 1);
+    for (let i = 0; i < 6; i++) {
+      if (stay.includes(i)) continue;
+      if (i + 1 < 6 && !stay.includes(i + 1)) { next[i] = prev[i + 1]; next[i + 1] = prev[i]; i++; }
+    }
+    rows.push(next);
+  }
+  return rows;
+}
+const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place'];
+
+export function NotebookRinging() {
+  document.documentElement.dataset.skin = 'notebook';
+  const mine = +q('rope', '3');
+  const at = +q('row', '3');
+  const rows = plainBobMinorLead();
+  const row = rows[at];
+  const pos = row.indexOf(mine);
+  const follow = pos === 0 ? 0 : row[pos - 1];
+  const cw = 30, rh = 33;
+  const path = (b: number) => rows.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
+  return (
+    <div class="nb nc nc-ui-h nc-col-3 nc-num-2 nr">
+      <Defs />
+      <div class="nc-stage">
+        <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
+        <div class="nr-wash" />
+        {ROPES.map((r) => (
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${follow === r.n ? ' is-follow' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`}>
+            {mine === r.n && <button type="button" class="nr-band" data-tap="control" aria-label="Pull your rope" />}
+            <span class="nc-line" />
+            <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
+            <span class="nc-num">{r.n}</span>
+            {follow === r.n && <span class="nr-follow">Follow</span>}
+          </div>
+        ))}
+      </div>
+      <p class="nr-cue">{PLACE[pos]}.{follow ? ` Follow the ${follow}.` : ''}</p>
+      <div class="nr-line" role="img" aria-label={`Your line in Plain Bob Minor, rope ${mine}`}>
+        <b>Your line</b>
+        <div class="nr-grid" style={`width:${cw * 6}px;height:${rh * rows.length}px`}>
+          <i style={`top:${at * rh}px;height:${rh}px`} />
+          <svg viewBox={`0 0 ${cw * 6} ${rh * rows.length}`}>
+            <polyline points={path(1)} fill="none" stroke="#a5382f" stroke-width="3" stroke-linejoin="round" />
+            <polyline points={path(mine)} fill="none" stroke="#2a4778" stroke-width="5" stroke-linejoin="round" />
+          </svg>
+          {rows.map((r, i) => r.map((b, j) => <span class={b === mine ? 'me' : ''} style={`left:${j * cw}px;top:${i * rh}px;width:${cw}px;height:${rh}px`}>{b}</span>))}
+        </div>
+      </div>
+      <p class="nc-ctl nr-status">Plain Bob Minor <small>change {at}</small></p>
+      <p class="nr-hint">Tap the gold band to pull your rope</p>
+      <button type="button" class="nc-ctl nc-ring nr-stop" data-tap="control" onClick={() => { location.hash = '#/notebook-chamber'; }}>Stop</button>
     </div>
   );
 }
