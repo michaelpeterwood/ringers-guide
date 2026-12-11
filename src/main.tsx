@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { App } from './app';
 import { Gallery, GallerySecond } from './design/gallery';
+import { Sample } from './design/sample';
 import type { TextSetting } from './design/tokens';
 import './design/design.css';
 import './app.css';
@@ -11,6 +12,7 @@ const text = (new URLSearchParams(query).get('text') ?? 'standard') as TextSetti
 document.documentElement.dataset.text = text;
 const root = document.getElementById('app')!;
 if (route === '#/design') render(<Gallery initial={text} />, root);
+else if (route === '#/sample') render(<Sample skin={new URLSearchParams(query).get('skin') ?? 'current'} />, root);
 else if (route === '#/design2') render(<GallerySecond />, root);
 else render(<App />, root);
 addEventListener('hashchange', () => location.reload());

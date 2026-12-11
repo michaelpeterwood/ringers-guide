@@ -1,0 +1,10 @@
+.smp{display:grid;grid-template-columns:1fr 1fr;height:100vh;min-height:820px;background:var(--paper)}
+.smp p,.smp h1{margin:0}
+.smp-l{padding:28px 32px;display:flex;flex-direction:column;gap:14px}
+.smp-top{display:flex;gap:12px;margin-bottom:6px}
+.smp-two{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;align-items:center}
+.smp-r{position:relative;background:url(/ringers-guide/sample/room-6.jpg) center/cover;display:flex;flex-direction:column;justify-content:space-between;padding:0 24px 24px}
+.smp-ropes{display:flex;justify-content:space-between}
+.smp-ropes .rope-strip{flex:1}
+.smp-hint{color:var(--ink);text-align:center;margin-bottom:12px!important}
+@media (max-width:699px){.smp{grid-template-columns:1fr;height:auto}.smp-l{padding:54px 16px 16px}.smp-r{padding:0 12px 26px;min-height:640px}.smp-two{grid-template-columns:1fr}}

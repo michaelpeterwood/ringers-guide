@@ -4,6 +4,8 @@
   --go:#9e1f2b;--sound:#2a4778;--gold:#c99a2e;--gold-wash:#fbf1d6;--gold-leaf:#e2c37a;--gold-text:#6b4c0f;
   --selected-wash:#eef2f8;--sea:#eaf0f1;--board:#151411;--glass:#fbfaf7;--rope:#f3e6c8;--rope-edge:#2a1a0c;
   --waiting:#e7e2d8;--track:#e9e4da;
+  --on-go:#ffffff;--on-sound:#ffffff;--sel:var(--ink);--on-sel:var(--card);--on-his:var(--ink);--glass-a:rgb(251 250 247/.92);--bw:1.5px;--r-ctl:18px;--r-main:20px;
+  --sh-main:0 8px 20px rgb(120 20 30/.3);--sh-soft:0 2px 10px rgb(0 0 0/.14);--sh-ctl:none;--press-y:0px;
   --ts:1;
   /* iPhone */
   --fs-title:28px;--fs-title-large:44px;--fs-body:21px;--fs-second:19px;
