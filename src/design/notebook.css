@@ -76,3 +76,18 @@
 /* c: bare writing on the painting */
 .nb.nc-ui-c .nc-ctl{color:#fff7e2;text-shadow:0 0 6px #1a0f08,0 2px 3px #1a0f08,0 0 18px rgba(20,10,4,.9)}
 .nb.nc-ui-c .nc-ring{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
+
+/* rope number designs, ?num= */
+/* 1 tied paper label */
+.nc-num-1 .nc-num{left:calc(50% + 1.05em);top:33%;transform:translate(-50%,-50%) rotate(7deg);border-radius:3px 9px 9px 3px;border:1.5px solid #5a4a36;background:#f1e6cc;min-width:1.5em;padding:0 .1em 0 .25em;box-shadow:2px 3px 4px rgba(30,20,10,.4)}
+.nc-num-1 .nc-num::before{content:"";position:absolute;right:100%;top:50%;width:.75em;border-top:2px solid #6b5a43;transform:rotate(-12deg);transform-origin:right}
+.nc-num-1 .nc-rope.is-mine .nc-num{background:#1d1916;color:#fff6e0;border-color:#1d1916;box-shadow:0 0 0 3px #f1e6cc,2px 4px 6px rgba(30,20,10,.5)}
+/* 2 painted numeral, no disc */
+.nc-num-2 .nc-num{background:none;border:0;box-shadow:none;left:calc(50% + .75em);top:34%;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;color:#fbf3df;text-shadow:0 0 3px #1a0f08,0 2px 2px #1a0f08,0 0 10px rgba(20,10,4,.9);font-size:calc(30px*var(--s) + 12px)}
+.nc-num-2 .nc-rope.is-mine .nc-num{background:none;box-shadow:none;border:0;color:#ffd767;font-size:calc(52px*var(--s) + 16px)}
+/* 3 small brass disc */
+.nc-num-3 .nc-num{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;border-radius:50%;border:2px solid #5d4312;background:radial-gradient(circle at 35% 30%,#f3dc97,#c49a3a 55%,#8f6a1d);color:#2a1c05;text-shadow:0 1px 0 rgba(255,240,190,.6);min-width:1.45em;line-height:1.45;font-size:calc(22px*var(--s) + 12px)}
+.nc-num-3 .nc-rope.is-mine .nc-num{background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b93f 55%,#a87c1c);color:#2a1c05;border-color:#2a1c05;box-shadow:0 0 0 4px #fff3c4,0 0 14px 6px rgba(255,220,120,.7);font-size:calc(36px*var(--s) + 14px)}
+/* 4 oak roundel */
+.nc-num-4 .nc-num{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;border-radius:50%;border:2px solid #24140a;background:radial-gradient(circle at 40% 30%,#6a4426,#3c2413);color:#f6e9c8;min-width:1.45em;line-height:1.45;font-size:calc(22px*var(--s) + 12px)}
+.nc-num-4 .nc-rope.is-mine .nc-num{background:radial-gradient(circle at 40% 30%,#b8402f,#7d231b);border-color:#f6e9c8;color:#fff3cf;box-shadow:0 0 0 3px #24140a,3px 5px 8px rgba(30,20,10,.5);font-size:calc(36px*var(--s) + 14px)}
