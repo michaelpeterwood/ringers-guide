@@ -1,0 +1,26 @@
+/* Design tokens from the build specification (D-12). Mirrors tokens.ts. Sizes are points (CSS px). */
+:root{
+  --paper:#f7f5f1;--card:#ffffff;--ink:#1b1a17;--ink2:#4d4a43;--line:#e3ded4;--control-line:#cfc6b5;
+  --go:#9e1f2b;--sound:#2a4778;--gold:#c99a2e;--gold-wash:#fbf1d6;--gold-leaf:#e2c37a;--gold-text:#6b4c0f;
+  --selected-wash:#eef2f8;--sea:#eaf0f1;--board:#151411;--glass:#fbfaf7;--rope:#f3e6c8;--rope-edge:#2a1a0c;
+  --waiting:#e7e2d8;--track:#e9e4da;
+  --ts:1;
+  /* iPhone */
+  --fs-title:28px;--fs-title-large:44px;--fs-body:21px;--fs-second:19px;
+  --h-main:66px;--h-control:56px;--h-row:56px;--margin:16px;--gap:10px;--pill-left:16px;--pill-top:54px;
+  --font-read:"Atkinson Hyperlegible Next Variable","Atkinson Hyperlegible Next",system-ui,sans-serif;
+  --font-title:"Literata Variable",Literata,Georgia,serif;
+  --tap:150ms;
+}
+@media (min-width:700px){
+  :root{
+    --fs-title:36px;--fs-title-large:60px;--fs-body:22px;--fs-second:20px;
+    --h-main:72px;--h-control:60px;--h-row:64px;--margin:32px;--gap:12px;--pill-left:32px;--pill-top:28px;
+  }
+}
+:root[data-text="large"]{--ts:1.15}
+:root[data-text="larger"]{--ts:1.3}
+/* A plain zero: Atkinson's zero is slashed, and 0 stands for the tenth bell. */
+@font-face{font-family:"Atkinson Hyperlegible Next Variable";font-weight:400;src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Liberation Sans");unicode-range:U+30}
+@font-face{font-family:"Atkinson Hyperlegible Next Variable";font-weight:500;src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Liberation Sans");unicode-range:U+30}
+@font-face{font-family:"Atkinson Hyperlegible Next Variable";font-weight:700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Helvetica Neue Bold"),local("HelveticaNeue-Bold"),local("Liberation Sans Bold");unicode-range:U+30}

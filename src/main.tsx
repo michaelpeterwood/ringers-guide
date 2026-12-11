@@ -1,5 +1,16 @@
 import { render } from 'preact';
 import { App } from './app';
+import { Gallery, GallerySecond } from './design/gallery';
+import type { TextSetting } from './design/tokens';
+import './design/design.css';
 import './app.css';
 
-render(<App />, document.getElementById('app')!);
+// "#/design" shows the component page the design checks measure. "#/design2" is its second sample screen.
+const [route, query = ''] = location.hash.split('?');
+const text = (new URLSearchParams(query).get('text') ?? 'standard') as TextSetting;
+document.documentElement.dataset.text = text;
+const root = document.getElementById('app')!;
+if (route === '#/design') render(<Gallery initial={text} />, root);
+else if (route === '#/design2') render(<GallerySecond />, root);
+else render(<App />, root);
+addEventListener('hashchange', () => location.reload());
