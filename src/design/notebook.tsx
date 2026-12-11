@@ -14,7 +14,7 @@ const Defs = () => (
         <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
       </filter>
       <filter id="nb-wobble"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="3" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" /></filter>
-      <filter id="nb-doodle" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" /></filter>
+      <filter id="nb-doodle" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="5" /></filter>
       <filter id="nb-fuzz" x="-30%" y="-10%" width="160%" height="120%">
         <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="9" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="11" />
@@ -33,19 +33,25 @@ const Defs = () => (
 
 // Pencil doodle icons in the owner's hand. House = home tower. (A sally icon will mark other towers he rang at.)
 const House = () => (
-  <svg class="nb-mark-i" viewBox="0 0 84 72" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M16 44l8-9 5 12 7-14 5 15 8-15 5 14 8-12 4 12M18 54l9-8 6 9 8-10 6 10 8-9 7 9" stroke="#d2a52c" stroke-width="5" opacity=".75" filter="url(#nb-doodle)" />
-    <g stroke="#3f3a36" stroke-width="1.7" filter="url(#nb-doodle)">
-      <path d="M5 36C16 26 29 16 41 5c12 9 24 19 37 31" />
-      <path d="M8 37C20 27 30 18 42 8c10 8 21 17 33 27" stroke-width="1.1" />
-      <path d="M14 32c-1 11 0 22 1 33 17 2 35 2 54-1 0-11 1-21 0-32" />
-      <path d="M16 63c18 3 34 2 51 0" stroke-width="1.1" />
-      <path d="M35 65c0-7-1-14 0-21 4-1 9-1 13 0 1 7 0 14 0 21" />
-      <path d="M45 55l1 1" stroke-width="2.4" />
-      <path d="M20 40c4-1 7-1 10 0v9c-3 1-7 1-10 0zM25 40v9M20 45h10M54 40c3-1 7-1 10 0v9c-3 1-6 1-10 0z M59 40v9M54 45h10" stroke-width="1.3" />
-      <path d="M56 17c0-4 0-8 1-12 3-1 5-1 8 0 0 6 0 12 1 19" />
-      <path d="M60 2c-3-4 3-6 1-10M66 1c3-3-2-6 2-9" stroke-width="1.1" />
-      <path d="M2 67c9-3 16 2 25-1s18 2 28 0 18-2 27 1" stroke-width="1.2" />
+  <svg class="nb-mark-i" viewBox="0 0 96 84" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g stroke="#4a4541" filter="url(#nb-doodle)">
+      {/* walls: one go round, corners overshoot, second pass doesn't quite match */}
+      <path d="M17 40c-2 12 1 24-1 37 16 3 37-2 56 2 3-13-2-26 1-41" stroke-width="2.6" />
+      <path d="M20 44c1 10-2 20 0 30M68 42c-2 12 2 22-1 33" stroke-width="1.3" />
+      {/* roof: lopsided, lines run past the eaves */}
+      <path d="M4 46C17 33 30 22 46 7c11 12 25 22 41 37" stroke-width="2.8" />
+      <path d="M9 40c12-9 22-20 36-29M49 12c9 9 19 17 31 27" stroke-width="1.3" />
+      <path d="M30 31l8-3-5 8 10-5-6 9 11-6-5 9 10-4" stroke-width="1.4" />
+      {/* chimney, crooked, with a curl of smoke */}
+      <path d="M61 21c1-6-1-11 1-17 3 0 6-1 9 1-1 8 1 15 0 23" stroke-width="2.2" />
+      <path d="M66 1c-5-3 5-5 1-9" stroke-width="1.7" />
+      {/* door scribbled in, window with a wonky cross */}
+      <path d="M38 78c1-9-1-17 1-25 5-2 9-1 13 0 1 9-1 17 0 26" stroke-width="2.2" />
+      <path d="M40 58l10 4-10 4 10 5-9 4" stroke-width="1.3" />
+      <path d="M22 50c4-1 8-1 11 0 0 4 1 7 0 11-4 0-7 1-11 0 0-4-1-7 0-11zM27 49c0 4 1 8 0 12M21 56c4-1 8 0 13-1" stroke-width="1.7" />
+      <path d="M57 51c3-1 6 0 9 0 0 3 1 7 0 10-3 0-6 1-9 0z" stroke-width="1.7" />
+      {/* ground scribble */}
+      <path d="M2 80c8-4 12 3 20-1s13 3 22 0 14 3 23-1 15 2 25-1" stroke-width="1.6" />
     </g>
   </svg>
 );
