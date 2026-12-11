@@ -114,3 +114,21 @@
 .nb.nc-ui-g .nc-ctl{color:#1d1916;background:rgba(250,246,236,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(20,10,4,.35)}
 .nb.nc-ui-g .nc-prompt{font-size:46px}
 .nb.nc-ui-g .nc-ring{background:#a5382f;color:#fff6e0;border-color:rgba(255,230,220,.7)}
+/* nav options h-j: peal board, hymn board, storybook scroll */
+.nb.nc-ui-h .nc-ctl,.nb.nc-ui-i .nc-ctl,.nb.nc-ui-j .nc-ctl{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:600;font-size:27px;min-height:62px;padding:0 .9em}
+.nb.nc-ui-h .nc-ring,.nb.nc-ui-i .nc-ring,.nb.nc-ui-j .nc-ring{font-size:33px;min-height:76px;padding:0 1em}
+.nb.nc-ui-h .nc-ctl small,.nb.nc-ui-i .nc-ctl small,.nb.nc-ui-j .nc-ctl small{font-weight:400}
+/* h peal board */
+.nb.nc-ui-h .nc-ctl{color:#e8c86e;background:#141210;border:5px solid #4a2f18;border-radius:3px;outline:1.5px solid #c9a44a;outline-offset:-11px;box-shadow:inset 0 0 0 1px #000,4px 7px 10px rgba(20,10,4,.6)}
+.nb.nc-ui-h .nc-ring{background:#8f2a22;color:#fbe9b4;outline-color:#f0d58a}
+/* i hymn board */
+.nb.nc-ui-i .nc-ctl{color:#16120e;background:linear-gradient(#fbf6e9,#efe6d0);border-radius:2px;border:9px solid #4a2f18;border-image:linear-gradient(#6a4526,#3c2413) 1;box-shadow:inset 0 3px 4px rgba(40,20,5,.45),4px 7px 10px rgba(20,10,4,.6)}
+.nb.nc-ui-i .nc-ring{background:linear-gradient(#a8382c,#8f2a22);color:#fff6e0}
+/* j storybook scroll */
+.nb.nc-ui-j .nc-ctl{color:#2a1c10;background:linear-gradient(#f6ebcb,#e9d9ae);border-top:2px solid #b89a5e;border-bottom:2px solid #b89a5e;filter:drop-shadow(3px 6px 5px rgba(20,10,4,.55));padding:0 1.1em}
+.nb.nc-ui-j .nc-ctl::before,.nb.nc-ui-j .nc-ctl::after{content:"";position:absolute;top:18%;bottom:-18%;width:1.1em;background:#cdb883;z-index:-1}
+.nb.nc-ui-j .nc-ctl::before{left:-.7em;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}
+.nb.nc-ui-j .nc-ctl::after{right:-.7em;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
+.nb.nc-ui-j .nc-ring{background:linear-gradient(#b03d30,#8f2a22);color:#fff6e0;border-color:#5e1a14}
+.nb.nc-ui-j .nc-ring::before,.nb.nc-ui-j .nc-ring::after{background:#6e1f18}
+.nb.nc-ui-j .nc-back{left:3.6%}.nb.nc-ui-j .nc-method{left:3.6%}.nb.nc-ui-j .nc-ring{right:3.8%}
