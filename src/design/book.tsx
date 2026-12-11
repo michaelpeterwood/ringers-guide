@@ -48,3 +48,39 @@ export function Book() {
     </div>
   );
 }
+
+const Tick = () => (<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>);
+
+// Second pass: controls are ink on the page, the painting is the only rich thing.
+export function Book2() {
+  document.documentElement.dataset.skin = 'book';
+  return (
+    <div class="pb q">
+      <button type="button" class="pb-ribbon" data-tap="control" aria-label="Contents"><span>Contents</span></button>
+      <section class="pb-left">
+        <button type="button" class="pb-back" data-tap="control">‹ Staffordshire</button>
+        <h1 class="bk-name">Horton</h1>
+        <p class="bk-ded">St Michael and All Angels</p>
+        <div class="q-low">
+          <p class="q-his" data-job="his"><span class="q-seal"><Tick /></span>Your home tower. You rang here.</p>
+          <dl class="q-facts">
+            <div><dt>Bells</dt><dd>6</dd></div>
+            <div><dt>Tenor</dt><dd>8-0-23</dd></div>
+            <div><dt>Note</dt><dd>G sharp</dd></div>
+          </dl>
+          <nav class="q-rows">
+            <button type="button" class="q-row q-snd" data-tap="row" data-job="sound"><span class="q-play"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.5v11l9-5.5z" fill="currentColor"/></svg></span>Listen to the bells</button>
+            <button type="button" class="q-row" data-tap="row">Read the record boards<i>›</i></button>
+            <button type="button" class="q-row" data-tap="row">See the church<i>›</i></button>
+          </nav>
+        </div>
+      </section>
+      <section class="pb-right">
+        <button type="button" class="q-plate" data-tap="main" data-job="ringing">
+          <span class="q-pic" />
+          <span class="q-go"><span>Enter the ringing chamber</span><i>›</i></span>
+        </button>
+      </section>
+    </div>
+  );
+}

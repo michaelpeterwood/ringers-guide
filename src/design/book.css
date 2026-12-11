@@ -109,3 +109,29 @@
 .ct-dot{width:18px;height:18px;border-radius:50%;background:#b98a1e;border:2px solid #4a3626;flex:none;margin-top:4px}
 .ct-maphead{height:100%}
 .ct-map{flex:1;height:100%;min-width:0;mix-blend-mode:multiply}
+
+/* second pass: ink on the page */
+.q .q-low{position:absolute;left:0;right:0;top:250px;padding-left:18px}
+.q .q-his{display:flex;align-items:center;gap:12px;font-weight:700;font-size:22px;color:#6b4c0f;margin:0 0 26px}
+.q .q-seal{width:34px;height:34px;border-radius:50%;background:#c99a2e;color:#1b1a17;display:grid;place-items:center;flex:none}
+.q .q-seal svg{width:20px;height:20px}
+.q .q-facts{display:flex;gap:44px;margin:0 0 26px}
+.q .q-facts dt{font-size:19px;color:#4d4a43}
+.q .q-facts dd{margin:2px 0 0;font:500 34px/1.1 var(--font-title);color:#1b1a17}
+.q .q-rows{border-top:1.5px solid rgb(43 30 20/.45)}
+.q .q-row{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:0 6px;border:0;border-bottom:1.5px solid rgb(43 30 20/.45);background:transparent;font:700 24px/1.2 var(--font-body);color:#1b1a17;text-align:left}
+.q .q-row i{margin-left:auto;font-style:normal;font-size:30px;font-weight:400}
+.q .q-snd{color:#2a4778}
+.q .q-play{width:44px;height:44px;border-radius:50%;background:#2a4778;color:#fff;display:grid;place-items:center;flex:none}
+.q .q-play svg{width:18px;height:18px}
+.q .q-plate{display:flex;flex-direction:column;width:100%;height:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:#9e1f2b;box-shadow:0 1px 0 rgb(43 30 20/.5),0 10px 22px rgb(60 35 15/.28)}
+.q .q-pic{flex:1;background:url(/ringers-guide/sample/room-6.jpg) center 60%/cover}
+.q .q-go{display:flex;align-items:center;min-height:92px;padding:0 26px;color:#fff;font:700 27px/1.2 var(--font-body);text-align:left}
+.q .q-go i{margin-left:auto;font-style:normal;font-size:38px;font-weight:400}
+.q .pb-right{top:54px;height:668px}
+.q .q-low{top:296px}
+.q .q-his{margin-bottom:22px}
+.q .q-facts{margin-bottom:22px}
+.q .q-row{font:inherit;font-weight:700;font-size:24px;min-height:70px}
+.q .q-go{font:inherit;font-weight:700;font-size:28px}
+.q .q-row i,.q .q-go i{font-weight:400}
