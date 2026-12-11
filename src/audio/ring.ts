@@ -25,6 +25,8 @@ export interface Ring {
   readonly chamber: Chamber;
   readonly scheduler: Scheduler;
   audioState(): AudioState;
+  /** Seconds between blows for this touch at this ring's speed. */
+  intervalFor(touch: Touch): number;
   /** Ring a touch. Call from a tap. Returns the audio-clock time of the first blow. */
   ring(touch: Touch): number;
   /** Stand the bells within one row. */
@@ -51,16 +53,20 @@ export function createRing(options: RingOptions, page: EventTarget = document): 
     },
   });
 
+  const intervalFor = (touch: Touch) =>
+    blowInterval(rowSeconds(options.speed ?? 'tower', touch.bells, options.tenorLb), touch.bells);
+
   return {
     ctx,
     engine,
     chamber,
     scheduler,
     audioState: () => audioState(ctx),
+    intervalFor,
     ring(touch) {
       if (touch.bells > options.bells) throw new RangeError('The touch needs more bells than this ring has');
       void ctx.resume();
-      const interval = blowInterval(rowSeconds(options.speed ?? 'tower', touch.bells, options.tenorLb), touch.bells);
+      const interval = intervalFor(touch);
       const startAt = ctx.currentTime + (options.leadIn ?? 0.5);
       scheduler.start(blows(touch.rows, interval), startAt);
       return startAt;
