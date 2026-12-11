@@ -1,5 +1,6 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
+import '@fontsource/homemade-apple';
 import { useState } from 'preact/hooks';
 import './notebook.css';
 
@@ -78,8 +79,9 @@ export function Notebook() {
           <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Contents<Scribble /></span></button>
         </nav>
         <h1 class="nb-title">
-          <svg viewBox="0 0 430 146" role="img" aria-label="Horton">
-            <text x="4" y="124" filter="url(#nb-wobble)" fill="#1d1916">Horton</text>
+          <svg viewBox="0 0 430 140" role="img" aria-label="Horton">
+            <text x="6" y="96" fill="#1d1916" stroke="#1d1916" stroke-width="1.6">Horton</text>
+            <path d="M8 124c60-9 130-4 200-9 50-3 96-2 150-8M30 131c70-6 150-5 250-12" fill="none" stroke="#1d1916" stroke-width="2.4" stroke-linecap="round" />
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
@@ -99,9 +101,7 @@ export function Notebook() {
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
         </figure>
         <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
-          <svg class="nb-ink" viewBox="0 0 680 150" preserveAspectRatio="none" aria-hidden="true">
-            <rect x="8" y="8" width="664" height="134" rx="6" fill="url(#nb-scribble)" filter="url(#nb-rough)" />
-          </svg>
+          <img class="nb-ink" src={B + 'shade.svg'} alt="" />
           <img class="nb-sally" src={B + 'sally.svg'} alt="" />
           <span class="nb-go-t">Look to</span>
         </button>
