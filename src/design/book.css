@@ -67,3 +67,18 @@
 .pb-acts .bk-cream{gap:4px;white-space:nowrap;padding:0 8px 0 14px}
 .pb-acts .bk-blue{padding:0 16px 0 10px;gap:10px}
 .pb-low .bk-his{align-self:auto;display:inline-flex}
+/* Book fills the screen: no desk above it. */
+.pb{background:#2b1c10 url(/ringers-guide/sample/book.jpg) -124px -150px/1428px 1024px no-repeat}
+.pb-ribbon{left:60px;top:4px;width:120px;height:300px}
+.pb-left{left:44px;top:40px;width:524px;height:700px}
+.pb-back{left:140px}
+.pb-left .bk-name{left:150px;top:74px;font-size:80px}
+.pb-left .bk-ded{left:150px;top:166px;width:370px;font-size:26px}
+.pb-low{top:292px}
+.pb-low .bk-fl{margin-bottom:16px}
+.pb-low .bk-facts{padding-bottom:18px;gap:0 40px}
+.pb-low .bk-facts dd{font-size:40px}
+.pb-low .bk-his{margin-bottom:20px}
+.pb-right{left:626px;top:46px;width:508px;height:694px}
+.pb-right .bk-red{min-height:84px}
+.pb-right .bk-lab{font-size:25px}
