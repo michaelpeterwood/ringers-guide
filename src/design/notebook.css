@@ -14,10 +14,10 @@
 .nb-mark-i{width:104px;height:90px;overflow:visible;flex:none}
 .nb-link{min-height:56px;display:inline-flex;align-items:center;gap:8px;font-size:38px}
 
-.nb-title{line-height:0;margin-top:2px}
+.nb-title{line-height:0;margin-top:6px}
 .nb-title svg{width:74%;display:block;overflow:visible}
 .nb-title text{font-family:var(--nb-serif);font-weight:700;font-size:150px;font-style:italic}
-.nb-ded{font-weight:700;font-size:44px;margin-top:2px;align-self:flex-start}
+.nb-ded{font-weight:700;font-size:44px;margin-top:-6px;align-self:flex-start}
 .nb-home{display:flex;align-items:center;gap:10px;font-size:26px;white-space:nowrap;margin-top:14px}
 .nb-home svg{width:46px;height:46px;flex:none}
 .nb-facts{display:flex;margin-top:14px;padding:12px 0;border-top:2px solid #6b625b;border-bottom:2px solid #6b625b;font-size:36px;white-space:nowrap}

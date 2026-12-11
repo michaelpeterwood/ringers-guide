@@ -72,8 +72,8 @@ export function Notebook() {
           <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Contents<Scribble /></span></button>
         </nav>
         <h1 class="nb-title">
-          <svg viewBox="0 0 430 120" role="img" aria-label="Horton">
-            <text x="4" y="98" filter="url(#nb-wobble)" fill="#1d1916">Horton</text>
+          <svg viewBox="0 0 430 146" role="img" aria-label="Horton">
+            <text x="4" y="124" filter="url(#nb-wobble)" fill="#1d1916">Horton</text>
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
