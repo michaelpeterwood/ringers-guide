@@ -114,40 +114,33 @@ const ROPES = [
   { n: 1, x: 71, top: 4, s: 1 }, { n: 2, x: 60, top: 9, s: 0.74 }, { n: 3, x: 50.5, top: 11, s: 0.66 },
   { n: 4, x: 41, top: 11, s: 0.66 }, { n: 5, x: 31.5, top: 9, s: 0.74 }, { n: 6, x: 20, top: 4, s: 1 },
 ];
-const Shade = ({ children, cls = '' }: { children: preact.ComponentChildren; cls?: string }) => (
-  <span class={`nc-shade ${cls}`}><img src={B + 'shade.svg'} alt="" /><span>{children}</span></span>
-);
+const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
+// Three ways to dress the chamber's controls, chosen with ?ui=
+//  a: oak boards hung in the room   b: the room as a plate on the notebook page, notes in the margins   c: bare writing on the painting
 export function NotebookChamber() {
   document.documentElement.dataset.skin = 'notebook';
   const [mine, setMine] = useState(0);
+  const ui = q('ui', 'b');
   return (
-    <div class="nb nc">
+    <div class={`nb nc nc-ui-${ui}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
-      <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
-      {ROPES.map((r) => (
-        <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === 6 ? ', the tenor' : ''}`}>
-          <span class="nc-line" />
-          <img class="nc-sally" src={B + 'sally.svg'} alt="" />
-          <span class="nc-num">{r.n}</span>
-          {mine === r.n && <span class="nc-you">Your rope</span>}
-        </button>
-      ))}
-      <button type="button" class="nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><Shade><span aria-hidden="true">←</span> Horton</Shade></button>
-      <p class="nc-prompt"><Shade>{mine ? `You are on rope ${mine}` : 'Choose your rope'}</Shade></p>
-      <footer class="nc-foot" style={`background-image:url(${B}paper.jpg)`}>
-        <div class="nc-method">
-          <span class="nc-small">Method</span>
-          <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Plain Bob Minor<Scribble /></span></button>
-        </div>
-        {(() => {
-          const v = new URLSearchParams(location.hash.split('?')[1] ?? '').get('cta') ?? 'a';
-          const cls = `nc-ring nc-ring-${v}${mine ? '' : ' is-wait'}`;
-          if (v === 'a') return <button type="button" class={cls} data-tap="control" aria-disabled={!mine}><img class="nc-fill" src={B + 'shade-red.svg'} alt="" /><img class="nc-cta-sally" src={B + 'sally.svg'} alt="" /><span>Ring with the band</span></button>;
-          if (v === 'b') return <button type="button" class={cls} data-tap="control" aria-disabled={!mine}><svg class="nc-fill" viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#nb-doodle)" fill="none" stroke="#1d1916" stroke-linecap="round"><path d="M10 14C170 8 350 10 510 13c2 28 0 56 1 84-166 5-334 3-501 1-2-28 1-56 0-84z" stroke-width="4" fill="#f6eeda" /><path d="M16 19c160-5 330-3 488 0M15 92c165 4 330 4 490 0" stroke-width="1.6" /></g></svg><img class="nc-cta-sally" src={B + 'sally.svg'} alt="" /><span>Ring with the band</span><b aria-hidden="true">→</b></button>;
-          return <button type="button" class={cls} data-tap="control" aria-disabled={!mine}><svg class="nc-fill" viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><path d="M14 12C170 6 352 9 508 12c4 28 1 58 2 86-168 6-332 4-500 1-3-29 2-58 4-87z" fill="#1d1916" filter="url(#nb-rough)" /></svg><span>Ring with the band</span><b aria-hidden="true">→</b></button>;
-        })()}
-      </footer>
+      <div class="nc-stage">
+        <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
+        {ROPES.map((r) => (
+          <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === 6 ? ', the tenor' : ''}`}>
+            <span class="nc-line" />
+            <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
+            <span class="nc-num">{r.n}</span>
+            {mine === r.n && <span class="nc-you">Your rope</span>}
+          </button>
+        ))}
+        {ui === 'b' && <><i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" /></>}
+      </div>
+      <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
+      <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
+      <button type="button" class="nc-ctl nc-method" data-tap="control"><small>Method</small> Plain Bob Minor</button>
+      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine}>Ring with the band <span aria-hidden="true">→</span></button>
     </div>
   );
 }
