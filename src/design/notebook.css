@@ -1,7 +1,7 @@
 /* Old notebook concept. Sizes are for 1180 x 820; nothing under 24px (18pt). */
 :root[data-skin="notebook"]{--nb-ink:#1d1916;--nb-hand:"Caveat","Atkinson Hyperlegible Next Variable",sans-serif;--nb-serif:"Caveat","Literata Variable","Literata",Georgia,serif}
 :root[data-skin="notebook"] body{margin:0;background:#cfc9bd}
-.nb{position:relative;font-weight:700;font-style:italic;width:100vw;height:100vh;height:100dvh;background-size:100% 100%;color:var(--nb-ink);font-family:var(--nb-hand);font-size:28px;line-height:1.25;overflow:hidden}
+.nb{position:relative;font-variant-ligatures:no-contextual;font-feature-settings:"calt" 0;font-weight:700;font-style:italic;width:100vw;height:100vh;height:100dvh;background-size:100% 100%;color:var(--nb-ink);font-family:var(--nb-hand);font-size:28px;line-height:1.25;overflow:hidden}
 .nb button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;text-align:left}
 .nb button:focus-visible{outline:4px solid #1d1916;outline-offset:3px;border-radius:6px}
 .nb p,.nb h1,.nb dl,.nb dd,.nb figure{margin:0}
@@ -14,7 +14,7 @@
 .nb-mark-i{width:92px;height:80px;overflow:visible;flex:none}
 .nb-link{min-height:56px;display:inline-flex;align-items:center;gap:8px;font-size:38px}
 
-.nb-title{line-height:0;margin-top:6px}
+.nb-title{line-height:0;margin-top:14px}
 .nb-title svg{width:74%;display:block;overflow:visible}
 .nb-title text{font-family:var(--nb-serif);font-weight:700;font-size:150px;font-style:italic}
 .nb-ded{font-weight:700;font-size:44px;margin-top:-6px;align-self:flex-start}
