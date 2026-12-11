@@ -103,7 +103,10 @@ function inPage(d) {
   }
 
   // Overflow and the Home pill.
-  if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`overflow: page is ${document.documentElement.scrollWidth} wide in a ${innerWidth} screen`);
+  if (document.documentElement.scrollWidth > innerWidth + 1) {
+    const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && ![...e.children].some((c) => c.getBoundingClientRect().right > innerWidth + 1));
+    out.push(`overflow: page is ${document.documentElement.scrollWidth} wide in a ${innerWidth} screen; past the edge: ${wide.slice(0, 4).map((e) => `${e.className || e.tagName} "${e.textContent.trim().slice(0, 24)}"`).join('; ')}`);
+  }
   const home = document.querySelector('.topbar .pill');
   const hr = home?.getBoundingClientRect();
   if (!home) out.push('pill: no Home pill');
