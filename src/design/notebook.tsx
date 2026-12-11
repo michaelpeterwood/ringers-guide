@@ -132,7 +132,6 @@ export function NotebookChamber() {
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
             <span class="nc-num">{r.n}</span>
-            {mine === r.n && <span class="nc-you">Your rope</span>}
           </button>
         ))}
         {ui === 'b' && <><i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" /></>}
