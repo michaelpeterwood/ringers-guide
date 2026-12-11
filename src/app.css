@@ -1,2 +1,1 @@
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1d2a24;color:#efe6d0;font:24px Georgia,serif;text-align:center;padding:24px}
-.small{font-size:18px;opacity:.8}
+.holding{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
