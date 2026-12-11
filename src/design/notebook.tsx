@@ -1,6 +1,5 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
-import '@fontsource/cabin-sketch/700.css';
-import '@fontsource/fredericka-the-great';
+import '@fontsource/kalam/700.css';
 import { useState } from 'preact/hooks';
 import './notebook.css';
 
@@ -31,17 +30,17 @@ const Defs = () => (
   </svg>
 );
 
-// A small pencil doodle, drawn the way the notebook's owner might: plain grey pencil, a bit wobbly.
-const Doodle = () => (
-  <svg class="nb-doodle" viewBox="0 0 120 80" fill="none" stroke="#4f4a45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+// Pencil doodle icons in the owner's hand. House = home tower. (A sally icon will mark other towers he rang at.)
+const House = () => (
+  <svg class="nb-mark-i" viewBox="0 0 64 56" fill="none" stroke="#a8780f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <g filter="url(#nb-wobble)">
-      <path d="M8 62C30 50 52 38 74 30c12-4 24-8 38-16" />
-      <path d="M26 53c-3-8 0-14 7-17 2 7 0 13-7 17zM46 43c-2-8 2-14 9-16 1 7-2 13-9 16zM88 24c0-7 4-12 11-13 0 7-4 11-11 13zM34 50c7 1 12 5 13 11-7 0-11-4-13-11zM58 38c7 2 11 6 11 12-7-1-10-5-11-12z" />
-      <path d="M74 30c-1 4-1 6 0 9M66 60c2-6 3-12 4-17 1-4 7-5 9-1 2 5 4 11 8 16-7 2-14 3-21 2zM76 61v4" />
-      <path d="M70 47l6 9M73 45l7 10M68 52l4 6" stroke-width="1" />
-      <path d="M27 51l5-12M47 41l6-11" stroke-width="1" />
+      <path d="M6 28L32 6l27 23M12 25v24c13 1 27 1 41-1V25M27 49V35c4-1 7-1 11 0v14M44 12V6h6v11" />
+      <path d="M15 30l5 6M16 38l4 5M45 30l5 6" stroke-width="1.6" />
     </g>
   </svg>
+);
+const Scribble = () => (
+  <svg class="nb-ul" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5c30-4 58 3 92-1s70 2 104-1M10 8c40-3 90 1 170-3" fill="none" stroke="#1d1916" stroke-width="2" stroke-linecap="round" /></svg>
 );
 
 const Row = ({ img, w, label }: { img: string; w: number; label: string }) => (
@@ -59,20 +58,15 @@ export function Notebook() {
       <Defs />
       <section class="nb-left">
         <nav class="nb-nav">
-          <button type="button" class="nb-link" data-tap="control">Contents</button>
-          <button type="button" class="nb-link" data-tap="control"><span aria-hidden="true">←</span> Staffordshire</button>
+          <button type="button" class="nb-link" data-tap="control"><span aria-hidden="true">←</span> <span class="nb-u">Staffordshire<Scribble /></span></button>
+          <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Contents<Scribble /></span></button>
         </nav>
         <h1 class="nb-title">
-          <svg viewBox="0 0 430 118" role="img" aria-label="Horton">
-            <path d="M2 22H428M2 100H426" stroke="#8a8079" stroke-width="0.8" />
-            <text x="2" y="100" filter="url(#nb-rough)" fill="#1d1916">Horton</text>
+          <svg viewBox="0 0 430 112" role="img" aria-label="Horton">
+            <text x="4" y="92" filter="url(#nb-wobble)" fill="#1d1916">Horton</text>
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
-        <p class="nb-home">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="25" rx="20" ry="19" fill="none" stroke="#c9961a" stroke-width="3.2" transform="rotate(-8 24 24)" /><path d="M13 25l8 9L38 11" fill="none" stroke="#c9961a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          Your home tower. You rang here.
-        </p>
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>6</dd></div>
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
@@ -83,7 +77,7 @@ export function Notebook() {
         <Row img="church.png" w={100} label="See the church" />
       </section>
       <section class="nb-right">
-        <Doodle />
+        <p class="nb-mark"><House /> Home tower</p>
         <figure class="nb-plate">
           <img src={B + 'room-6.jpg'} alt="The ringing chamber" />
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
