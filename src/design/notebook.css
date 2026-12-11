@@ -16,7 +16,7 @@
 
 .nb-title{line-height:0;margin-top:6px}
 .nb-title svg{width:74%;display:block;overflow:visible}
-.nb-title text{font-family:var(--nb-serif);font-family:'Covered By Your Grace',var(--nb-hand);font-weight:400;font-size:138px;font-style:italic}
+.nb-title text{font-family:var(--nb-serif);font-weight:700;font-size:150px;font-style:italic}
 .nb-ded{font-weight:700;font-size:44px;margin-top:-6px;align-self:flex-start}
 .nb-home{display:flex;align-items:center;gap:10px;font-size:26px;white-space:nowrap;margin-top:14px}
 .nb-home svg{width:46px;height:46px;flex:none}

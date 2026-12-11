@@ -1,6 +1,5 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
-import '@fontsource/covered-by-your-grace';
 import { useState } from 'preact/hooks';
 import './notebook.css';
 
@@ -80,7 +79,7 @@ export function Notebook() {
         </nav>
         <h1 class="nb-title">
           <svg viewBox="0 0 430 128" role="img" aria-label="Horton">
-            <text x="18" y="108" transform="skewX(-9)" fill="#1d1916" stroke="#1d1916" stroke-width="1.2">Horton</text>
+            <text x="14" y="104" fill="#1d1916">Horton</text>
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
