@@ -98,12 +98,52 @@ export function Notebook() {
           <img src={B + 'room-6.jpg'} alt="The ringing chamber" />
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
         </figure>
-        <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
+        <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); setTimeout(() => { location.hash = '#/notebook-chamber'; }, 950); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
           <img class="nb-ink" src={B + 'shade.svg'} alt="" />
           <img class="nb-sally" src={B + 'sally.svg'} alt="" />
           <span class="nb-go-t">Look to</span>
         </button>
       </section>
+    </div>
+  );
+}
+
+// The ringing chamber in the notebook look: the painted room, six ropes to choose from, handwritten controls.
+// Ropes hang in a ring seen from the door: 1 (treble) front right, going clockwise, 6 (tenor) front left.
+const ROPES = [
+  { n: 1, x: 71, top: 4, s: 1 }, { n: 2, x: 60, top: 9, s: 0.74 }, { n: 3, x: 50.5, top: 11, s: 0.66 },
+  { n: 4, x: 41, top: 11, s: 0.66 }, { n: 5, x: 31.5, top: 9, s: 0.74 }, { n: 6, x: 20, top: 4, s: 1 },
+];
+const Shade = ({ children, cls = '' }: { children: preact.ComponentChildren; cls?: string }) => (
+  <span class={`nc-shade ${cls}`}><img src={B + 'shade.svg'} alt="" /><span>{children}</span></span>
+);
+
+export function NotebookChamber() {
+  document.documentElement.dataset.skin = 'notebook';
+  const [mine, setMine] = useState(0);
+  return (
+    <div class="nb nc">
+      <Defs />
+      <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
+      {ROPES.map((r) => (
+        <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === 6 ? ', the tenor' : ''}`}>
+          <span class="nc-line" />
+          <img class="nc-sally" src={B + 'sally.svg'} alt="" />
+          <span class="nc-num">{r.n}</span>
+          {mine === r.n && <span class="nc-you">Your rope</span>}
+        </button>
+      ))}
+      <button type="button" class="nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><Shade><span aria-hidden="true">←</span> Horton</Shade></button>
+      <p class="nc-prompt"><Shade>{mine ? `You are on rope ${mine}` : 'Choose your rope'}</Shade></p>
+      <footer class="nc-foot" style={`background-image:url(${B}paper.jpg)`}>
+        <div class="nc-method">
+          <span class="nc-small">Method</span>
+          <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Plain Bob Minor<Scribble /></span></button>
+        </div>
+        <button type="button" class={`nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine}>
+          <Shade>Ring with the band</Shade>
+        </button>
+      </footer>
     </div>
   );
 }
