@@ -62,3 +62,12 @@
 .nb .nc-method .nb-link{font-size:46px}
 .nb .nc-ring{font-size:56px;min-height:72px}
 .nc-ring.is-wait{opacity:.5}
+
+.nb .nc-ring{position:relative;display:inline-flex !important;align-items:center;gap:.35em;padding:.1em .9em .14em;white-space:nowrap}
+.nc-ring>span,.nc-ring>b{position:relative}
+.nc-fill{position:absolute;left:-2%;top:-8%;width:104%;height:116%}
+.nc-cta-sally{position:relative;height:1.9em;margin:-.5em 0 -.5em -.3em}
+.nb .nc-ring-a{color:#fff6e4;padding-left:.5em !important}
+.nb .nc-ring-b{color:#1d1916}
+.nb .nc-ring-c{color:#f8f1e1}
+.nc-ring b{font-weight:700;font-style:normal}

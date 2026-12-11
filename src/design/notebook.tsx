@@ -140,9 +140,13 @@ export function NotebookChamber() {
           <span class="nc-small">Method</span>
           <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Plain Bob Minor<Scribble /></span></button>
         </div>
-        <button type="button" class={`nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine}>
-          <Shade>Ring with the band</Shade>
-        </button>
+        {(() => {
+          const v = new URLSearchParams(location.hash.split('?')[1] ?? '').get('cta') ?? 'a';
+          const cls = `nc-ring nc-ring-${v}${mine ? '' : ' is-wait'}`;
+          if (v === 'a') return <button type="button" class={cls} data-tap="control" aria-disabled={!mine}><img class="nc-fill" src={B + 'shade-red.svg'} alt="" /><img class="nc-cta-sally" src={B + 'sally.svg'} alt="" /><span>Ring with the band</span></button>;
+          if (v === 'b') return <button type="button" class={cls} data-tap="control" aria-disabled={!mine}><svg class="nc-fill" viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#nb-doodle)" fill="none" stroke="#1d1916" stroke-linecap="round"><path d="M10 14C170 8 350 10 510 13c2 28 0 56 1 84-166 5-334 3-501 1-2-28 1-56 0-84z" stroke-width="4" fill="#f6eeda" /><path d="M16 19c160-5 330-3 488 0M15 92c165 4 330 4 490 0" stroke-width="1.6" /></g></svg><img class="nc-cta-sally" src={B + 'sally.svg'} alt="" /><span>Ring with the band</span><b aria-hidden="true">→</b></button>;
+          return <button type="button" class={cls} data-tap="control" aria-disabled={!mine}><svg class="nc-fill" viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><path d="M14 12C170 6 352 9 508 12c4 28 1 58 2 86-168 6-332 4-500 1-3-29 2-58 4-87z" fill="#1d1916" filter="url(#nb-rough)" /></svg><span>Ring with the band</span><b aria-hidden="true">→</b></button>;
+        })()}
       </footer>
     </div>
   );
