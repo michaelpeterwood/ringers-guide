@@ -1,5 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
-import '@fontsource/patrick-hand';
+import '@fontsource/cabin-sketch/700.css';
+import '@fontsource/fredericka-the-great';
+import { useState } from 'preact/hooks';
 import './notebook.css';
 
 const B = import.meta.env.BASE_URL + 'nb/';
@@ -12,6 +14,7 @@ const Defs = () => (
         <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
       </filter>
+      <filter id="nb-wobble"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="3" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" /></filter>
       <filter id="nb-fuzz" x="-30%" y="-10%" width="160%" height="120%">
         <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="9" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="11" />
@@ -28,22 +31,15 @@ const Defs = () => (
   </svg>
 );
 
-// A real sally: fat, woolly, tufted outline, broad soft bands of red, cream and blue.
-const Sally = () => (
-  <svg class="nb-sally" viewBox="0 0 80 190" aria-hidden="true">
-    <path d="M40 0v30M40 160v30" stroke="#e9dcc0" stroke-width="8" stroke-linecap="round" />
-    <path d="M38 2v26M42 162v26" stroke="#8c7a5b" stroke-width="1.3" stroke-dasharray="6 5" />
-    <g filter="url(#nb-fuzz)">
-      <g clip-path="url(#nb-sally-clip)">
-        <rect x="0" y="10" width="80" height="170" fill="#efe6d2" />
-        <g transform="rotate(-17 40 95)" stroke-width="27">
-          <line x1="-40" x2="120" y1="34" y2="34" stroke="#b5332c" />
-          <line x1="-40" x2="120" y1="95" y2="95" stroke="#2f4f86" />
-          <line x1="-40" x2="120" y1="156" y2="156" stroke="#b5332c" />
-        </g>
-      </g>
-      <rect x="13" y="24" width="54" height="142" rx="27" fill="none" stroke="#f4ecd9" stroke-width="5" stroke-dasharray="1.5 3.5" />
-      <path d="M20 40l-6 4M60 44l7-3M16 78l-7 2M64 84l8 1M15 118l-7 4M65 122l7 3M22 152l-5 6M58 154l6 5" stroke="#f4ecd9" stroke-width="2" stroke-linecap="round" />
+// A small pencil doodle, drawn the way the notebook's owner might: plain grey pencil, a bit wobbly.
+const Doodle = () => (
+  <svg class="nb-doodle" viewBox="0 0 120 80" fill="none" stroke="#4f4a45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g filter="url(#nb-wobble)">
+      <path d="M8 62C30 50 52 38 74 30c12-4 24-8 38-16" />
+      <path d="M26 53c-3-8 0-14 7-17 2 7 0 13-7 17zM46 43c-2-8 2-14 9-16 1 7-2 13-9 16zM88 24c0-7 4-12 11-13 0 7-4 11-11 13zM34 50c7 1 12 5 13 11-7 0-11-4-13-11zM58 38c7 2 11 6 11 12-7-1-10-5-11-12z" />
+      <path d="M74 30c-1 4-1 6 0 9M66 60c2-6 3-12 4-17 1-4 7-5 9-1 2 5 4 11 8 16-7 2-14 3-21 2zM76 61v4" />
+      <path d="M70 47l6 9M73 45l7 10M68 52l4 6" stroke-width="1" />
+      <path d="M27 51l5-12M47 41l6-11" stroke-width="1" />
     </g>
   </svg>
 );
@@ -57,6 +53,7 @@ const Row = ({ img, w, label }: { img: string; w: number; label: string }) => (
 
 export function Notebook() {
   document.documentElement.dataset.skin = 'notebook';
+  const [pull, setPull] = useState(false);
   return (
     <div class="nb" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
@@ -68,7 +65,7 @@ export function Notebook() {
         <h1 class="nb-title">
           <svg viewBox="0 0 430 118" role="img" aria-label="Horton">
             <path d="M2 22H428M2 100H426" stroke="#8a8079" stroke-width="0.8" />
-            <text x="2" y="100" filter="url(#nb-rough)" fill="url(#nb-hatch)" stroke="#1d1916" stroke-width="2.2" paint-order="stroke">Horton</text>
+            <text x="2" y="100" filter="url(#nb-rough)" fill="#1d1916">Horton</text>
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
@@ -86,22 +83,18 @@ export function Notebook() {
         <Row img="church.png" w={100} label="See the church" />
       </section>
       <section class="nb-right">
-        <img class="nb-doodle" src={B + 'doodle-1.png'} alt="" />
+        <Doodle />
         <figure class="nb-plate">
           <img src={B + 'room-6.jpg'} alt="The ringing chamber" />
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
         </figure>
-        <button type="button" class="nb-go" data-tap="control" aria-label="Look to. Enter the ringing chamber">
+        <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
           <svg class="nb-ink" viewBox="0 0 680 150" preserveAspectRatio="none" aria-hidden="true">
             <rect x="8" y="8" width="664" height="134" rx="6" fill="url(#nb-scribble)" filter="url(#nb-rough)" />
           </svg>
-          <Sally />
+          <img class="nb-sally" src={B + 'sally.svg'} alt="" />
           <span class="nb-go-t">Look to</span>
         </button>
-        <div class="nb-today">
-          <p class="nb-today-h">Today</p>
-          <p>A note for today goes here.</p>
-        </div>
       </section>
     </div>
   );
