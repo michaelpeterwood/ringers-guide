@@ -123,7 +123,7 @@ export function NotebookChamber() {
   const [mine, setMine] = useState(0);
   const ui = q('ui', 'b');
   return (
-    <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
+    <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '0')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
       <div class="nc-stage">
         <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />

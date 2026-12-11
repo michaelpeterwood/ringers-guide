@@ -132,3 +132,9 @@
 .nb.nc-ui-j .nc-ring{background:linear-gradient(#b03d30,#8f2a22);color:#fff6e0;border-color:#5e1a14}
 .nb.nc-ui-j .nc-ring::before,.nb.nc-ui-j .nc-ring::after{background:#6e1f18}
 .nb.nc-ui-j .nc-back{left:3.6%}.nb.nc-ui-j .nc-method{left:3.6%}.nb.nc-ui-j .nc-ring{right:3.8%}
+/* colourways for the board nav (ui=h&col=1..4) */
+.nb.nc-ui-h.nc-col-1 .nc-ctl{background:#243a5e;color:#f6ecd2;border-color:#16233a;outline-color:#e6d9bd}
+.nb.nc-ui-h.nc-col-2 .nc-ctl{background:#1f3d2e;color:#ecd58c;border-color:#12251b;outline-color:#cfae55}
+.nb.nc-ui-h.nc-col-3 .nc-ctl{background:#f4ecd8;color:#1d1916;border-color:#4a2f18;outline-color:#8f2a22}
+.nb.nc-ui-h.nc-col-4 .nc-ctl{background:#5d5a55;color:#fbf5e6;border-color:#35332f;outline-color:#d9d2c0}
+.nb.nc-ui-h.nc-col-1 .nc-ring,.nb.nc-ui-h.nc-col-2 .nc-ring,.nb.nc-ui-h.nc-col-3 .nc-ring,.nb.nc-ui-h.nc-col-4 .nc-ring{background:#8f2a22;color:#fff3d6;border-color:#4d140f;outline-color:#f3dfb0}
