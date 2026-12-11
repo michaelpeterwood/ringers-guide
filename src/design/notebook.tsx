@@ -1,5 +1,5 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
-import '@fontsource/kalam/700.css';
+import '@fontsource/caveat/700.css';
 import { useState } from 'preact/hooks';
 import './notebook.css';
 
@@ -14,6 +14,7 @@ const Defs = () => (
         <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
       </filter>
       <filter id="nb-wobble"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="3" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" /></filter>
+      <filter id="nb-doodle" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" /></filter>
       <filter id="nb-fuzz" x="-30%" y="-10%" width="160%" height="120%">
         <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="9" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="11" />
@@ -32,10 +33,19 @@ const Defs = () => (
 
 // Pencil doodle icons in the owner's hand. House = home tower. (A sally icon will mark other towers he rang at.)
 const House = () => (
-  <svg class="nb-mark-i" viewBox="0 0 64 56" fill="none" stroke="#a8780f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <g filter="url(#nb-wobble)">
-      <path d="M6 28L32 6l27 23M12 25v24c13 1 27 1 41-1V25M27 49V35c4-1 7-1 11 0v14M44 12V6h6v11" />
-      <path d="M15 30l5 6M16 38l4 5M45 30l5 6" stroke-width="1.6" />
+  <svg class="nb-mark-i" viewBox="0 0 84 72" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M16 44l8-9 5 12 7-14 5 15 8-15 5 14 8-12 4 12M18 54l9-8 6 9 8-10 6 10 8-9 7 9" stroke="#d2a52c" stroke-width="5" opacity=".75" filter="url(#nb-doodle)" />
+    <g stroke="#3f3a36" stroke-width="1.7" filter="url(#nb-doodle)">
+      <path d="M5 36C16 26 29 16 41 5c12 9 24 19 37 31" />
+      <path d="M8 37C20 27 30 18 42 8c10 8 21 17 33 27" stroke-width="1.1" />
+      <path d="M14 32c-1 11 0 22 1 33 17 2 35 2 54-1 0-11 1-21 0-32" />
+      <path d="M16 63c18 3 34 2 51 0" stroke-width="1.1" />
+      <path d="M35 65c0-7-1-14 0-21 4-1 9-1 13 0 1 7 0 14 0 21" />
+      <path d="M45 55l1 1" stroke-width="2.4" />
+      <path d="M20 40c4-1 7-1 10 0v9c-3 1-7 1-10 0zM25 40v9M20 45h10M54 40c3-1 7-1 10 0v9c-3 1-6 1-10 0z M59 40v9M54 45h10" stroke-width="1.3" />
+      <path d="M56 17c0-4 0-8 1-12 3-1 5-1 8 0 0 6 0 12 1 19" />
+      <path d="M60 2c-3-4 3-6 1-10M66 1c3-3-2-6 2-9" stroke-width="1.1" />
+      <path d="M2 67c9-3 16 2 25-1s18 2 28 0 18-2 27 1" stroke-width="1.2" />
     </g>
   </svg>
 );
@@ -62,8 +72,8 @@ export function Notebook() {
           <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Contents<Scribble /></span></button>
         </nav>
         <h1 class="nb-title">
-          <svg viewBox="0 0 430 112" role="img" aria-label="Horton">
-            <text x="4" y="92" filter="url(#nb-wobble)" fill="#1d1916">Horton</text>
+          <svg viewBox="0 0 430 120" role="img" aria-label="Horton">
+            <text x="4" y="98" filter="url(#nb-wobble)" fill="#1d1916">Horton</text>
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
