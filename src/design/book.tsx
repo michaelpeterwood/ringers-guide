@@ -15,14 +15,14 @@ const Corner = ({ c }: { c: string }) => (
 export function Book() {
   document.documentElement.dataset.skin = 'book';
   return (
-    <div class="bk-desk">
+    <div class="pb">
       <RopeDefs />
-      <div class="bk">
-        <button type="button" class="bk-ribbon" data-tap="control"><span>Contents</span></button>
-        <section class="bk-page bk-left">
-          <header class="bk-run"><button type="button" class="bk-back" data-tap="control">‹ Staffordshire</button><span>The Ringer's Guide</span></header>
-          <h1 class="bk-name">Horton</h1>
-          <p class="bk-ded">St Michael and All Angels</p>
+      <button type="button" class="pb-ribbon" data-tap="control" aria-label="Contents"><span>Contents</span></button>
+      <section class="pb-left">
+        <button type="button" class="pb-back" data-tap="control">‹ Staffordshire</button>
+        <h1 class="bk-name">Horton</h1>
+        <p class="bk-ded">St Michael and All Angels</p>
+        <div class="pb-low">
           <Flourish />
           <dl class="bk-facts">
             <div><dt>Bells</dt><dd>6</dd></div>
@@ -30,24 +30,21 @@ export function Book() {
             <div><dt>Note</dt><dd>G sharp</dd></div>
           </dl>
           <div class="bk-his"><span class="bk-seal"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Your home tower</b><small>You rang here</small></span></div>
-          <button type="button" class="bk-btn bk-blue" data-tap="control"><span class="bk-ic"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg></span>Listen to the bells</button>
-          <div class="bk-two">
+          <div class="pb-acts">
+            <button type="button" class="bk-btn bk-blue" data-tap="control"><span class="bk-ic"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg></span>Listen</button>
             <button type="button" class="bk-btn bk-cream" data-tap="control">The records<i>›</i></button>
             <button type="button" class="bk-btn bk-cream" data-tap="control">The church<i>›</i></button>
           </div>
-          <footer class="bk-folio">Page for Horton</footer>
-        </section>
-        <section class="bk-page bk-right">
-          <figure class="bk-plate">
-            <Corner c="tl" /><Corner c="tr" /><Corner c="bl" /><Corner c="br" />
-            <div class="bk-pic">
-            </div>
-            <figcaption>The ringing chamber</figcaption>
-          </figure>
-          <button type="button" class="bk-btn bk-red" data-tap="main"><span class="bk-ic"><Bell /></span><span class="bk-lab">Enter the ringing chamber</span><span class="bk-go">›</span></button>
-        </section>
-        <div class="bk-gutter" />
-      </div>
+        </div>
+      </section>
+      <section class="pb-right">
+        <figure class="bk-plate">
+          <Corner c="tl" /><Corner c="tr" /><Corner c="bl" /><Corner c="br" />
+          <div class="bk-pic" />
+          <figcaption>The ringing chamber</figcaption>
+        </figure>
+        <button type="button" class="bk-btn bk-red" data-tap="main"><span class="bk-ic"><Bell /></span><span class="bk-lab">Enter the ringing chamber</span><span class="bk-go">›</span></button>
+      </section>
     </div>
   );
 }
