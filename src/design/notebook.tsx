@@ -110,10 +110,7 @@ export function Notebook() {
 
 // The ringing chamber in the notebook look: the painted room, six ropes to choose from, handwritten controls.
 // Ropes hang in a ring seen from the door: 1 (treble) front right, going clockwise, 6 (tenor) front left.
-const ROPES = [
-  { n: 1, x: 71, top: 4, s: 1 }, { n: 2, x: 60, top: 9, s: 0.74 }, { n: 3, x: 50.5, top: 11, s: 0.66 },
-  { n: 4, x: 41, top: 11, s: 0.66 }, { n: 5, x: 31.5, top: 9, s: 0.74 }, { n: 6, x: 20, top: 4, s: 1 },
-];
+const ROPES = [{n:1,x:20,top:4,s:1},{n:2,x:31.5,top:9,s:.74},{n:3,x:41,top:11,s:.66},{n:4,x:50.5,top:11,s:.66},{n:5,x:60,top:9,s:.74},{n:6,x:71,top:4,s:1}];
 const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
 // Three ways to dress the chamber's controls, chosen with ?ui=
@@ -121,9 +118,9 @@ const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')
 export function NotebookChamber() {
   document.documentElement.dataset.skin = 'notebook';
   const [mine, setMine] = useState(0);
-  const ui = q('ui', 'b');
+  const ui = q('ui', 'h');
   return (
-    <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '0')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
+    <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
       <div class="nc-stage">
         <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
