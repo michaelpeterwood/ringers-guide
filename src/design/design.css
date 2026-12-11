@@ -3,12 +3,12 @@
 @import './tokens.css';
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 calc(var(--fs-body)*var(--ts))/1.3 var(--font-read)}
+html{-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 calc(var(--fs-body)*var(--ts))/1.45 var(--font-read)}
 button{font:inherit;color:inherit;margin:0;-webkit-tap-highlight-color:transparent;cursor:pointer;text-align:inherit;touch-action:manipulation}
 .t-title{font:500 calc(var(--fs-title)*var(--ts))/1.12 var(--font-title);margin:0;text-wrap:balance}
 .t-title-large{font:500 calc(var(--fs-title-large)*var(--ts))/1.1 var(--font-title);margin:0;text-wrap:balance}
-.t-body{font-size:calc(var(--fs-body)*var(--ts))}
+.t-body{font-size:calc(var(--fs-body)*var(--ts));text-wrap:pretty}
 .t-second{font-size:calc(var(--fs-second)*var(--ts));color:var(--ink2)}
 
 /* Every control: pressed darkens and settles within 100 ms; focus shows an ink ring. */
@@ -69,15 +69,16 @@ button{font:inherit;color:inherit;margin:0;-webkit-tap-highlight-color:transpare
 .undo .acts{display:flex;flex-wrap:wrap;gap:12px;margin-left:auto}
 
 /* Screen shell: Home and Back in the same place on every screen. */
-.screen{position:relative;min-height:100vh;min-height:100dvh;background:var(--paper)}
-.topbar{position:absolute;left:var(--pill-left);top:var(--pill-top);display:flex;gap:12px;z-index:2;right:var(--pill-left);align-items:flex-start}
+.screen{position:relative;min-height:100vh;min-height:100dvh;background:var(--paper);padding-bottom:env(safe-area-inset-bottom)}
+/* Clear the notch and rounded corners when present; unchanged when the insets are zero. */
+.topbar{position:absolute;left:max(var(--pill-left),calc(env(safe-area-inset-left) + 8px));top:max(var(--pill-top),calc(env(safe-area-inset-top) + 8px));display:flex;gap:12px;z-index:2;right:max(var(--pill-left),calc(env(safe-area-inset-right) + 8px));align-items:flex-start}
 .topbar .pill{min-width:0;text-align:left}
 .topbar .pill:first-child{flex:none}
 
 .rope-strip{position:relative;display:flex;flex-direction:column;align-items:center;min-width:60px;padding:0;border:0;background:transparent;border-radius:14px}
 .rope-strip.his{background:linear-gradient(rgb(201 154 46/.0),rgb(201 154 46/.38) 12%,rgb(201 154 46/.38) 88%,rgb(201 154 46/0))}
 .rope-strip svg{display:block;filter:drop-shadow(0 6px 7px rgb(30 18 6/.45))}
-.rope-num{display:grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;font-size:calc(var(--fs-second)*var(--ts))}
+.rope-num{font-variant-numeric:tabular-nums;display:grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;font-size:calc(var(--fs-second)*var(--ts))}
 .rope-strip.follow .rope-num{background:var(--ink);color:var(--card)}
 .rope-strip{padding-bottom:calc(var(--fs-second)*var(--ts)*1.3 + 8px)}
 .rope-follow{position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:700;font-size:calc(var(--fs-second)*var(--ts));background:var(--glass);border-radius:999px;padding:0 10px;}
