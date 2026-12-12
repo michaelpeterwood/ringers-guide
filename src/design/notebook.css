@@ -597,6 +597,11 @@
   .nb{zoom:var(--nbz);width:calc(100vw / var(--nbz));height:calc(100dvh / var(--nbz))}
   .nb:not(.nc){height:auto;min-height:calc(100dvh / var(--nbz))}
 }
+/* At the larger text sizes long entries and facts wrap rather than run off an upright phone */
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
+  .nb .np-entry{white-space:normal;line-height:1.1}
+  .nb .nb-facts{flex-wrap:wrap;white-space:normal;row-gap:6px}
+}
 /* ===== Sideways phone: the notebook's two pages side by side, scrolling up and down ===== */
 @media (max-height:600px) and (orientation:landscape){
   .nb:not(.nc){display:flex;align-items:flex-start;padding:18px max(6px,env(safe-area-inset-right)) 30px max(6px,env(safe-area-inset-left));box-sizing:border-box}
