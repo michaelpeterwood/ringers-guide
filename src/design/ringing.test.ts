@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAIN_BOB_MINOR, nextRow, nominalHz, plainCourse, strikeTimes } from './ringing';
+import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nextRow, nominalHz, plainCourse, strikeTimes } from './ringing';
 
 describe('Plain Bob Minor', () => {
   const rows = plainCourse(PLAIN_BOB_MINOR);
@@ -34,5 +34,15 @@ describe('tuning', () => {
   it('puts the tenor on its note and the treble a major sixth above on six', () => {
     expect(nominalHz(6, 6, 100)).toBeCloseTo(100);
     expect(nominalHz(1, 6, 100)).toBeCloseTo(100 * 2 ** (9 / 12));
+  });
+});
+
+describe('Plain Hunt on six', () => {
+  const rows = plainCourse(PLAIN_HUNT_MINOR);
+  it('comes round after 12 changes with the treble hunting out and back', () => {
+    expect(rows.length).toBe(13);
+    expect(rows.map((r) => r.indexOf(1))).toEqual([0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0, 0]);
+    expect(rows[6].join('')).toBe('654321');
+    expect(rows[12].join('')).toBe('123456');
   });
 });

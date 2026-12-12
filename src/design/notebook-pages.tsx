@@ -1,11 +1,10 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { B, Defs, Scribble } from './notebook';
-import { PLAIN_BOB_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
 
 const BEAT = 0.34;
 const TENOR_HZ = 830.61; // G sharp, Horton's tenor note
-const PLAIN_HUNT_MINOR: Method = { name: 'Plain Hunt', bells: 6, pn: ['x', '16'] };
 
 const Back = () => (
   <nav class="nb-nav">
