@@ -223,3 +223,11 @@
 .nr-now{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:800;font-size:34px;color:#fff3d6;background:#8f2a22;border:3px solid #4d140f;padding:0 .55em .1em;white-space:nowrap;box-shadow:2px 4px 8px rgba(20,10,4,.55);z-index:2}
 .nr-fb{font-size:30px}
 .nr-grid span{color:#3b352d}
+/* Missed pull: the bell goes over the balance, the stay breaks, the rope is snatched up to the ceiling */
+.nr .nc-rope.is-broken .nc-sally,.nr .nc-rope.is-broken .nc-line{animation:nr-over .55s cubic-bezier(.2,.9,.3,1.15) forwards !important}
+@keyframes nr-over{0%{transform:translateY(0)}55%{transform:translateY(-150%)}72%{transform:translateY(-128%)}100%{transform:translateY(-138%)}}
+.nr.is-broke .nc-stage{animation:nr-jolt .45s linear}
+@keyframes nr-jolt{0%,100%{transform:none}15%{transform:translate(-6px,4px)}30%{transform:translate(5px,-3px)}45%{transform:translate(-4px,2px)}60%{transform:translate(3px,-1px)}80%{transform:translate(-1px,1px)}}
+.nb.nc-ui-h.nc-col-3 .nr-retry{left:50%;bottom:3%;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.nr .nc-rope.is-broken .nc-sally,.nr .nc-rope.is-broken .nc-line{animation:none !important;transform:translateY(-138%)}.nr.is-broke .nc-stage{animation:none}}
+.nb.nc-ui-h.nc-col-3 .nr-retry{min-width:0;width:auto;right:auto;padding-left:1.2em;padding-right:1.2em;justify-content:center}

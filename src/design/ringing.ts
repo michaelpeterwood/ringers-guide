@@ -81,3 +81,20 @@ export function ringBell(ctx: AudioContext, nominal: number, when: number, volum
     osc.start(when); osc.stop(when + decay + 0.05);
   }
 }
+
+/** The stay breaking: a sharp wooden crack and a heavy thud as the bell goes over the balance. Synthesised. */
+export function stayCrack(ctx: AudioContext, when: number): void {
+  const len = Math.floor(ctx.sampleRate * 0.25);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
+  const noise = ctx.createBufferSource(); noise.buffer = buf;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.8;
+  const ng = ctx.createGain(); ng.gain.value = 1.6;
+  noise.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+  noise.start(when);
+  const thud = ctx.createOscillator(); const tg = ctx.createGain();
+  thud.frequency.setValueAtTime(95, when + 0.03); thud.frequency.exponentialRampToValueAtTime(45, when + 0.5);
+  tg.gain.setValueAtTime(0, when + 0.03); tg.gain.linearRampToValueAtTime(0.9, when + 0.04); tg.gain.exponentialRampToValueAtTime(0.001, when + 0.6);
+  thud.connect(tg); tg.connect(ctx.destination); thud.start(when + 0.03); thud.stop(when + 0.65);
+}

@@ -1,7 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -123,7 +123,8 @@ export function NotebookChamber() {
   const [ring, setRing] = useState<AudioContext | null>(null);
   const [piece, setPiece] = useState(2);
   const [speed, setSpeed] = useState(1);
-  if (ring) return <NotebookRinging rope={mine} ctx={ring} piece={piece} speed={speed} onStop={() => setRing(null)} />;
+  const [tries, setTries] = useState(0);
+  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(new AudioContext()); }} />;
   return (
     <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
@@ -167,10 +168,11 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
+  missed: Strike | null; broke: boolean;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; onStop?: () => void }) {
+export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   const piece = PIECES[props.piece ?? +q('piece', '2')];
   const BEAT = SPEEDS[props.speed ?? +q('speed', '1')].beat;
@@ -186,7 +188,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false,
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -220,6 +222,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         if (s.bell === mine) {
           e.cueRow = Math.min(s.row + 1, e.rows.length - 1);
           e.nowFor = -1;
+          if (!e.auto) e.missed = s;   // checked below: if he never pulls for it, the bell goes over
           const nextMine = e.strikes.find((k) => k.bell === mine && k.row === s.row + 1);
           e.mineFrom = s.t; e.mineAt = nextMine ? nextMine.t : s.t;
         }
@@ -231,6 +234,15 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
           else if (s.row === e.first || s.row === e.last + 3) e.call = '';
         }
         changed = true;
+      }
+      // A stroke he did not pull at all: the bell goes over the balance and breaks the stay.
+      if (e.missed && (e.auto || e.rung.has(e.missed.row))) e.missed = null;
+      if (e.missed && t > e.missed.t + 2 * BEAT) {
+        e.broke = true; e.done = true; e.missed = null; e.nowFor = -1; e.fb = '';
+        e.call = 'Stand'; say('Stand');
+        if (e.ctx) stayCrack(e.ctx, e.ctx.currentTime);
+        redraw((n) => n + 1);
+        return;
       }
       if (e.fb && t - e.fbAt > 2.5 * BEAT) { e.fb = ''; changed = true; }
       if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.up.fill(false); changed = true; }
@@ -271,6 +283,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   if (!e.started) cue = 'Tap the gold band to begin.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
   if (e.done) cue = "That's all.";
+  if (e.broke) cue = 'Missed pull. The stay has broken.';
 
   // The line board shows the lead (or the whole of a short course) being rung.
   const per = e.course.length - 1;
@@ -287,13 +300,13 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const ringFor = Math.max(0.2, e.mineAt - e.mineFrom);
 
   return (
-    <div class="nb nc nc-ui-h nc-col-3 nc-num-2 nr">
+    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr${e.broke ? ' is-broke' : ''}`}>
       <Defs />
       <div class="nc-stage">
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
             {mine === r.n && <button type="button" class="nr-band" data-tap="control" aria-label="Pull your rope" onPointerDown={pull} />}
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
@@ -321,8 +334,9 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         </div>
       )}
       <p class="nc-ctl nr-status">{piece.name} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
-      <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>
-      <button type="button" class="nc-ctl nc-ring nr-stop" data-tap="control" onClick={stop}>{e.done ? 'Back to the ropes' : 'Stop'}</button>
+      {!e.broke && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
+      {e.broke && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>Try again</button>}
+      <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stop}>{e.done ? 'Back to the ropes' : 'Stop'}</button>
     </div>
   );
 }
