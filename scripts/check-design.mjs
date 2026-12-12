@@ -19,7 +19,13 @@ const DEVICES = {
   ipad: { width: 1180, height: 820 },
   'ipad-upright': { width: 820, height: 1180 },
   iphone: { width: 393, height: 852, mobile: true },
+  'iphone-sideways': { width: 852, height: 393, mobile: true },
 };
+// The notebook pages are checked at the standard text size and at the largest Larger Text setting the pages follow
+// (?text=larger, 1.5 times). The ringing room screens (room: true) do not follow Larger Text. On a sideways phone they
+// show a note asking him to turn the phone upright, so there only the note is checked.
+const TEXT_SIZES = ['standard', 'larger'];
+const FLOWS = new Set(['ipad-upright', 'iphone', 'iphone-sideways']);
 const PAGES = [
   { name: 'horton', hash: '#/notebook' },
   { name: 'contents', hash: '#/notebook-contents' },
@@ -27,11 +33,11 @@ const PAGES = [
   { name: 'listen', hash: '#/notebook-listen' },
   { name: 'boards', hash: '#/notebook-boards' },
   { name: 'church', hash: '#/notebook-church' },
-  { name: 'chamber', hash: '#/notebook-chamber' },
-  { name: 'chamber-rope', hash: '#/notebook-chamber', act: async (p) => { await p.locator('.nc-rope').nth(2).click(); } },
-  { name: 'methods', hash: '#/notebook-chamber', act: async (p) => { await p.locator('.nc-method').click(); } },
-  { name: 'opening-board', hash: '#/notebook-chamber', act: async (p) => { await p.locator('.nc-rope').nth(2).click(); await p.locator('.nc-ring').click(); await p.waitForTimeout(3000); } },
-  { name: 'ringing', hash: '#/notebook-ringing?rope=3&piece=2&auto=1', act: async (p) => { await p.locator('.nr-cue').click(); await p.waitForTimeout(9000); } },
+  { name: 'chamber', hash: '#/notebook-chamber', room: true },
+  { name: 'chamber-rope', hash: '#/notebook-chamber', room: true, deep: true, act: async (p) => { await p.locator('.nc-rope').nth(2).click(); } },
+  { name: 'methods', hash: '#/notebook-chamber', room: true, deep: true, act: async (p) => { await p.locator('.nc-method').click(); } },
+  { name: 'opening-board', hash: '#/notebook-chamber', room: true, deep: true, act: async (p) => { await p.locator('.nc-rope').nth(2).click(); await p.locator('.nc-ring').click(); await p.waitForTimeout(3000); } },
+  { name: 'ringing', hash: '#/notebook-ringing?rope=3&piece=2&auto=1', room: true, act: async (p) => { await p.locator('.nr-cue').click(); await p.waitForTimeout(9000); } },
 ];
 const shots = process.argv.includes('--shots');
 
@@ -195,11 +201,18 @@ function inPage() {
 
 for (const [device, d] of Object.entries(DEVICES)) {
   const context = await browser.newContext({ viewport: { width: d.width, height: d.height }, isMobile: !!d.mobile, hasTouch: !!d.mobile, deviceScaleFactor: 1 });
+  const sideways = device === 'iphone-sideways';
+  const runs = [];
   for (const pg of PAGES) {
+    if (sideways && pg.deep) continue;
+    const sizes = pg.room || !FLOWS.has(device) ? ['standard'] : TEXT_SIZES;
+    for (const text of sizes) runs.push({ ...pg, text, act: sideways && pg.room ? undefined : pg.act });
+  }
+  for (const pg of runs) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${base}try.html${pg.hash}`);
+    await page.goto(`${base}try.html${pg.hash}${pg.hash.includes('?') ? '&' : '?'}text=${pg.text}`);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
     try {
@@ -208,11 +221,11 @@ for (const [device, d] of Object.entries(DEVICES)) {
     await page.waitForTimeout(1200); // let entrances and animations settle
     const res = await page.evaluate(inPage);
     measured += res.count; screens++;
-    const where = `${device} / ${pg.name}`;
+    const where = `${device} / ${pg.name}${pg.text === 'standard' ? '' : ` (text ${pg.text})`}`;
     console.log(`${where}: ${res.count} tap targets, ${res.texts} pieces of text, smallest text ${res.smallest.toFixed(1)}pt as drawn`);
     for (const f of [...new Set(res.out)]) failures.push(`${where}: ${f}`);
     for (const e of errors) failures.push(`${where}: script error: ${e}`);
-    if (shots) { mkdirSync('design-shots', { recursive: true }); await page.screenshot({ path: `design-shots/${device}-${pg.name}.png`, fullPage: true }); }
+    if (shots) { mkdirSync('design-shots', { recursive: true }); await page.screenshot({ path: `design-shots/${device}-${pg.name}-${pg.text}.png`, fullPage: true }); }
     await page.close();
   }
   await context.close();
@@ -224,4 +237,4 @@ if (failures.length) {
   console.error(`Design checks: ${failures.length} failure(s)\n` + failures.map((f) => ' - ' + f).join('\n'));
   process.exit(1);
 }
-console.log(`Design checks passed: ${Object.keys(DEVICES).length} screen sizes x ${PAGES.length} screens (${screens} in all), ${measured} tap targets measured.`);
+console.log(`Design checks passed: ${Object.keys(DEVICES).length} screen sizes, ${PAGES.length} screens, two text sizes on the notebook pages (${screens} in all), ${measured} tap targets measured.`);
