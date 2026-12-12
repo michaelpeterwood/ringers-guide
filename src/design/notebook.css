@@ -252,8 +252,8 @@
 .nb .nb-link{font-size:38px}
 .nb .nb-row{font-size:38px}
 
-/* ===== Upright phone (iPhone portrait). Sizes in CSS px = iOS points; nothing under 18. ===== */
-@media (max-width:1100px) and (orientation:portrait){
+/* ===== Flowing layout: upright phones and iPads, and sideways phones. Sizes in CSS px = iOS points; nothing under 18. ===== */
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
   .nb{font-size:20px}
   /* Notebook pages: one column, the page scrolls up and down */
   .nb:not(.nc){height:auto;min-height:100dvh;overflow:visible;background-size:cover !important;background-attachment:scroll;padding:22px 0 30px}
@@ -297,6 +297,9 @@
   .np-mapbox{position:relative;left:auto;top:auto;transform:none;height:auto;width:80%;margin:0 auto}
   .np-pin{font-size:26px;min-height:44px;transform:translate(8px,-50%)}
   .np-uk-l{font-size:24px;transform:translate(8px,-50%)}
+}
+/* ===== Upright phone: the ringing room ===== */
+@media (max-width:1100px) and (orientation:portrait){
   /* Chamber and ringing: the room fills the phone, ropes drawn smaller */
   .nc .nc-rope{transform:scale(.6);transform-origin:50% 0}
   .nc-room{object-position:42% 50%}
@@ -443,7 +446,7 @@
 .nb-go-arrow{margin-left:auto;font-size:40px;padding-right:6px}
 .nb .nb-row{border-top:0}
 .nb-left .nb-info + .nb-row{border-top:2px solid #8a8079 !important}
-@media (max-width:1100px) and (orientation:portrait){.nb-info{font-size:22px}.nb-bells{height:26px}.nb-go-arrow{font-size:26px}}
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){.nb-info{font-size:22px}.nb-bells{height:26px}.nb-go-arrow{font-size:26px}}
 .nb .nb-row{font-size:35px;gap:4%}.nb-go-arrow{font-size:34px}
 .nb-left .nb-pic{width:27%}
 .nb-info{font-size:30px;white-space:nowrap}
@@ -452,7 +455,7 @@
 .np-towers{columns:1}
 .np-towers li{display:inline-block;width:50%}
 .np-towers li:has(small){width:100%}
-@media (max-width:1100px) and (orientation:portrait){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
 .nb .nb-mine{margin-top:-6px}
 /* Ringing controls: one flowing row along the bottom, so no two boards can ever overlap at any size */
 .nb .nr-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:12px 14px;z-index:5;pointer-events:none}
@@ -561,3 +564,57 @@
 /* Light on an old iPad: the bloom is a plain radial wash (no SVG filter, no color-mix, which iOS 15 lacks); the band's strike highlight is the number pulse only */
 .nr-bloom{filter:none;background:radial-gradient(closest-side,var(--bloom) 0%,var(--bloom2) 50%,transparent 100%)}
 .nr .nc-rope.is-struck:not(.is-mine) .nc-sally{animation:none}
+
+/* Fixes found by the design check (12 Dec) */
+/* "Read the record boards" ran past the edge of its row on the iPad: rows may now take two lines */
+.nb .nb-row{white-space:normal;line-height:1.1}
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
+  /* A later iPad rule had put the iPad row size back on phones, pushing "Read the record boards" off the screen */
+  .nb .nb-row{font-size:26px;white-space:normal;line-height:1.1}
+  /* Keep the pencil note under "Tap a piece to hear the bells." clear of it */
+  .nb .np-wait{margin-bottom:34px}
+  .np-board .b-s,.np-board .b-i,.np-board dl{font-size:18px}
+}
+@media (max-width:1100px) and (orientation:portrait){
+  /* Ropes are drawn at 0.6 on a phone; this keeps each rope's tap strip 48pt wide */
+  .nb button.nc-rope::after{width:max(100%,80px)}
+}
+.np-empty div{color:#3b352d}
+
+/* ===== Flowing layout size (12 Dec) =====
+   --nbz is how much the flowing layout is drawn up. An upright iPad draws everything 1.5 times, so text stays
+   well above 18pt. The notebook pages also follow Larger Text: --tk is set from the phone's own text size by
+   layout.ts (1 to 1.5). The ringing room does not follow Larger Text. */
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
+  .nb{--nbz:1}
+  .nb:not(.nc){--nbz:var(--tk,1)}
+}
+@media (min-width:701px) and (max-width:1100px) and (orientation:portrait){
+  .nb{--nbz:1.5}
+  .nb:not(.nc){--nbz:calc(1.5 * var(--tk,1))}
+}
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
+  .nb{zoom:var(--nbz);width:calc(100vw / var(--nbz));height:calc(100dvh / var(--nbz))}
+  .nb:not(.nc){height:auto;min-height:calc(100dvh / var(--nbz))}
+}
+/* At the larger text sizes long entries and facts wrap rather than run off an upright phone */
+@media (max-width:1100px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
+  .nb .np-entry{white-space:normal;line-height:1.1}
+  .nb .nb-facts{flex-wrap:wrap;white-space:normal;row-gap:6px}
+}
+/* ===== Sideways phone: the notebook's two pages side by side, scrolling up and down ===== */
+@media (max-height:600px) and (orientation:landscape){
+  .nb:not(.nc){display:flex;align-items:flex-start;padding:18px max(6px,env(safe-area-inset-right)) 30px max(6px,env(safe-area-inset-left));box-sizing:border-box}
+  .nb:not(.nc) .nb-left,.nb:not(.nc) .nb-right{flex:1 1 0;min-width:0;margin:0 16px}
+  .nb:not(.nc) .nb-right{margin-top:0}
+  .nb-go{margin-bottom:24px}
+  /* At the larger text sizes one page at a time, as on an upright phone */
+  :root[data-tk="big"] .nb:not(.nc){display:block}
+  :root[data-tk="big"] .nb:not(.nc) .nb-right{margin-top:22px}
+}
+/* ===== Sideways phone, ringing room: a note asks him to turn the phone upright (turn-upright.tsx) ===== */
+.nb-turn{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(29,25,22,.55)}
+.nb-turn-card{max-width:560px;padding:20px 28px 22px;text-align:center;color:#1d1916;background:radial-gradient(120% 160% at 30% 20%,#fbf5e4,#efe4c9 70%,#e4d6b6);border:6px solid #4a2f18;box-shadow:0 8px 24px rgba(20,10,4,.5);font-family:"Caveat","Atkinson Hyperlegible Next Variable",sans-serif;font-weight:700}
+.nb-turn-i{width:56px;height:56px;display:block;margin:0 auto 6px}
+.nb-turn-h{margin:0;font-size:34px;line-height:1.15}
+.nb-turn-s{margin:6px 0 0;font-size:24px;line-height:1.2;color:#3b352d}
