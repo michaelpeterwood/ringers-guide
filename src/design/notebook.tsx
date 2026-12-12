@@ -168,7 +168,7 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
-  missed: Strike | null; broke: boolean;
+  missed: Strike | null; broke: boolean; warnedAt: number;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
@@ -188,7 +188,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99,
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -237,6 +237,11 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       }
       // A stroke he did not pull at all: the bell goes over the balance and breaks the stay.
       if (e.missed && (e.auto || e.rung.has(e.missed.row))) e.missed = null;
+      // One miss is a warning. Another within the next twelve rows breaks the stay.
+      if (e.missed && t > e.missed.t + 2 * BEAT && e.missed.row - e.warnedAt > 12) {
+        e.warnedAt = e.missed.row; e.missed = null;
+        e.fb = 'Missed. Careful!'; e.fbAt = t; changed = true;
+      }
       if (e.missed && t > e.missed.t + 2 * BEAT) {
         e.broke = true; e.done = true; e.missed = null; e.nowFor = -1; e.fb = '';
         e.call = 'Stand'; say('Stand');
@@ -244,7 +249,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         redraw((n) => n + 1);
         return;
       }
-      if (e.fb && t - e.fbAt > 2.5 * BEAT) { e.fb = ''; changed = true; }
+      if (e.fb && t - e.fbAt > (e.fb.startsWith('Missed') ? 6 : 2.5) * BEAT) { e.fb = ''; changed = true; }
       if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.up.fill(false); changed = true; }
       if (changed) redraw((n) => n + 1);
     }, 20);
@@ -313,8 +318,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
             {mine === r.n && e.started && !e.done && !e.auto && <span class="nr-ring" key={`${e.cueRow}-${e.next === 0}`} style={`animation-duration:${ringFor}s`} />}
             <span class="nc-num">{r.n}</span>
             {follow === r.n && e.started && !e.done && <span class="nr-follow">Follow</span>}
-            {mine === r.n && e.started && !e.done && !e.auto && e.nowFor >= 0 && <span class="nr-now" aria-hidden="true">Pull</span>}
-            {mine === r.n && e.fb && !(e.nowFor >= 0 && !e.auto) && <span class={`nr-fb is-${e.fb.toLowerCase()}`}>{e.fb}</span>}
+            {mine === r.n && e.started && !e.done && !e.auto && e.nowFor >= 0 && !e.fb.startsWith('Missed') && <span class="nr-now" aria-hidden="true">Pull</span>}
+            {mine === r.n && e.fb && (e.fb.startsWith('Missed') || !(e.nowFor >= 0 && !e.auto)) && <span class={`nr-fb is-${e.fb.split(/[ .]/)[0].toLowerCase()}`}>{e.fb}</span>}
           </div>
         ))}
       </div>

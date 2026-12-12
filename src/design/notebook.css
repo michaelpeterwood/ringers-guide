@@ -231,3 +231,4 @@
 .nb.nc-ui-h.nc-col-3 .nr-retry{left:50%;bottom:3%;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){.nr .nc-rope.is-broken .nc-sally,.nr .nc-rope.is-broken .nc-line{animation:none !important;transform:translateY(-138%)}.nr.is-broke .nc-stage{animation:none}}
 .nb.nc-ui-h.nc-col-3 .nr-retry{min-width:0;width:auto;right:auto;padding-left:1.2em;padding-right:1.2em;justify-content:center}
+.nr-fb.is-missed{background:#8f2a22;color:#fff3d6;border-color:#4d140f;z-index:3;top:60%;font-size:32px}
