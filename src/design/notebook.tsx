@@ -217,6 +217,8 @@ interface Eng {
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
+// How the bell he follows is shown: a = cool halo, b = cream disc behind its number, c = the other ropes quietened.
+const followStyle = () => (/^[abc]$/.test(q('follow', 'a')) ? q('follow', 'a') : 'a');
 export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   const piece = PIECES[props.piece ?? +q('piece', '2')];
@@ -398,13 +400,13 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const dueEnd: 'sally' | 'tail' | '' = !e.started || e.done || e.auto ? (e.started ? '' : (e.tailOnly ? 'tail' : 'sally')) : e.cueRow % 2 === 0 ? (e.tailOnly ? '' : 'sally') : 'tail';
 
   return (
-    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }}>
+    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr nr-fol-${followStyle()}${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }}>
       <Defs />
       <div class="nc-stage">
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${follow === r.n && e.started && !e.done ? ' is-follow' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
             {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
             {mine === r.n && e.broke && e.snap > 0 && <span class={`nr-snap v${e.snap}`} aria-hidden="true"><i class="a" /><i class="b" /><i class="s1" /><i class="s2" /><i class="s3" /><i class="puff" /></span>}
             {mine === r.n && e.bloom && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour}`} aria-hidden="true" />}
@@ -412,7 +414,6 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
             <span class="nc-num">{r.n}</span>
-            {follow === r.n && e.started && !e.done && <span class="nr-follow">Follow</span>}
             {mine === r.n && e.fb && <span class={`nr-fb is-${e.fb.split(/[ .]/)[0].toLowerCase()}`}>{e.fb}</span>}
           </div>
         ))}
