@@ -1,6 +1,6 @@
 // A self-contained preview of the whole notebook build (Contents, Staffordshire, Horton and its pages, chamber, ringing), scaled to fit any window.
 import { render } from 'preact';
-import { Notebook, NotebookChamber } from './design/notebook';
+import { Notebook, NotebookChamber, NotebookRinging } from './design/notebook';
 import { NotebookBoards, NotebookChurch, NotebookContents, NotebookCounty, NotebookListen } from './design/notebook-pages';
 import './design/design.css';
 
@@ -21,6 +21,8 @@ const PAGES: Record<string, () => preact.JSX.Element> = {
   '#/notebook-church': () => <NotebookChurch />,
   '#/notebook-chamber': () => <NotebookChamber />,
   '#/notebook': () => <Notebook />,
+  // Straight to the ringing screen (?rope=3&piece=2, add &auto=1 to have the bell rung for you), for the design checks.
+  '#/notebook-ringing': () => <NotebookRinging />,
 };
 const app = document.getElementById('app')!;
 const show = () => {
