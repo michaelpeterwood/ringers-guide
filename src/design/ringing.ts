@@ -9,6 +9,9 @@ export const PLAIN_BOB_MINOR: Method = {
   pn: ['x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '12'],
 };
 
+// Plain Hunt on six: x16 over and over, round again after 12 changes.
+export const PLAIN_HUNT_MINOR: Method = { name: 'Plain Hunt', bells: 6, pn: ['x', '16'] };
+
 export const rounds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** Apply one change of place notation ("x" or the places made, e.g. "16") to a row. */

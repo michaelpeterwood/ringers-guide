@@ -210,3 +210,12 @@
 .np-empty div{aspect-ratio:3/2.32;display:grid;place-items:center;border:3px dashed #8a8079;color:#5a534d;font-size:44px}
 .np-empty span{transform:rotate(-3deg)}
 .np-sub{font-size:38px;white-space:nowrap}
+/* ringing polish: stroke movement, timing ring, speed board */
+.nr .nc-rope.is-up .nc-sally{transform:none;animation:nr-hand calc(var(--beat)*1.6) cubic-bezier(.35,.1,.3,1) forwards}
+.nr .nc-rope.is-down .nc-sally{animation:nr-back calc(var(--beat)*1.6) cubic-bezier(.35,.1,.3,1) forwards}
+@keyframes nr-hand{0%{transform:translateY(0)}22%{transform:translateY(16%)}100%{transform:translateY(-66%)}}
+@keyframes nr-back{0%{transform:translateY(-66%)}22%{transform:translateY(-72%)}85%{transform:translateY(4%)}100%{transform:translateY(0)}}
+.nr-ring{position:absolute;left:calc(50% + 39px*var(--s) + 12px);top:30%;width:calc(70px*var(--s) + 34px);aspect-ratio:1;margin:calc(-35px*var(--s) - 17px) 0 0 calc(-35px*var(--s) - 17px);border:4px dashed #ffd767;border-radius:50%;animation:nr-close linear forwards;filter:drop-shadow(0 0 2px #1a0f08);pointer-events:none}
+@keyframes nr-close{0%{transform:scale(2.6);opacity:.25}80%{opacity:1}100%{transform:scale(1);opacity:1}}
+.nb.nc-ui-h.nc-col-3 .nc-speed{left:33%;bottom:3%}
+@media (prefers-reduced-motion:reduce){.nr .nc-rope .nc-sally{animation:none !important}.nr .nc-rope.is-up .nc-sally{transform:translateY(-66%)}.nr-ring{animation:none}}
