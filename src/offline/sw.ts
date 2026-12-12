@@ -5,6 +5,7 @@
  */
 
 import { type Build, activate, install, respond, routeFor } from './swCore';
+import { respondVisited, visitedRoute } from './visited';
 
 interface ExtendableEvent extends Event {
   waitUntil(p: Promise<unknown>): void;
@@ -34,6 +35,8 @@ const build = self.__RG_BUILD__;
 self.addEventListener('install', (e) => e.waitUntil(install(self.caches, build)));
 self.addEventListener('activate', (e) => e.waitUntil(activate(self.caches, build)));
 self.addEventListener('fetch', (e) => {
+  const kept = visitedRoute(e.request, self.location.origin, build.base);
+  if (kept) return e.respondWith(respondVisited(e.request, kept, self.caches, self.location.origin, (r) => self.fetch(r)));
   const route = routeFor(e.request, self.location.origin, build);
   if (route === 'network') return;
   e.respondWith(respond(e.request, route, self.caches, build, (r) => self.fetch(r)));
