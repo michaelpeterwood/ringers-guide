@@ -207,7 +207,6 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const bells = 6;
   const mine = props.rope ?? +q('rope', '3');
   const prompts = props.prompts ?? q('prompts', '1') !== '0';
-  const timing = q('timing', 'bloom');   // bloom: watercolour wash; mark: dot on a short rule + glow on his number when true
   const [, redraw] = useState(0);
   const ref = useRef<Eng | null>(null);
   const pullRef = useRef<() => void>(() => {});
@@ -354,10 +353,9 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}${mine === r.n && timing === 'mark' && e.bloom && Math.abs(e.bloom.d) <= 0.35 && e.fb === '' && now() - e.fbAt < 0.9 ? ' is-true' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
             {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
-            {mine === r.n && e.bloom && timing === 'mark' && <span class="nr-mark" key={`m${e.bloom.n}`} aria-hidden="true"><i style={`left:${50 + Math.max(-1, Math.min(1, e.bloom.d)) * 45}%`} /></span>}
-            {mine === r.n && e.bloom && timing === 'bloom' && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour}`} aria-hidden="true" />}
+            {mine === r.n && e.bloom && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour}`} aria-hidden="true" />}
             {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
