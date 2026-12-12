@@ -99,13 +99,14 @@ export function NotebookBoards() {
       <section class="nb-left">
         <Back />
         <h1 class="np-title np-title-s">Record boards</h1>
-        <p class="np-sub">The boards on the tower wall, lettered as they hang.</p>
+        <p class="np-sub">As they hang on the tower wall.</p>
         <p class="np-pencil np-note">Specimen board. Nothing is lettered here until a real record is.</p>
       </section>
       <section class="nb-right">
         <div class="np-board" role="img" aria-label="A blank specimen record board">
           <p class="b-s">St Michael and All Angels, Horton</p>
-          <p class="b-s">On {BLANK}, in {'—'} hours and {'—'} minutes,</p>
+          <p class="b-s">On {BLANK}</p>
+          <p class="b-s">in {'\u2014'} hours and {'\u2014'} minutes</p>
           <p class="b-i">a peal of</p>
           <p class="b-l">{BLANK}</p>
           <p class="b-s">{'—'} changes</p>
