@@ -103,7 +103,7 @@ export function Notebook() {
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
         {/* Plain facts are pencil notes with a doodle: nothing here looks tappable. Tenor and note live on the church page. */}
-        <p class="nb-info"><Bells n={6} /> 6 bells</p>
+        <p class="nb-info"><Bells n={6} /> 6 bells</p><p class="nb-info nb-mine">You've rung peals here.</p>
         <Row img="bell.png" w={74} label="Listen to the bells" to="#/notebook-listen" />
         <Row img="board.png" w={78} label="Read the record boards" to="#/notebook-boards" />
         <Row img="church.png" w={100} label="See the church" to="#/notebook-church" />

@@ -166,7 +166,7 @@ export function NotebookCounty() {
         <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}>
           <House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span>
         </button>
-        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li>{t}</li>)}</ul>
+        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li>{t}{t === 'Norton' && <small> your first peal</small>}</li>)}</ul>
         <p class="np-pencil np-note">Pages for the others to come.</p>
       </section>
       <section class="nb-right">

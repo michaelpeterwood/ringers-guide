@@ -446,3 +446,11 @@
 @media (max-width:700px) and (orientation:portrait){.nb-info{font-size:22px}.nb-bells{height:26px}.nb-go-arrow{font-size:26px}}
 .nb .nb-row{font-size:35px;gap:4%}.nb-go-arrow{font-size:34px}
 .nb-left .nb-pic{width:27%}
+.nb-info{font-size:30px;white-space:nowrap}
+.nb-info-sep{margin:0 2px}
+.np-towers small{font-size:24px;color:#4a4541}
+.np-towers{columns:1}
+.np-towers li{display:inline-block;width:50%}
+.np-towers li:has(small){width:100%}
+@media (max-width:700px) and (orientation:portrait){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
+.nb .nb-mine{margin-top:-6px}
