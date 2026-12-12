@@ -324,3 +324,14 @@
   .nr-now,.nr-fb,.nr-fb.is-missed{font-size:44px;top:64%}
   .nr-ring{border-width:6px}
 }
+/* Method list: an ivory board over the room */
+.nc-pick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:22px 28px 26px;background:radial-gradient(120% 160% at 30% 20%,#fbf5e4,#efe4c9 70%,#e4d6b6);border:6px solid #4a2f18;outline:1.5px solid #8f2a22;outline-offset:-12px;box-shadow:4px 10px 24px rgba(20,10,4,.7);font-family:"Literata Variable",Georgia,serif;font-style:normal;color:#1d1916}
+.nc-pick-h{grid-column:1/-1;font-size:32px;font-weight:700;text-align:center;margin:0 0 4px !important}
+.nb .nc-pick-i{font-family:inherit;font-style:normal;font-weight:600;font-size:26px;min-height:60px;padding:0 .7em;border:2px solid #8a7a62;border-radius:4px;background:#fffaf0;white-space:nowrap}
+.nb .nc-pick-i.is-on{background:#1d1916;color:#fff6e0;border-color:#1d1916}
+@media (max-width:700px) and (orientation:portrait){
+  .nc-pick{grid-template-columns:1fr;width:86%;padding:16px 16px 18px;gap:8px;max-height:86dvh;overflow:auto;box-sizing:border-box}
+  .nc-pick-h{font-size:24px}
+  .nb .nc-pick-i{font-size:20px;min-height:48px;white-space:normal}
+}
+@media not ((max-width:700px) and (orientation:portrait)){.nb.nc-ui-h.nc-col-3 .nr-auto{left:auto;right:190px;transform:none}}

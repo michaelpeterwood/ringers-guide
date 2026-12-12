@@ -1,7 +1,8 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, sayBritish, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, sayBritish, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { MINOR } from './methods';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -126,6 +127,7 @@ export function NotebookChamber() {
   const ui = q('ui', 'h');
   const [ring, setRing] = useState<AudioContext | null>(null);
   const [piece, setPiece] = useState(2);
+  const [picking, setPicking] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [tries, setTries] = useState(0);
   if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(new AudioContext()); }} />;
@@ -145,8 +147,16 @@ export function NotebookChamber() {
       </div>
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
-      <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPiece((piece + 1) % PIECES.length)}><small>Method</small> {PIECES[piece].name}</button>
+      <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}</button>
       <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
+      {picking && (
+        <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
+          <p class="nc-pick-h">What shall we ring?</p>
+          {PIECES.map((p, i) => (
+            <button type="button" class={`nc-pick-i${i === piece ? ' is-on' : ''}`} data-tap="control" aria-pressed={i === piece} onClick={() => { setPiece(i); setPicking(false); }}>{p.name}</button>
+          ))}
+        </div>
+      )}
       <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (mine) setRing(new AudioContext()); }}>Ring with the band <span aria-hidden="true">→</span></button>
     </div>
   );
@@ -160,7 +170,7 @@ const TENOR_HZ = 830.61;    // G sharp, Horton's tenor note
 const PIECES: { name: string; method: Method | null; times: number }[] = [
   { name: 'Rounds', method: null, times: 0 },
   { name: 'Plain Hunt', method: PLAIN_HUNT_MINOR, times: 3 },
-  { name: 'Plain Bob Minor', method: PLAIN_BOB_MINOR, times: 1 },
+  ...MINOR.map((x) => ({ name: x.method.name, method: x.method, times: 1 })),
 ];
 const SPEEDS = [{ name: 'Slow', beat: 0.46 }, { name: 'Steady', beat: 0.36 }, { name: 'Brisk', beat: 0.3 }];
 const LEAD_IN = 6, LEAD_OUT = 4;
@@ -296,7 +306,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
 
   // The line board shows the lead (or the whole of a short course) being rung.
   const per = e.course.length - 1;
-  const block = m ? (per <= 16 ? per : m.pn.length) : 0;
+  const block = m ? (per <= 16 ? per : Math.min(m.pn.length, 12)) : 0;
   const change = Math.max(0, Math.min(e.row - (e.first - 1), e.total));
   // The gold row is the row he rings next, so it always agrees with the words at the top.
   const nextChange = Math.max(0, Math.min(e.cueRow - (e.first - 1), e.total));

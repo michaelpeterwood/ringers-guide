@@ -56,3 +56,27 @@ describe('British voice', () => {
     expect(britishVoice([v('Samantha', 'en-US')])).toBeNull();
   });
 });
+
+import { MINOR, expandNotation } from './methods';
+describe('Central Council six-bell methods', () => {
+  it('expands notation the library way', () => {
+    expect(expandNotation('-16-16-16,12')).toEqual(['-', '16', '-', '16', '-', '16', '-', '16', '-', '16', '-', '12']);
+    expect(expandNotation('34-34.16-12-16-12-16,16').length).toBe(24);
+  });
+  for (const { method, leadLength, leadHead } of MINOR) {
+    it(`${method.name}: lead length, lead head and a true plain course`, () => {
+      expect(method.pn.length).toBe(leadLength);
+      let row = [1, 2, 3, 4, 5, 6];
+      for (const c of method.pn) row = nextRow(row, c);
+      expect(row.join('')).toBe(leadHead);
+      const rows = plainCourse(method);
+      expect(rows[rows.length - 1].join('')).toBe('123456');
+      const body = rows.slice(0, -1).map((r) => r.join(''));
+      expect(new Set(body).size).toBe(body.length);
+      for (let i = 1; i < rows.length; i++) for (let p = 0; p < 6; p++) expect(Math.abs(rows[i].indexOf(rows[i - 1][p]) - p)).toBeLessThanOrEqual(1);
+    });
+  }
+  it('Plain Bob Minor matches the hand-written one', () => {
+    expect(MINOR[0].method.pn).toEqual(PLAIN_BOB_MINOR.pn);
+  });
+});
