@@ -1,7 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, sayBritish, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, ropeSlap, rounds, sayBritish, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { MINOR } from './methods';
 import './notebook.css';
 
@@ -302,7 +302,15 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       if (s.t > t + 2 * BEAT) break;
       if (Math.abs(s.t - t) <= 2 * BEAT && (!best || Math.abs(s.t - t) < Math.abs(best.t - t))) best = s;
     }
-    if (!best) return;
+    if (!best) {
+      // Nothing of his is due: answer at once anyway, with a dull rope slap, a russet bloom and "Not yet".
+      ropeSlap(e.ctx, e.ctx.currentTime);
+      const nextMine = e.strikes.find((k) => k.bell === mine && !e.rung.has(k.row) && k.t > t && !(e.tailOnly && k.hand));
+      e.fb = 'Not yet'; e.fbAt = t;
+      e.bloom = { end: nextMine && !nextMine.hand ? 'tail' : 'sally', colour: timingColour(2), n: (e.bloom?.n ?? 0) + 1, d: 2 };
+      redraw((n) => n + 1);
+      return;
+    }
     e.rung.add(best.row);
     e.up[mine] = best.hand;          // handstroke sends the sally up; backstroke brings it down
     if (e.nowFor === best.row) e.nowFor = -1;

@@ -398,3 +398,4 @@
 .nr-bloom{mix-blend-mode:normal;background:radial-gradient(closest-side,color-mix(in srgb,var(--bloom) 85%,transparent) 0%,color-mix(in srgb,var(--bloom) 55%,transparent) 50%,transparent 100%);width:calc(150px*var(--s) + 110px);margin-left:calc(-75px*var(--s) - 55px)}
 @keyframes nr-bloom{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1)}55%{opacity:.8}100%{opacity:0;transform:scale(1.12)}}
 .nr-fb,.nr-fb.is-early,.nr-fb.is-late{top:47%}
+.nr-fb.is-not{background:#f8f0dc}

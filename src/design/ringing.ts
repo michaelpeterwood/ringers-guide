@@ -118,3 +118,16 @@ export function sayBritish(text: string): void {
 }
 // Some browsers load their voice list late; ask early so it is ready by the first call.
 try { speechSynthesis.getVoices(); } catch { /* none */ }
+
+/** A dull slap of rope: the answer to a pull when no stroke of his is due, so a wrong tap is never silent. */
+export function ropeSlap(ctx: AudioContext, when: number): void {
+  const len = Math.floor(ctx.sampleRate * 0.12);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+  const g = ctx.createGain(); g.gain.value = 0.9;
+  src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+  src.start(when);
+}
