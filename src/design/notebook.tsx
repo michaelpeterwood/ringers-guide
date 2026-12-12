@@ -244,7 +244,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   };
 
   useEffect(() => {
-    if (props.ctx && mine !== 1) start();
+    // Nothing starts until he taps, on any rope.
     const id = setInterval(() => {
       if (!e.started || e.done) return;
       const t = now();
@@ -341,7 +341,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   let cue = inRounds
     ? `Rounds. ${pos > 0 ? `Follow the ${follow}.` : follow ? `Lead after the ${follow}.` : 'You lead.'}`
     : pos === 0 ? `Lead. After the ${follow}.` : `${PLACE[pos]}. Follow the ${follow}.`;
-  if (!e.started) cue = mine === 1 ? 'You call it. Pull to start.' : 'Tap anywhere to begin.';
+  if (!e.started) cue = mine === 1 ? 'You call it. Pull to start.' : 'Tap when you are ready.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
   if (e.done) cue = "That's all.";
   if (e.broke) cue = 'Missed pull. The stay has broken.';

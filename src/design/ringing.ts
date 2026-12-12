@@ -106,18 +106,22 @@ export function britishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoi
   for (const name of GB_PREFERRED) { const v = gb.find((x) => x.name.includes(name)); if (v) return v; }
   return gb[0] ?? null;
 }
+// One English voice, chosen once and kept for every call so the accent never changes.
+let chosen: SpeechSynthesisVoice | null = null;
+const choose = () => { try { chosen ??= britishVoice(speechSynthesis.getVoices()); } catch { /* none */ } };
 export function sayBritish(text: string): void {
   try {
+    choose();
+    if (!chosen) return;           // no English (UK) voice on this device: stay silent, the call is shown on screen
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-GB';
-    const v = britishVoice(speechSynthesis.getVoices());
-    if (v) u.voice = v;
+    u.voice = chosen;
+    u.lang = chosen.lang;
     u.rate = 0.95;
     speechSynthesis.speak(u);
-  } catch { /* no voice on this device */ }
+  } catch { /* no speech on this device */ }
 }
 // Some browsers load their voice list late; ask early so it is ready by the first call.
-try { speechSynthesis.getVoices(); } catch { /* none */ }
+try { choose(); speechSynthesis.addEventListener('voiceschanged', choose); } catch { /* none */ }
 
 /** A dull slap of rope: the answer to a pull when no stroke of his is due, so a wrong tap is never silent. */
 export function ropeSlap(ctx: AudioContext, when: number): void {
