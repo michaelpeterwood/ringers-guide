@@ -563,11 +563,13 @@
 .nr .nc-rope.is-struck:not(.is-mine) .nc-sally{animation:none}
 
 /* Fixes found by the design check (12 Dec) */
+/* "Read the record boards" ran past the edge of its row on the iPad: rows may now take two lines */
+.nb .nb-row{white-space:normal;line-height:1.1}
 @media (max-width:1100px) and (orientation:portrait){
   /* A later iPad rule had put the iPad row size back on phones, pushing "Read the record boards" off the screen */
   .nb .nb-row{font-size:26px;white-space:normal;line-height:1.1}
   /* Keep the pencil note under "Tap a piece to hear the bells." clear of it */
-  .np-wait{margin-bottom:18px}
+  .np-wait{margin-bottom:34px}
   /* Ropes are drawn at 0.6 on a phone; this keeps each rope's tap strip 48pt wide */
   .nb button.nc-rope::after{width:max(100%,80px)}
 }

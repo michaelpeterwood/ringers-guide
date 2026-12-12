@@ -93,15 +93,22 @@ function inPage() {
   const modals = [...document.querySelectorAll('[role="dialog"]')].filter(shown);
   const scope = modals.length ? modals[modals.length - 1] : document.body;
   // Words that spill out of their button, measured on the text itself (a drawn underline or doodle may run wider).
+  // Sideways the words must stay inside. Up and down, a line's box includes the typeface's own room above and below
+  // the letters (tall in a handwriting face), so it may stand out by up to a third of the type size.
   const spills = (el) => {
     const b = el.getBoundingClientRect();
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       if (!n.textContent.trim()) continue;
+      const v = drawnEm(n.parentElement) / 3 + 2;
       const rg = document.createRange(); rg.selectNodeContents(n);
-      for (const t of rg.getClientRects()) if (t.left < b.left - 2 || t.right > b.right + 2 || t.top < b.top - 2 || t.bottom > b.bottom + 2) return true;
+      for (const t of rg.getClientRects()) {
+        if (t.right > b.right + 2) return `its words run ${Math.round(t.right - b.right)}px past its right edge`;
+        if (t.left < b.left - 2) return `its words run ${Math.round(b.left - t.left)}px past its left edge`;
+        if (t.top < b.top - v || t.bottom > b.bottom + v) return 'its words stand out of its top or bottom';
+      }
     }
-    return false;
+    return null;
   };
 
   // Tap targets.
@@ -116,7 +123,8 @@ function inPage() {
     }
     if (w < 44 - 0.5 || r.height < 44 - 0.5) fail('tap', el, `${w.toFixed(0)} by ${r.height.toFixed(0)} as drawn, under 44 by 44`);
     if (label(el).replace(/[←→]/g, '').trim().length < 1) fail('tap', el, 'no words');
-    if (!isRope(el) && spills(el)) fail('overflow', el, 'its words spill out of it or are cut off');
+    const spill = isRope(el) ? null : spills(el);
+    if (spill) fail('overflow', el, spill);
     const mx = r.left + r.width / 2, my = r.top + r.height / 2;
     if (!isRope(el) && mx >= 0 && mx < innerWidth && my >= 0 && my < innerHeight) {
       const hit = document.elementFromPoint(mx, my);
