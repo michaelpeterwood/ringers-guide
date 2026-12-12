@@ -232,3 +232,22 @@
 @media (prefers-reduced-motion:reduce){.nr .nc-rope.is-broken .nc-sally,.nr .nc-rope.is-broken .nc-line{animation:none !important;transform:translateY(-138%)}.nr.is-broke .nc-stage{animation:none}}
 .nb.nc-ui-h.nc-col-3 .nr-retry{min-width:0;width:auto;right:auto;padding-left:1.2em;padding-right:1.2em;justify-content:center}
 .nr-fb.is-missed{background:#8f2a22;color:#fff3d6;border-color:#4d140f;z-index:3;top:60%;font-size:32px}
+/* Contents and county pages */
+.np-entry{display:flex;align-items:center;gap:16px;min-height:84px;width:100%;font-size:46px;border-bottom:2px solid #8a8079 !important;white-space:nowrap}
+.np-entry small{font-size:32px;color:#3b352d;margin-left:.3em}
+.np-entry .nb-mark-i{width:72px;height:62px}
+.np-arrow{margin-left:auto;font-size:40px}
+.np-entry.is-later{color:#3b352d;border-bottom-style:dashed !important}
+.np-toc{margin-top:18px;display:flex;flex-direction:column}
+.np-towers{list-style:none;margin:16px 0 0;padding:0;columns:2;font-size:42px;line-height:1.5;color:#3b352d}
+.np-map{position:absolute;left:4%;top:3%;width:92%;height:88%;overflow:visible}
+.np-pin{position:absolute;transform:translate(14px,-50%);font-size:44px;min-height:56px}
+.np-uk-l{position:absolute;transform:translate(14px,-50%);font-size:40px}
+.np-mapbox{position:absolute;top:3%;height:86%;left:50%;transform:translateX(-50%)}
+.np-mapbox .np-map{left:0;top:0;width:100%;height:100%}
+.nb .np-entry{display:flex;align-items:center;gap:16px;min-height:84px;width:100%;font-size:44px;white-space:nowrap}
+.nb .np-entry small{font-size:32px}
+.np .np-title-xs{font-size:96px}
+.np-uk-l{font-weight:700;text-shadow:0 0 4px #f3ead7,0 0 8px #f3ead7}
+.nb .nb-link{font-size:38px}
+.nb .nb-row{font-size:38px}

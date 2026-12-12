@@ -1,6 +1,7 @@
-// A self-contained preview of the chamber and live ringing, scaled to fit any window.
+// A self-contained preview of the whole notebook build (Contents, Staffordshire, Horton and its pages, chamber, ringing), scaled to fit any window.
 import { render } from 'preact';
-import { NotebookChamber } from './design/notebook';
+import { Notebook, NotebookChamber } from './design/notebook';
+import { NotebookBoards, NotebookChurch, NotebookContents, NotebookCounty, NotebookListen } from './design/notebook-pages';
 import './design/design.css';
 
 const fit = document.getElementById('fit')!;
@@ -10,4 +11,22 @@ const size = () => {
 };
 addEventListener('resize', size);
 size();
-render(<NotebookChamber />, document.getElementById('app')!);
+
+const PAGES: Record<string, () => preact.JSX.Element> = {
+  '#/notebook-contents': () => <NotebookContents />,
+  '#/notebook-county': () => <NotebookCounty />,
+  '#/notebook-listen': () => <NotebookListen />,
+  '#/notebook-boards': () => <NotebookBoards />,
+  '#/notebook-church': () => <NotebookChurch />,
+  '#/notebook-chamber': () => <NotebookChamber />,
+  '#/notebook': () => <Notebook />,
+};
+const app = document.getElementById('app')!;
+const show = () => {
+  const route = location.hash.split('?')[0];
+  const page = PAGES[route] ?? PAGES['#/notebook'];
+  render(null, app);          // unmount the last page so its sound stops
+  render(page(), app);
+};
+addEventListener('hashchange', show);
+show();

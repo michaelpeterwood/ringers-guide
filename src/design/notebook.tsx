@@ -33,7 +33,7 @@ export const Defs = () => (
 );
 
 // Pencil doodle icons in the owner's hand. House = home tower. (A sally icon will mark other towers he rang at.)
-const House = () => (
+export const House = () => (
   <svg class="nb-mark-i" viewBox="0 0 96 84" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <g stroke="#4a4541" filter="url(#nb-doodle)">
       {/* walls: one go round, corners overshoot, second pass doesn't quite match */}
@@ -75,8 +75,8 @@ export function Notebook() {
       <Defs />
       <section class="nb-left">
         <nav class="nb-nav">
-          <button type="button" class="nb-link" data-tap="control"><span aria-hidden="true">←</span> <span class="nb-u">Staffordshire<Scribble /></span></button>
-          <button type="button" class="nb-link" data-tap="control"><span class="nb-u">Contents<Scribble /></span></button>
+          <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-county'; }}><span aria-hidden="true">←</span> <span class="nb-u">Staffordshire<Scribble /></span></button>
+          <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}><span class="nb-u">Contents<Scribble /></span></button>
         </nav>
         <h1 class="nb-title">
           <svg viewBox="0 0 430 134" role="img" aria-label="Horton">

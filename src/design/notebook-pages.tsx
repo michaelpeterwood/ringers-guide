@@ -1,6 +1,8 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { B, Defs, Scribble } from './notebook';
+import { B, Defs, House, Scribble } from './notebook';
+import { staffs, staffsBox, staffsHorton } from './staffs';
+import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
 
 const BEAT = 0.34;
@@ -139,6 +141,73 @@ export function NotebookChurch() {
           <div><span>Photograph to come</span></div>
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
         </figure>
+      </section>
+    </Page>
+  );
+}
+
+const go = (to: string) => () => { location.hash = to; };
+const NavLink = ({ to, label, back }: { to: string; label: string; back?: boolean }) => (
+  <button type="button" class="nb-link" data-tap="control" onClick={go(to)}>{back && <span aria-hidden="true">←</span>} <span class="nb-u">{label}<Scribble /></span>{!back && <span aria-hidden="true">→</span>}</button>
+);
+
+// The towers he named as ones his father rang at in Staffordshire. Only Horton has its page yet.
+const STAFFS_TOWERS = ['Cheadle', 'Hanley', 'Keele', 'Leek', 'Norton', 'Stoke', 'Stone'];
+
+export function NotebookCounty() {
+  const [x0, y0, x1, y1] = staffsBox;
+  const pad = 4;
+  return (
+    <Page>
+      <section class="nb-left">
+        <nav class="nb-nav"><NavLink to="#/notebook-contents" label="Contents" back /></nav>
+        <h1 class="np-title np-title-s np-title-xs">Staffordshire</h1>
+        <p class="np-sub">Towers you rang at</p>
+        <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}>
+          <House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span>
+        </button>
+        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li>{t}</li>)}</ul>
+        <p class="np-pencil np-note">Pages for the others to come.</p>
+      </section>
+      <section class="nb-right">
+        <div class="np-mapbox" style={`aspect-ratio:${x1 - x0 + 2 * pad}/${y1 - y0 + 2 * pad}`}>
+        <svg class="np-map" viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`} role="img" aria-label="Map of Staffordshire with Horton marked">
+          <path d={staffs} fill="rgba(90,83,77,.08)" stroke="#3b352d" stroke-width=".55" stroke-linejoin="round" />
+          <path d={staffs} fill="none" stroke="#5a534d" stroke-width=".25" transform="translate(.35 .25)" />
+          <circle cx={staffsHorton[0]} cy={staffsHorton[1]} r="1.1" fill="#1d1916" />
+        </svg>
+        <button type="button" class="np-pin" data-tap="control" onClick={go('#/notebook')} style={`left:${((staffsHorton[0] - x0 + pad) / (x1 - x0 + 2 * pad)) * 100}%;top:${((staffsHorton[1] - y0 + pad) / (y1 - y0 + 2 * pad)) * 100}%`}>
+          <span class="nb-u">Horton<Scribble /></span>
+        </button>
+        </div>
+        <p class="np-pencil np-foot">Outline drawn from Ordnance Survey data.</p>
+      </section>
+    </Page>
+  );
+}
+
+export function NotebookContents() {
+  const [x0, y0, x1, y1] = ukBox;
+  return (
+    <Page>
+      <section class="nb-left">
+        <h1 class="np-title np-title-s">Contents</h1>
+        <div class="np-toc">
+          <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}><House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span></button>
+          <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-chamber')}><span>Ring at Horton</span><span aria-hidden="true" class="np-arrow">→</span></button>
+          <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-county')}><span>Staffordshire</span><span aria-hidden="true" class="np-arrow">→</span></button>
+          <p class="np-entry is-later"><span>Towers further afield <small>to come</small></span></p>
+          <p class="np-entry is-later"><span>Your ringing book <small>to come</small></span></p>
+        </div>
+      </section>
+      <section class="nb-right">
+        <div class="np-mapbox" style={`aspect-ratio:${x1 - x0}/${y1 - y0}`}>
+        <svg class="np-map np-uk" viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} role="img" aria-label="Map of Great Britain with Horton marked">
+          {Object.entries(regions).map(([k, d]) => <path d={d} fill={k === 'West Midlands' ? 'rgba(90,83,77,.2)' : 'rgba(90,83,77,.05)'} stroke="#3b352d" stroke-width="1.6" stroke-linejoin="round" />)}
+          <circle cx={ukHorton[0]} cy={ukHorton[1]} r="6" fill="#1d1916" />
+        </svg>
+        <p class="np-uk-l" style={`left:${((ukHorton[0] - x0) / (x1 - x0)) * 100}%;top:${((ukHorton[1] - y0) / (y1 - y0)) * 100}%`}>Horton</p>
+        </div>
       </section>
     </Page>
   );
