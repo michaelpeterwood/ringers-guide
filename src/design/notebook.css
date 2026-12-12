@@ -482,12 +482,7 @@
 .nr .nc-rope.is-struck:not(.is-mine) .nc-sally{animation:nr-strike .45s ease-out}
 @keyframes nr-strike{0%{filter:brightness(1.35)}100%{filter:none}}
 .nr .nc-num{transition:color .15s,text-shadow .15s,background-color .15s,box-shadow .15s}
-/* a: cool halo round the followed sally and its number */
+/* Chosen 12 Dec: cool halo round the followed sally and its number */
 .nr-fol-a .nc-rope.is-follow .nc-sally{filter:drop-shadow(0 0 6px rgba(235,244,255,.95)) drop-shadow(0 0 16px rgba(205,225,255,.8))}
 .nr-fol-a .nc-rope.is-follow .nc-num{color:#ffffff;text-shadow:0 0 6px #dfe9ff,0 0 14px #b9cdf2,0 2px 2px #1a0f08}
-/* b: cream disc behind the followed number, ink numeral (contrast turned over) */
-.nr-fol-b .nc-rope.is-follow .nc-num{color:#1d1916;background:#f8f0dc;border-radius:50%;width:1.35em;height:1.35em;display:grid;place-items:center;text-shadow:none;box-shadow:0 0 0 2px #4a2f18,0 3px 6px rgba(20,10,4,.55)}
-/* c: other ropes quietened; his and the followed rope stay full strength */
-.nr-fol-c .nc-rope:not(.is-mine):not(.is-follow){opacity:.45;transition:opacity .2s}
-.nr-fol-c .nc-rope.is-struck:not(.is-mine):not(.is-follow){opacity:.8;transition:none}
 @media (prefers-reduced-motion:reduce){.nr .nc-rope.is-struck .nc-sally{animation:none}}

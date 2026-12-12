@@ -217,8 +217,6 @@ interface Eng {
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-// How the bell he follows is shown: a = cool halo, b = cream disc behind its number, c = the other ropes quietened.
-const followStyle = () => (/^[abc]$/.test(q('follow', 'a')) ? q('follow', 'a') : 'a');
 export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   const piece = PIECES[props.piece ?? +q('piece', '2')];
@@ -400,7 +398,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const dueEnd: 'sally' | 'tail' | '' = !e.started || e.done || e.auto ? (e.started ? '' : (e.tailOnly ? 'tail' : 'sally')) : e.cueRow % 2 === 0 ? (e.tailOnly ? '' : 'sally') : 'tail';
 
   return (
-    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr nr-fol-${followStyle()}${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }}>
+    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr nr-fol-a${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }}>
       <Defs />
       <div class="nc-stage">
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
