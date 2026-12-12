@@ -65,7 +65,24 @@ const Row = ({ img, w, label, to }: { img: string; w: number; label: string; to:
   <button type="button" class="nb-row" data-tap="control" onClick={() => { location.hash = to; }}>
     <span class="nb-pic"><img src={B + img} alt="" style={`width:${w}%`} /></span>
     <span>{label}</span>
+    <span class="nb-go-arrow" aria-hidden="true">→</span>
   </button>
+);
+
+// A row of little pencil bells, one per bell in the tower.
+const Bells = ({ n }: { n: number }) => (
+  <svg class="nb-bells" viewBox={`0 0 ${n * 30 + 4} 34`} aria-hidden="true">
+    <g fill="none" stroke="#4a4541" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#nb-doodle)">
+      {Array.from({ length: n }, (_, i) => (
+        <g transform={`translate(${i * 30 + 3} ${i % 2})`}>
+          <path d="M5 26c1-6 2-12 4-16 2-5 8-5 10 0 2 4 3 10 4 16z" />
+          <path d="M3 26c7 1 15 1 22 0" />
+          <path d="M14 27c-1 2 1 4 2 2" />
+          <path d="M13 6c0-2 2-2 2 0" />
+        </g>
+      ))}
+    </g>
+  </svg>
 );
 
 export function Notebook() {
@@ -85,11 +102,8 @@ export function Notebook() {
           </svg>
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
-        <dl class="nb-facts">
-          <div><dt>Bells</dt><dd>6</dd></div>
-          <div><dt>Tenor</dt><dd>8-0-23</dd></div>
-          <div><dt>Note</dt><dd>G sharp</dd></div>
-        </dl>
+        {/* Plain facts are pencil notes with a doodle: nothing here looks tappable. Tenor and note live on the church page. */}
+        <p class="nb-info"><Bells n={6} /> 6 bells</p>
         <Row img="bell.png" w={74} label="Listen to the bells" to="#/notebook-listen" />
         <Row img="board.png" w={78} label="Read the record boards" to="#/notebook-boards" />
         <Row img="church.png" w={100} label="See the church" to="#/notebook-church" />

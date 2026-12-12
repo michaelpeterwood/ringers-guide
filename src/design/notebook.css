@@ -437,3 +437,12 @@
 @media (prefers-reduced-motion:reduce){.nr-snap i{animation:none !important}}
 .nr-snap{top:12%;transform:scale(1.5)}
 @media (max-width:700px) and (orientation:portrait){.nr-snap{top:16%;transform:scale(2.2)}}
+/* Info vs tappable: facts are pencil notes (grey, no lines); every tappable row ends in an ink arrow */
+.nb-info{display:flex;align-items:center;gap:14px;margin-top:12px !important;font-size:34px;color:#4a4541;transform:rotate(-1deg);transform-origin:left}
+.nb-bells{height:38px;width:auto;flex:none}
+.nb-go-arrow{margin-left:auto;font-size:40px;padding-right:6px}
+.nb .nb-row{border-top:0}
+.nb-left .nb-info + .nb-row{border-top:2px solid #8a8079 !important}
+@media (max-width:700px) and (orientation:portrait){.nb-info{font-size:22px}.nb-bells{height:26px}.nb-go-arrow{font-size:26px}}
+.nb .nb-row{font-size:35px;gap:4%}.nb-go-arrow{font-size:34px}
+.nb-left .nb-pic{width:27%}
