@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkTuning, towerTuning } from './tuning';
 import { type EngineContext, createBellEngine } from './engine';
 import { HORTON_TENOR_HZ } from './voice';
 
@@ -39,6 +40,25 @@ describe('bell engine (F-06)', () => {
       { bell: 1, at: 2.0, handedOverAt: 1.7 },
       { bell: 6, at: 2.3231, handedOverAt: 1.7 },
     ]);
+  });
+
+  it('sounds a tower-tuned ring on its recorded nominals and says it is not generic (E-05)', () => {
+    const { ctx } = fakeContext();
+    const figures = [1320, 1180, 1050, 990, 880, 785]; // test fixture, not a real tower
+    const engine = createBellEngine(ctx, { bells: 6, tenorHz: HORTON_TENOR_HZ, tuning: towerTuning(figures, HORTON_TENOR_HZ) });
+    expect(engine.generic).toBe(false);
+    expect(checkTuning(engine.nominals, figures).ok).toBe(true);
+  });
+
+  it('stays generic when the tuning falls back', () => {
+    const { ctx } = fakeContext();
+    const engine = createBellEngine(ctx, { bells: 6, tenorHz: 800, tuning: towerTuning([null, null, null, null, null, null], 800) });
+    expect(engine.generic).toBe(true);
+  });
+
+  it('refuses a tuning for a different number of bells', () => {
+    const { ctx } = fakeContext();
+    expect(() => createBellEngine(ctx, { bells: 8, tenorHz: 800, tuning: towerTuning([900, 800], 800) })).toThrow(RangeError);
   });
 
   it('refuses a bell it does not have', () => {
