@@ -161,7 +161,7 @@ export function NotebookChamber() {
           ))}
         </div>
       )}
-      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (mine) setRing(new AudioContext()); }}>Ring with the band <span aria-hidden="true">→</span></button>
+      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (!mine) return; if (mine === 1) sayBritish('Look to'); setRing(new AudioContext()); }}>{mine === 1 ? 'Look to' : 'Ring with the band'} <span aria-hidden="true">→</span></button>
     </div>
   );
 }
@@ -226,17 +226,25 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const e = ref.current;
   const now = () => performance.now() / 1000 - e.t0;
   const say = sayBritish;
+  // On the treble he calls it: the band waits, and his first pull is the treble's first blow ("Treble's going, she's gone").
+  // On any other rope the band's treble ringer calls it and the ringing starts on its own.
   const start = () => {
     if (e.started) return;
     e.ctx ??= new AudioContext();
     void e.ctx.resume();
-    e.t0 = performance.now() / 1000 + 2.2;
+    if (mine === 1) {
+      e.t0 = performance.now() / 1000;
+      say("Treble's going. She's gone.");
+    } else {
+      e.t0 = performance.now() / 1000 + 2.2;
+      say("Look to. Treble's going. She's gone.");
+    }
     e.started = true;
     redraw((n) => n + 1);
   };
 
   useEffect(() => {
-    if (props.ctx) start();
+    if (props.ctx && mine !== 1) start();
     const id = setInterval(() => {
       if (!e.started || e.done) return;
       const t = now();
@@ -292,7 +300,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   // Any tap anywhere is a pull: it rings whichever stroke is due (sally at handstroke, tail end at backstroke).
   const pull = () => {
     if (!e.done && !e.auto) { e.tug++; redraw((n) => n + 1); }   // every press tugs his rope at once
-    if (!e.started) { start(); return; }
+    if (!e.started) { start(); if (mine !== 1) return; }
     if (e.auto || e.done || !e.ctx) return;
     const t = now();
     let best: Strike | null = null;
@@ -333,7 +341,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   let cue = inRounds
     ? `Rounds. ${pos > 0 ? `Follow the ${follow}.` : follow ? `Lead after the ${follow}.` : 'You lead.'}`
     : pos === 0 ? `Lead. After the ${follow}.` : `${PLACE[pos]}. Follow the ${follow}.`;
-  if (!e.started) cue = 'Tap anywhere to begin.';
+  if (!e.started) cue = mine === 1 ? 'You call it. Pull to start.' : 'Tap anywhere to begin.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
   if (e.done) cue = "That's all.";
   if (e.broke) cue = 'Missed pull. The stay has broken.';
