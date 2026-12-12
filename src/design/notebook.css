@@ -253,7 +253,7 @@
 .nb .nb-row{font-size:38px}
 
 /* ===== Upright phone (iPhone portrait). Sizes in CSS px = iOS points; nothing under 18. ===== */
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nb{font-size:20px}
   /* Notebook pages: one column, the page scrolls up and down */
   .nb:not(.nc){height:auto;min-height:100dvh;overflow:visible;background-size:cover !important;background-attachment:scroll;padding:22px 0 30px}
@@ -329,12 +329,12 @@
 .nc-pick-h{grid-column:1/-1;font-size:32px;font-weight:700;text-align:center;margin:0 0 4px !important}
 .nb .nc-pick-i{font-family:inherit;font-style:normal;font-weight:600;font-size:26px;min-height:60px;padding:0 .7em;border:2px solid #8a7a62;border-radius:4px;background:#fffaf0;white-space:nowrap}
 .nb .nc-pick-i.is-on{background:#1d1916;color:#fff6e0;border-color:#1d1916}
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nc-pick{grid-template-columns:1fr;width:86%;padding:16px 16px 18px;gap:8px;max-height:86dvh;overflow:auto;box-sizing:border-box}
   .nc-pick-h{font-size:24px}
   .nb .nc-pick-i{font-size:20px;min-height:48px;white-space:normal}
 }
-@media not ((max-width:700px) and (orientation:portrait)){.nb.nc-ui-h.nc-col-3 .nr-auto{left:auto;right:190px;transform:none}}
+@media not ((max-width:1100px) and (orientation:portrait)){.nb.nc-ui-h.nc-col-3 .nr-auto{left:auto;right:190px;transform:none}}
 /* Two ends to pull: the sally (handstroke) and the tail end (backstroke). The one due now is gold. */
 .nb .nr-band.is-sally{top:18%;bottom:40%;background:none;outline:3px dashed rgba(255,215,103,.55);outline-offset:-3px}
 .nb .nr-band.is-tail{top:62%;bottom:-38%;background:none;outline:3px dashed rgba(255,215,103,.55);outline-offset:-3px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px}
@@ -343,30 +343,30 @@
 .nr-now.is-tail{top:auto;bottom:-30%}
 .nr-fb.is-tail,.nr-fb.is-sally{background:#f8f0dc;top:60%}
 .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(33% + 190px);bottom:3%}
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nb.nc-ui-h.nc-col-3 .nc-strokes{left:auto;right:12px;bottom:84px}
   .nr-tail-l{font-size:34px}
   .nr-now.is-tail{bottom:-22%}
 }
-@media not ((max-width:700px) and (orientation:portrait)){
+@media not ((max-width:1100px) and (orientation:portrait)){
   .nb.nc-ui-h.nc-col-3 .nc-speed{left:2.4%;bottom:calc(3% + 78px)}
   .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(2.4% + 200px);bottom:calc(3% + 78px)}
 }
 .nb .nr-band.is-tail{top:60%;bottom:-6%}
 .nr-now.is-tail{top:72%;bottom:auto}
 .nr-fb.is-tail,.nr-fb.is-sally{top:72%}
-@media (max-width:700px) and (orientation:portrait){.nr-now.is-tail{top:70%;bottom:auto}}
+@media (max-width:1100px) and (orientation:portrait){.nr-now.is-tail{top:70%;bottom:auto}}
 /* Pull prompt: one soft glow, the same on the sally and the tail end. Faint while that end is next, full the moment to pull. */
 .nb .nr-band.is-sally,.nb .nr-band.is-tail,.nb .nr-band.is-due{outline:0;background:none}
 .nb .nr-band::before{content:"";position:absolute;inset:0;border-radius:40px;background:radial-gradient(50% 50% at 50% 50%,rgba(255,221,120,.75),rgba(255,221,120,.35) 55%,rgba(255,221,120,0) 100%);opacity:0;transition:opacity .14s linear;pointer-events:none}
 .nb .nr-band.is-due::before{opacity:.3}
 .nb .nr-band.is-due.is-now::before{opacity:1}
 @media (prefers-reduced-motion:reduce){.nb .nr-band::before{transition:none}}
-@media not ((max-width:700px) and (orientation:portrait)){
+@media not ((max-width:1100px) and (orientation:portrait)){
   .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(2.4% + 196px)}
   .nb.nc-ui-h.nc-col-3 .nc-prompts{left:calc(2.4% + 510px);bottom:calc(3% + 78px)}
 }
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nb.nc-ui-h.nc-col-3 .nc-prompts{left:12px;bottom:200px}
 }
 /* Minimum sizes (checked by script): 24px on iPad, 18px on an upright phone */
@@ -375,7 +375,7 @@
 .nr-grid span{font-size:24px}
 .nr-line b{font-size:24px}
 .np-board .b-s,.np-board .b-i,.np-board dl{font-size:24px}
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nb.nc-ui-h.nc-col-3 .nc-ctl small,.nb.nc-ui-h.nc-col-3 .nr-status small{font-size:18px}
   .nr-grid span,.nr-line b{font-size:18px}
   .np-board .b-s,.np-board .b-i,.np-board dl{font-size:18px}
@@ -436,14 +436,14 @@
 .nr.is-broke .nc-stage{animation-duration:.3s}
 @media (prefers-reduced-motion:reduce){.nr-snap i{animation:none !important}}
 .nr-snap{top:12%;transform:scale(1.5)}
-@media (max-width:700px) and (orientation:portrait){.nr-snap{top:16%;transform:scale(2.2)}}
+@media (max-width:1100px) and (orientation:portrait){.nr-snap{top:16%;transform:scale(2.2)}}
 /* Info vs tappable: facts are pencil notes (grey, no lines); every tappable row ends in an ink arrow */
 .nb-info{display:flex;align-items:center;gap:14px;margin-top:12px !important;font-size:34px;color:#4a4541;transform:rotate(-1deg);transform-origin:left}
 .nb-bells{height:38px;width:auto;flex:none}
 .nb-go-arrow{margin-left:auto;font-size:40px;padding-right:6px}
 .nb .nb-row{border-top:0}
 .nb-left .nb-info + .nb-row{border-top:2px solid #8a8079 !important}
-@media (max-width:700px) and (orientation:portrait){.nb-info{font-size:22px}.nb-bells{height:26px}.nb-go-arrow{font-size:26px}}
+@media (max-width:1100px) and (orientation:portrait){.nb-info{font-size:22px}.nb-bells{height:26px}.nb-go-arrow{font-size:26px}}
 .nb .nb-row{font-size:35px;gap:4%}.nb-go-arrow{font-size:34px}
 .nb-left .nb-pic{width:27%}
 .nb-info{font-size:30px;white-space:nowrap}
@@ -452,7 +452,7 @@
 .np-towers{columns:1}
 .np-towers li{display:inline-block;width:50%}
 .np-towers li:has(small){width:100%}
-@media (max-width:700px) and (orientation:portrait){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
+@media (max-width:1100px) and (orientation:portrait){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
 .nb .nb-mine{margin-top:-6px}
 /* Ringing controls: one flowing row along the bottom, so no two boards can ever overlap at any size */
 .nb .nr-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:12px 14px;z-index:5;pointer-events:none}
@@ -460,18 +460,18 @@
 .nb.nb .nr-bar>.nr-status{margin-right:auto;pointer-events:none}
 /* The tail-end label sits just under the sally, clear of the boards at the bottom */
 .nb .nr-band.is-tail{align-items:flex-start;padding-bottom:0;padding-top:6px}
-@media (max-width:700px) and (orientation:portrait){.nb .nr-bar{left:12px;right:12px;bottom:14px;gap:10px}}
+@media (max-width:1100px) and (orientation:portrait){.nb .nr-bar{left:12px;right:12px;bottom:14px;gap:10px}}
 /* Chamber controls: options flow and wrap on the left, the ring board on the right; nothing can overlap at any size */
 .nb .nc-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;align-items:flex-end;gap:14px;z-index:5;pointer-events:none}
 .nb .nc-opts{display:flex;flex-wrap:wrap-reverse;align-items:flex-end;gap:12px;flex:1 1 auto;min-width:0}
 .nb.nb .nc-bar .nc-ctl{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;pointer-events:auto;min-width:0}
 .nb.nb .nc-bar .nc-ring{flex:none;margin-left:auto}
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nb .nc-bar{left:12px;right:12px;bottom:14px;flex-direction:column;align-items:stretch;gap:10px}
   .nb .nc-opts{gap:8px}
   .nb.nb .nc-bar .nc-ring{margin-left:0;justify-content:center}
 }
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .nb.nb .nr-bar{flex-wrap:nowrap}
   .nb.nb .nr-bar>.nc-ctl{flex:1 1 0;justify-content:center;text-align:center;white-space:normal;font-size:19px;min-height:52px;padding:0 .5em}
   .nb.nb .nr-bar>.nr-stop{font-size:21px}
@@ -522,14 +522,14 @@
 .nb .rl-go{font-family:inherit;font-style:normal;font-size:30px;font-weight:700;min-height:68px;padding:0 1.2em;color:#fff3d6;background:#8f2a22;border:6px solid #4d140f;outline:1.5px solid #f3dfb0;outline-offset:-12px;box-shadow:4px 8px 14px rgba(20,10,4,.5);display:inline-flex;align-items:center;gap:.4em}
 .nb .rl-go.is-wait{background:#a89d8b;border-color:#6d6455;color:#fbf6ea;box-shadow:none}
 @media (prefers-reduced-motion:reduce){.rl,.rl-glow,.rl-board,.nb .rl-bell{animation:none}}
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .rl-board{width:94%;padding:20px 16px 18px;border-width:7px;outline-offset:-13px}
   .rl-kicker{font-size:18px}.rl-h{font-size:28px}.rl-mine{font-size:18px}
   .rl-rule{margin:10px 0 8px}.rl-rule i{width:70px}
   .nb .rl-method{font-size:22px;min-height:52px}.rl-method small{font-size:18px}
   .rl-label{font-size:18px}
   .rl-bells{gap:6px}
-  .nb .rl-bell{width:calc((100vw - 90px) / 6);min-width:44px;min-height:96px}
+  .nb .rl-bell{width:auto;flex:1 1 0;min-width:40px;max-width:96px;min-height:96px}
   .rl-bell b{font-size:22px}
   .rl-pips{gap:3px}.rl-pips i{width:7px;height:7px}
   .rl-say{font-size:20px}.rl-key{font-size:18px;flex-wrap:wrap}
@@ -537,10 +537,10 @@
 }
 .nb .nc-pick{z-index:30}
 .nb .rl-back,.nb .rl-go{white-space:nowrap}
-@media (max-width:700px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   .rl-row:not(.rl-row-bells){flex-direction:column;gap:4px}
   .rl-bells{flex-wrap:nowrap;gap:4px}
-  .nb .rl-bell{width:calc((100vw - 110px) / 6);min-width:40px}
+  .nb .rl-bell{min-width:40px}
   .rl-actions{gap:10px}
 }
 /* Calls ("Plain Bob Minor starts next round", "That's all", "Stand") are spoken words, not buttons:
@@ -548,11 +548,13 @@
 .nb.nb .nr-call{left:41%;top:66%;transform:translateX(-50%);background:none;border:0;outline:0;box-shadow:none;padding:0;font-size:44px;color:#fff6df;text-shadow:0 0 4px #1a0f08,0 2px 3px #1a0f08,0 0 18px rgba(20,10,4,.95);pointer-events:none;animation:nr-call-in .35s ease-out}
 .nb.nb .nr-call::before,.nb.nb .nr-call::after{content:"\2014";margin:0 .35em;opacity:.7;font-weight:400}
 @keyframes nr-call-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translateX(-50%)}}
-@media (max-width:700px) and (orientation:portrait){.nb.nb .nr-call{left:50%;top:auto;bottom:calc(100% - 150px);width:92%;font-size:28px;text-align:center;white-space:normal}}
+@media (max-width:1100px) and (orientation:portrait){.nb.nb .nr-call{left:50%;top:auto;bottom:calc(100% - 150px);width:92%;font-size:28px;text-align:center;white-space:normal}}
 @media (prefers-reduced-motion:reduce){.nb.nb .nr-call{animation:none}}
 /* One height and one type size for every board in the bottom row, so they line up */
 .nb.nb .nr-bar{align-items:stretch}
 .nb.nb .nr-bar>.nc-ctl{min-height:64px;font-size:28px;justify-content:center}
 .nb.nb .nr-bar>.nr-status{font-size:24px}
 .nr.is-broke .nr-band{display:none}
-@media (max-width:700px) and (orientation:portrait){.nb.nb .nr-bar>.nc-ctl{min-height:56px;font-size:20px}}
+@media (max-width:1100px) and (orientation:portrait){.nb.nb .nr-bar>.nc-ctl{min-height:56px;font-size:20px}}
+/* Rope tap area: wider than the drawn rope, so thin back ropes are still easy to hit */
+.nb button.nc-rope::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:max(100%,60px);transform:translateX(-50%)}

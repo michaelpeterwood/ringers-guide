@@ -6,7 +6,7 @@ import './design/design.css';
 
 const fit = document.getElementById('fit')!;
 const size = () => {
-  if (matchMedia('(max-width: 700px) and (orientation: portrait)').matches) { fit.style.transform = ''; return; }
+  if (matchMedia('(max-width: 1100px) and (orientation: portrait)').matches) { fit.style.transform = ''; return; }
   const k = Math.min(innerWidth / 1180, innerHeight / 820);
   fit.style.transform = `scale(${k}) translate(-50%, -50%)`;
 };

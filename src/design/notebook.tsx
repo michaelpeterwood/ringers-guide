@@ -129,7 +129,7 @@ export function Notebook() {
 const ROPES_WIDE = [{n:1,x:20,top:4,s:1},{n:2,x:31.5,top:9,s:.74},{n:3,x:41,top:11,s:.66},{n:4,x:50.5,top:11,s:.66},{n:5,x:60,top:9,s:.74},{n:6,x:71,top:4,s:1}];
 // An upright phone: the same ring, spread across the full width and drawn smaller (see the phone rules in notebook.css).
 const ROPES_PHONE = [{n:1,x:9,top:10,s:1},{n:2,x:25,top:13,s:.8},{n:3,x:41.5,top:14.5,s:.72},{n:4,x:58.5,top:14.5,s:.72},{n:5,x:75,top:13,s:.8},{n:6,x:91,top:10,s:1}];
-export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 1100px) and (orientation: portrait)').matches;
 const ROPES = isPhone() ? ROPES_PHONE : ROPES_WIDE;
 const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
