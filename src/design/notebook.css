@@ -387,3 +387,21 @@
 @keyframes nr-tug1{0%{translate:0 0}35%{translate:0 18px}100%{translate:0 0}}
 .nr{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){.nr .nc-rope.is-tug0,.nr .nc-rope.is-tug1{animation:none}}
+/* Timing bloom: a soft watercolour wash round the end he pulled */
+.nr-bloom{position:absolute;left:50%;width:calc(150px*var(--s) + 60px);aspect-ratio:1/1.3;margin-left:calc(-75px*var(--s) - 30px);border-radius:48% 52% 46% 54%/52% 46% 54% 48%;background:radial-gradient(closest-side,var(--bloom) 0%,color-mix(in srgb,var(--bloom) 55%,transparent) 55%,transparent 100%);mix-blend-mode:multiply;filter:url(#nb-rough);pointer-events:none;opacity:0;animation:nr-bloom .9s ease-out forwards;z-index:0}
+.nr-bloom.is-sally{top:28%}
+.nr-bloom.is-tail{top:62%}
+@keyframes nr-bloom{0%{opacity:0;transform:scale(.6)}18%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.nr-bloom{animation:nr-bloom-still .9s linear forwards}@keyframes nr-bloom-still{0%,60%{opacity:.8}100%{opacity:0}}}
+.nr-fb{font-size:24px;padding:0 .4em .06em}
+/* Timing option "mark": a dot on a short pencil rule under his number (left early, centre true, right late) */
+.nr-mark{position:absolute;left:50%;top:40%;width:120px;height:26px;margin-left:-60px;pointer-events:none;animation:nr-mark 1.1s linear forwards;z-index:3}
+.nr-mark::before{content:"";position:absolute;left:0;right:0;top:12px;border-top:3px solid #fbf3df;box-shadow:0 0 4px #1a0f08}
+.nr-mark::after{content:"";position:absolute;left:50%;top:5px;height:17px;border-left:3px solid #fbf3df;box-shadow:0 0 4px #1a0f08}
+.nr-mark i{position:absolute;top:3px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#ffd767;border:2px solid #1d1916}
+@keyframes nr-mark{0%,70%{opacity:1}100%{opacity:0}}
+.nr .nc-rope.is-true .nc-num{text-shadow:0 0 3px #1a0f08,0 0 14px #ffd767,0 0 26px #ffd767}
+@media (max-width:700px) and (orientation:portrait){.nr-mark{transform:scale(1.5)}}
+.nr-bloom{mix-blend-mode:normal;background:radial-gradient(closest-side,color-mix(in srgb,var(--bloom) 85%,transparent) 0%,color-mix(in srgb,var(--bloom) 55%,transparent) 50%,transparent 100%);width:calc(150px*var(--s) + 110px);margin-left:calc(-75px*var(--s) - 55px)}
+@keyframes nr-bloom{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1)}55%{opacity:.8}100%{opacity:0;transform:scale(1.12)}}
+.nr-fb,.nr-fb.is-early,.nr-fb.is-late{top:47%}

@@ -178,13 +178,22 @@ const PIECES: { name: string; method: Method | null; times: number }[] = [
 ];
 const SPEEDS = [{ name: 'Slow', beat: 0.46 }, { name: 'Steady', beat: 0.36 }, { name: 'Brisk', beat: 0.3 }];
 const LEAD_IN = 6, LEAD_OUT = 4;
+/** Timing colour from how far off the blow was, in beats: sage (true) through ochre to muted russet. */
+export function timingColour(off: number): string {
+  const stops: [number, number[]][] = [[0, [122, 150, 96]], [0.35, [122, 150, 96]], [0.7, [201, 154, 58]], [1.2, [160, 82, 45]]];
+  const x = Math.min(off, 1.2);
+  let i = 0; while (i < stops.length - 2 && x > stops[i + 1][0]) i++;
+  const [a, ca] = stops[i], [b, cb] = stops[i + 1];
+  const k = b === a ? 0 : (x - a) / (b - a);
+  return `rgb(${ca.map((v, j) => Math.round(v + (cb[j] - v) * k)).join(',')})`;
+}
 
 interface Eng {
   rows: number[][]; course: number[][]; strikes: Strike[];
   first: number; last: number; total: number;
   started: boolean; t0: number; ctx: AudioContext | null;
   next: number; sched: number; row: number; cueRow: number;
-  up: boolean[]; struck: number; call: string; fb: string; fbAt: number;
+  up: boolean[]; struck: number; call: string; fb: string; fbAt: number; bloom: { end: 'sally' | 'tail'; colour: string; n: number; d: number } | null;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
   missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
@@ -198,6 +207,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const bells = 6;
   const mine = props.rope ?? +q('rope', '3');
   const prompts = props.prompts ?? q('prompts', '1') !== '0';
+  const timing = q('timing', 'bloom');   // bloom: watercolour wash; mark: dot on a short rule + glow on his number when true
   const [, redraw] = useState(0);
   const ref = useRef<Eng | null>(null);
   const pullRef = useRef<() => void>(() => {});
@@ -208,7 +218,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0,
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -299,7 +309,9 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     if (e.nowFor === best.row) e.nowFor = -1;
     ringBell(e.ctx, nominalHz(mine, bells, TENOR_HZ), e.ctx.currentTime, 0.5);
     const d = (t - best.t) / BEAT;
-    e.fb = d < -0.5 ? 'Early' : d > 0.5 ? 'Late' : 'Good';
+    e.fb = d < -0.5 ? 'Early' : d > 0.5 ? 'Late' : '';
+    // A watercolour bloom round the end he pulled: sage when true, ochre when a little out, muted russet when well out.
+    e.bloom = { end: best.hand ? 'sally' : 'tail', colour: timingColour(Math.abs(d)), n: (e.bloom?.n ?? 0) + 1, d };
     e.fbAt = t;
     redraw((n) => n + 1);
   };
@@ -342,8 +354,10 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}${mine === r.n && timing === 'mark' && e.bloom && Math.abs(e.bloom.d) <= 0.35 && e.fb === '' && now() - e.fbAt < 0.9 ? ' is-true' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
             {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
+            {mine === r.n && e.bloom && timing === 'mark' && <span class="nr-mark" key={`m${e.bloom.n}`} aria-hidden="true"><i style={`left:${50 + Math.max(-1, Math.min(1, e.bloom.d)) * 45}%`} /></span>}
+            {mine === r.n && e.bloom && timing === 'bloom' && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour}`} aria-hidden="true" />}
             {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
