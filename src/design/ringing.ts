@@ -98,3 +98,23 @@ export function stayCrack(ctx: AudioContext, when: number): void {
   tg.gain.setValueAtTime(0, when + 0.03); tg.gain.linearRampToValueAtTime(0.9, when + 0.04); tg.gain.exponentialRampToValueAtTime(0.001, when + 0.6);
   thud.connect(tg); tg.connect(ctx.destination); thud.start(when + 0.03); thud.stop(when + 0.65);
 }
+
+/** Speak a call in a British voice. Prefers an English (UK) voice on the device; always sets en-GB so the accent never falls back to American. */
+const GB_PREFERRED = ['Daniel', 'Serena', 'Kate', 'Arthur', 'Martha', 'Oliver', 'Google UK English Male', 'Google UK English Female'];
+export function britishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const gb = voices.filter((v) => v.lang.replace('_', '-').toLowerCase() === 'en-gb');
+  for (const name of GB_PREFERRED) { const v = gb.find((x) => x.name.includes(name)); if (v) return v; }
+  return gb[0] ?? null;
+}
+export function sayBritish(text: string): void {
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-GB';
+    const v = britishVoice(speechSynthesis.getVoices());
+    if (v) u.voice = v;
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  } catch { /* no voice on this device */ }
+}
+// Some browsers load their voice list late; ask early so it is ready by the first call.
+try { speechSynthesis.getVoices(); } catch { /* none */ }

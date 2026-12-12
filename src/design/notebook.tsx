@@ -1,7 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, sayBritish, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -200,7 +200,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   }
   const e = ref.current;
   const now = () => performance.now() / 1000 - e.t0;
-  const say = (text: string) => { try { speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch { /* no voice here */ } };
+  const say = sayBritish;
   const start = () => {
     if (e.started) return;
     e.ctx ??= new AudioContext();

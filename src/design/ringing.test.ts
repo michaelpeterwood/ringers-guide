@@ -46,3 +46,13 @@ describe('Plain Hunt on six', () => {
     expect(rows[12].join('')).toBe('123456');
   });
 });
+
+import { britishVoice } from './ringing';
+describe('British voice', () => {
+  const v = (name: string, lang: string) => ({ name, lang } as SpeechSynthesisVoice);
+  it('picks a UK voice, never a US one', () => {
+    expect(britishVoice([v('Samantha', 'en-US'), v('Daniel', 'en-GB')])?.name).toBe('Daniel');
+    expect(britishVoice([v('Samantha', 'en-US'), v('Some voice', 'en_GB')])?.name).toBe('Some voice');
+    expect(britishVoice([v('Samantha', 'en-US')])).toBeNull();
+  });
+});
