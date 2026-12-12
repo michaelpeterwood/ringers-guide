@@ -210,3 +210,10 @@
 .np-empty div{aspect-ratio:3/2.32;display:grid;place-items:center;border:3px dashed #8a8079;color:#5a534d;font-size:44px}
 .np-empty span{transform:rotate(-3deg)}
 .np-sub{font-size:38px;white-space:nowrap}
+/* Ringing polish (12 Dec): Pull cue the moment the bell before him strikes, a speed choice, darker line numbers */
+.nr-now{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:800;font-size:34px;color:#fff3d6;background:#8f2a22;border:3px solid #4d140f;padding:0 .55em .1em;white-space:nowrap;box-shadow:2px 4px 8px rgba(20,10,4,.55);z-index:2}
+.nr-fb{font-size:30px}
+.nb.nc-ui-h.nc-col-3 .nr-auto{left:46.5%}
+.nb.nc-ui-h.nc-col-3 .nr-pace{left:69%;bottom:3%;transform:translateX(-50%);font-size:24px}
+.nr-grid span{color:#3b352d}
+.nr-now{top:60%}

@@ -146,7 +146,8 @@ export function NotebookChamber() {
 
 
 const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place'];
-const BEAT = 0.36;          // seconds between bells
+const BEAT = 0.36;          // seconds between bells at normal speed
+const SLOW_BEAT = 0.5;      // seconds between bells when he asks for slower ringing
 const TENOR_HZ = 830.61;    // G sharp, Horton's tenor note
 const LEAD_IN = 6, LEAD_OUT = 4;
 
@@ -156,6 +157,7 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number;
   auto: boolean; rung: Set<number>; done: boolean;
+  beat: number; nowFor: number; // nowFor: the row he should pull for right now (the bell before him has just struck), else -1
 }
 
 export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onStop?: () => void }) {
@@ -167,16 +169,19 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
   if (!ref.current) {
     const course = plainCourse(m);
     const rows = [...Array.from({ length: LEAD_IN - 1 }, () => rounds(m.bells)), ...course, ...Array.from({ length: LEAD_OUT }, () => rounds(m.bells))];
-    ref.current = { rows, course, strikes: strikeTimes(rows, BEAT), started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0, up: Array(m.bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false };
+    ref.current = { rows, course, strikes: strikeTimes(rows, 1), started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0, up: Array(m.bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, beat: q('pace', '') === 'slow' ? SLOW_BEAT : BEAT, nowFor: -1 };
   }
   const e = ref.current;
-  const now = () => performance.now() / 1000 - e.t0;
+  // Strike times are in beats; t0 is the clock time of beat 0, so a change of speed only moves t0.
+  const clock = () => performance.now() / 1000;
+  const now = () => (clock() - e.t0) / e.beat;           // in beats
+  const setBeat = (beat: number) => { const b = e.started ? now() : 0; e.beat = beat; if (e.started) e.t0 = clock() - b * beat; redraw((n) => n + 1); };
   const say = (text: string) => { try { speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch { /* no voice here */ } };
   const start = () => {
     if (e.started) return;
     e.ctx ??= new AudioContext();
     void e.ctx.resume();
-    e.t0 = performance.now() / 1000 + 2.2;
+    e.t0 = clock() + 2.2;
     e.started = true;
     redraw((n) => n + 1);
   };
@@ -189,14 +194,17 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
       if (!e.started || e.done) return;
       const t = now();
       let changed = false;
-      while (e.sched < e.strikes.length && e.strikes[e.sched].t < t + 0.25) {
+      // Look ahead 0.2 s and hand each strike to the audio clock, so drawing never moves the sound.
+      while (e.sched < e.strikes.length && e.strikes[e.sched].t < t + 0.2 / e.beat) {
         const s = e.strikes[e.sched++];
-        if ((s.bell !== mine || e.auto) && e.ctx) ringBell(e.ctx, nominalHz(s.bell, m.bells, TENOR_HZ), e.ctx.currentTime + Math.max(0, s.t - t), 0.4);
+        if ((s.bell !== mine || e.auto) && e.ctx) ringBell(e.ctx, nominalHz(s.bell, m.bells, TENOR_HZ), e.ctx.currentTime + Math.max(0, (s.t - t) * e.beat), 0.4);
       }
       while (e.next < e.strikes.length && e.strikes[e.next].t <= t) {
         const s = e.strikes[e.next++];
         e.up[s.bell] = s.hand; e.struck = s.bell; e.row = s.row;
-        if (s.bell === mine) e.cueRow = Math.min(s.row + 1, e.rows.length - 1);
+        if (s.bell === mine) { e.cueRow = Math.min(s.row + 1, e.rows.length - 1); e.nowFor = -1; }
+        const nx = e.strikes[e.next];
+        if (nx && nx.bell === mine && s.bell !== mine) e.nowFor = nx.row;  // the bell before him has just struck
         if (s.pos === 0) {
           if (s.row === firstMethodRow - 1) { e.call = `${m.name} starts next round`; say(e.call); }
           else if (s.row === lastMethodRow + 1) { e.call = "That's all"; say(e.call); }
@@ -204,8 +212,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
         }
         changed = true;
       }
-      if (e.fb && t - e.fbAt > 0.9) { e.fb = ''; changed = true; }
-      if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.up.fill(false); changed = true; }
+      if (e.fb && t - e.fbAt > 2.5) { e.fb = ''; changed = true; }
+      if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 3) { e.done = true; e.up.fill(false); changed = true; }
       if (changed) redraw((n) => n + 1);
     }, 20);
     return () => { clearInterval(id); void e.ctx?.close(); };
@@ -218,13 +226,14 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
     let best: Strike | null = null;
     for (const s of e.strikes) {
       if (s.bell !== mine || e.rung.has(s.row)) continue;
-      if (s.t > t + 1.5 * BEAT) break;
-      if (Math.abs(s.t - t) <= 1.5 * BEAT && (!best || Math.abs(s.t - t) < Math.abs(best.t - t))) best = s;
+      if (s.t > t + 1.5) break;
+      if (Math.abs(s.t - t) <= 1.5 && (!best || Math.abs(s.t - t) < Math.abs(best.t - t))) best = s;
     }
     if (!best) return;
     e.rung.add(best.row);
+    if (e.nowFor === best.row) e.nowFor = -1;
     ringBell(e.ctx, nominalHz(mine, m.bells, TENOR_HZ), e.ctx.currentTime, 0.5);
-    const d = (t - best.t) / BEAT;
+    const d = t - best.t;
     e.fb = d < -0.45 ? 'Early' : d > 0.45 ? 'Late' : 'Good';
     e.fbAt = t;
     redraw((n) => n + 1);
@@ -244,9 +253,12 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
 
   // The line board shows the lead being rung.
   const change = Math.max(0, Math.min(e.row - (firstMethodRow - 1), e.course.length - 1));
-  const lead = Math.min(Math.floor(Math.max(0, change - 1) / m.pn.length), (e.course.length - 1) / m.pn.length - 1);
+  // The line board shows the row he rings next, so the gold row always agrees with the words at the top.
+  const next = Math.max(0, Math.min(e.cueRow - (firstMethodRow - 1), e.course.length - 1));
+  const lead = Math.min(Math.floor(Math.max(0, next - 1) / m.pn.length), (e.course.length - 1) / m.pn.length - 1);
   const grid = e.course.slice(lead * m.pn.length, lead * m.pn.length + m.pn.length + 1);
-  const at = change - lead * m.pn.length;
+  const at = next - lead * m.pn.length;
+  const pullNow = e.started && !e.done && e.nowFor >= 0;
   const cw = 30, rh = 33;
   const path = (b: number) => grid.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
 
@@ -263,7 +275,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
             <span class="nc-num">{r.n}</span>
             {follow === r.n && e.started && !e.done && <span class="nr-follow">Follow</span>}
-            {mine === r.n && e.fb && <span class={`nr-fb is-${e.fb.toLowerCase()}`}>{e.fb}</span>}
+            {mine === r.n && pullNow && !e.auto && <span class="nr-now" aria-hidden="true">Pull</span>}
+            {mine === r.n && e.fb && !pullNow && <span class={`nr-fb is-${e.fb.toLowerCase()}`}>{e.fb}</span>}
           </div>
         ))}
       </div>
@@ -282,6 +295,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onSt
       </div>
       <p class="nc-ctl nr-status">{m.name} <small>{e.row >= firstMethodRow && e.row <= lastMethodRow ? `change ${change} of ${e.course.length - 1}` : 'rounds'}</small></p>
       <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>
+      <button type="button" class="nc-ctl nr-pace" data-tap="control" aria-pressed={e.beat === SLOW_BEAT} onClick={() => setBeat(e.beat === SLOW_BEAT ? BEAT : SLOW_BEAT)}>{e.beat === SLOW_BEAT ? 'Normal speed' : 'Slower please'}</button>
       <button type="button" class="nc-ctl nc-ring nr-stop" data-tap="control" onClick={stop}>{e.done ? 'Back to the ropes' : 'Stop'}</button>
     </div>
   );
