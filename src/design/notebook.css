@@ -178,3 +178,35 @@
 .nb.nc-ui-h.nc-col-3 .nr-status{font-size:24px}
 .nb .nr-stop{min-width:0}
 @media (prefers-reduced-motion:reduce){.nr .nc-sally,.nr .nc-num{transition:none}}
+/* Horton's side pages */
+.np .np-title{font-size:150px;line-height:.95;margin-top:10px}
+.np .np-title-s{font-size:112px}
+.np-sub{font-size:42px;margin-top:6px}
+.np-pencil{color:#5a534d;font-size:32px;font-weight:700;transform:rotate(-1.2deg);transform-origin:left}
+.np-note{margin-top:auto !important;margin-bottom:4% !important}
+.np-list{margin-top:22px;display:flex;flex-direction:column;flex:1}
+.nb .np-play{flex:1;max-height:128px;display:flex;align-items:center;gap:26px;font-size:50px;border-bottom:2px solid #8a8079;width:100%}
+.np-play svg{width:78px;height:78px;flex:none}
+.np-play small{display:block;font-size:30px;color:#5a534d;margin-top:-6px}
+.np-play.is-on{color:#2a4778}
+.np-wait{position:absolute;left:8%;top:38%;font-size:46px;color:#5a534d;transform:rotate(-2deg)}
+.np-rows{position:absolute;left:14%;top:2%;font-size:50px;line-height:1.16}
+.np-rows-h{font-size:44px;margin-bottom:6px !important;border-bottom:2px solid #6b625b;display:inline-block}
+.np-rows p:not(.np-rows-h){display:flex;gap:.62em;color:#8f867d}
+.np-rows p.is-done{color:#3b3530}
+.np-rows p.is-now{color:#1d1916;background:linear-gradient(transparent 55%,rgba(255,205,80,.6) 55%)}
+.np-rows span{width:.7em;text-align:center}
+.np-rows .is-treble{color:#a5382f}
+.np-rows .is-struck{color:#2a4778;transform:scale(1.35)}
+.np-foot{position:absolute;left:4%;bottom:1%;font-size:28px}
+.np-board{position:absolute;left:5%;top:3%;width:90%;height:92%;box-sizing:border-box;background:#141210;border:8px solid #4a2f18;outline:1.5px solid #c9a44a;outline-offset:-20px;box-shadow:4px 8px 14px rgba(40,25,10,.5);color:#e8c86e;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:500;text-align:center;padding:40px 34px;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(.4deg)}
+.np-board .b-s{font-size:22px}
+.np-board .b-i{font-size:22px;font-style:italic}
+.np-board .b-l{font-size:44px;font-weight:700;letter-spacing:.04em}
+.np-board dl{margin:0 auto !important;width:72%;font-size:22px}
+.np-board dl div{display:flex;justify-content:space-between;padding:3px 0}
+.np-board dt{width:5em;text-align:left}
+.np-empty{top:6%}
+.np-empty div{aspect-ratio:3/2.32;display:grid;place-items:center;border:3px dashed #8a8079;color:#5a534d;font-size:44px}
+.np-empty span{transform:rotate(-3deg)}
+.np-sub{font-size:38px;white-space:nowrap}

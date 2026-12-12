@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { PLAIN_BOB_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
 import './notebook.css';
 
-const B = import.meta.env.BASE_URL + 'nb/';
+export const B = import.meta.env.BASE_URL + 'nb/';
 
 // One rough-edge filter and one pencil hatch, shared by every sketched piece on the page.
-const Defs = () => (
+export const Defs = () => (
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <filter id="nb-rough" x="-5%" y="-10%" width="110%" height="120%">
@@ -56,12 +56,12 @@ const House = () => (
     </g>
   </svg>
 );
-const Scribble = () => (
+export const Scribble = () => (
   <svg class="nb-ul" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5c30-4 58 3 92-1s70 2 104-1M10 8c40-3 90 1 170-3" fill="none" stroke="#1d1916" stroke-width="2" stroke-linecap="round" /></svg>
 );
 
-const Row = ({ img, w, label }: { img: string; w: number; label: string }) => (
-  <button type="button" class="nb-row" data-tap="control">
+const Row = ({ img, w, label, to }: { img: string; w: number; label: string; to: string }) => (
+  <button type="button" class="nb-row" data-tap="control" onClick={() => { location.hash = to; }}>
     <span class="nb-pic"><img src={B + img} alt="" style={`width:${w}%`} /></span>
     <span>{label}</span>
   </button>
@@ -89,9 +89,9 @@ export function Notebook() {
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
-        <Row img="bell.png" w={74} label="Listen to the bells" />
-        <Row img="board.png" w={78} label="Read the record boards" />
-        <Row img="church.png" w={100} label="See the church" />
+        <Row img="bell.png" w={74} label="Listen to the bells" to="#/notebook-listen" />
+        <Row img="board.png" w={78} label="Read the record boards" to="#/notebook-boards" />
+        <Row img="church.png" w={100} label="See the church" to="#/notebook-church" />
       </section>
       <section class="nb-right">
         <p class="nb-mark"><House /> Home tower</p>
