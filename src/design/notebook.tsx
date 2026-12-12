@@ -177,7 +177,7 @@ const PIECES: { name: string; method: Method | null; times: number }[] = [
   ...MINOR.map((x) => ({ name: x.method.name, method: x.method, times: 1 })),
 ];
 const SPEEDS = [{ name: 'Slow', beat: 0.46 }, { name: 'Steady', beat: 0.36 }, { name: 'Brisk', beat: 0.3 }];
-const LEAD_IN = 6, LEAD_OUT = 4;
+const LEAD_IN = 6, LEAD_OUT = 5;   // five rows of rounds after the method, so the last row is a handstroke: the one he sets the bell on
 /** Timing colour from how far off the blow was, in beats: sage (true) through ochre to muted russet. */
 export function timingColour(off: number): string {
   const stops: [number, number[]][] = [[0, [122, 150, 96]], [0.35, [122, 150, 96]], [0.7, [201, 154, 58]], [1.2, [160, 82, 45]]];
@@ -195,7 +195,7 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number; bloom: { end: 'sally' | 'tail'; colour: string; n: number; d: number } | null;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
-  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number;
+  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number; snap: number; stood: boolean;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
@@ -217,7 +217,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false,
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -270,26 +270,30 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         if (s.pos === 0) {
           if (m && s.row === e.first - 1) { e.call = `${piece.name} starts next round`; say(e.call); }
           else if (s.row === e.last + 1) { e.call = "That's all"; say(e.call); }
-          else if (s.row === e.first || s.row === e.last + 3) e.call = '';
+          else if (s.row === e.last + 3) { e.call = 'Stand'; say('Stand'); }   // called at handstroke: one more backstroke, then set at the next handstroke
+          else if (s.row === e.first) e.call = '';
         }
         changed = true;
       }
       // A stroke he did not pull at all: the bell goes over the balance and breaks the stay.
       if (e.missed && (e.auto || e.rung.has(e.missed.row))) e.missed = null;
       // One miss is a warning. Another within the next twelve rows breaks the stay.
-      if (e.missed && t > e.missed.t + 2 * BEAT && e.missed.row - e.warnedAt > 12) {
+      const setting = e.missed && e.missed.row === e.rows.length - 1;   // the final handstroke, where he sets the bell after "Stand"
+      if (e.missed && !setting && t > e.missed.t + 2 * BEAT && e.missed.row - e.warnedAt > 12) {
         e.warnedAt = e.missed.row; e.missed = null;
         e.fb = 'Missed. Careful!'; e.fbAt = t; changed = true;
       }
       if (e.missed && t > e.missed.t + 2 * BEAT) {
-        e.broke = true; e.done = true; e.missed = null; e.nowFor = -1; e.fb = '';
-        e.call = 'Stand'; say('Stand');
+        e.broke = true; e.done = true; e.nowFor = -1; e.fb = '';
+        e.snap = 1 + Math.floor(Math.random() * 3);   // one of three little breaking pictures
+        if (!setting) { e.call = 'Stand'; say('Stand'); }
+        e.missed = null;
         if (e.ctx) stayCrack(e.ctx, e.ctx.currentTime);
         redraw((n) => n + 1);
         return;
       }
       if (e.fb && t - e.fbAt > (e.fb.startsWith('Missed') ? 6 : 2.5) * BEAT) { e.fb = ''; changed = true; }
-      if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.up.fill(false); changed = true; }
+      if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.stood = true; e.up.fill(false); e.call = ''; changed = true; }
       if (changed) redraw((n) => n + 1);
     }, 20);
     const key = (k: KeyboardEvent) => { if ((k.key === ' ' || k.key === 'Enter') && !(k.target as Element)?.closest?.('button')) { k.preventDefault(); pullRef.current(); } };
@@ -343,8 +347,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     : pos === 0 ? `Lead. After the ${follow}.` : `${PLACE[pos]}. Follow the ${follow}.`;
   if (!e.started) cue = mine === 1 ? 'You call it. Pull to start.' : 'Tap when you are ready.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
-  if (e.done) cue = "That's all.";
-  if (e.broke) cue = 'Missed pull. The stay has broken.';
+  if (e.done) cue = e.stood ? 'Stood. Well set.' : "That's all.";
+  if (e.broke) cue = e.snap && e.rows.length - 1 === e.cueRow ? 'The stay broke as you set.' : 'Missed pull. The stay has broken.';
 
   // The line board shows the lead (or the whole of a short course) being rung.
   const per = e.course.length - 1;
@@ -371,6 +375,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         {ROPES.map((r) => (
           <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
             {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
+            {mine === r.n && e.broke && e.snap > 0 && <span class={`nr-snap v${e.snap}`} aria-hidden="true"><i class="a" /><i class="b" /><i class="s1" /><i class="s2" /><i class="s3" /><i class="puff" /></span>}
             {mine === r.n && e.bloom && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour}`} aria-hidden="true" />}
             {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
             <span class="nc-line" />
