@@ -80,3 +80,20 @@ describe('Central Council six-bell methods', () => {
     expect(MINOR[0].method.pn).toEqual(PLAIN_BOB_MINOR.pn);
   });
 });
+
+import { workCount, effortFor } from './ringing';
+describe('how much work each bell does', () => {
+  it('plain hunting is no work on any bell', () => {
+    const c = plainCourse(PLAIN_HUNT_MINOR);
+    for (let b = 1; b <= 6; b++) expect(workCount(c, b)).toBe(0);
+  });
+  it('in Plain Bob Minor the treble plain hunts and the others do work', () => {
+    const c = plainCourse(PLAIN_BOB_MINOR);
+    expect(effortFor(c, 1).level).toBe(0);
+    for (let b = 2; b <= 6; b++) expect(workCount(c, b)).toBeGreaterThan(0);
+  });
+  it('Cambridge is busier than Plain Bob on a working bell', () => {
+    const cam = MINOR.find((x) => x.method.name === 'Cambridge Surprise Minor')!.method;
+    expect(effortFor(plainCourse(cam), 3).level).toBeGreaterThan(effortFor(plainCourse(PLAIN_BOB_MINOR), 3).level);
+  });
+});

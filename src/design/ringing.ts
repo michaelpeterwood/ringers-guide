@@ -135,3 +135,36 @@ export function ropeSlap(ctx: AudioContext, when: number): void {
   src.connect(lp); lp.connect(g); g.connect(ctx.destination);
   src.start(when);
 }
+
+/**
+ * How much work a bell does beyond plain hunting, counted from the rows themselves:
+ * every blow where it does not move as a plain-hunting bell would (a dodge, or a place made inside the row).
+ * A plain-hunting bell scores 0. Used to tell him how busy the chosen method is on the chosen bell.
+ */
+export function workCount(rows: number[][], bell: number): number {
+  const n = rows[0].length;
+  const x = rows.map((r) => r.indexOf(bell));
+  let work = 0;
+  for (let t = 1; t < x.length - 1; t++) {
+    const was = x[t - 1], at = x[t], next = x[t + 1];
+    let expect: number;
+    if (at !== was) {
+      const dir = Math.sign(at - was);
+      expect = at + dir < 0 || at + dir > n - 1 ? at : at + dir;   // lie at lead or behind before turning
+    } else if (at === 0) expect = 1;
+    else if (at === n - 1) expect = n - 2;
+    else continue;   // straight after an inside place there is no single plain-hunting move to compare with
+    if (next !== expect) work++;
+  }
+  return work;
+}
+
+export type Effort = { level: 0 | 1 | 2 | 3; words: string };
+/** Plain words for workCount over one plain course, scaled per 24 rows so short and long methods compare fairly. */
+export function effortFor(course: number[][], bell: number): Effort {
+  const per24 = (workCount(course, bell) * 24) / Math.max(1, course.length - 1);
+  if (per24 === 0) return { level: 0, words: 'Plain hunting' };
+  if (per24 <= 5) return { level: 1, words: 'A little work' };
+  if (per24 <= 12) return { level: 2, words: 'Steady work' };
+  return { level: 3, words: 'Busy' };
+}
