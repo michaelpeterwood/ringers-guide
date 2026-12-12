@@ -163,10 +163,6 @@ export function NotebookChamber() {
       </div>
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
-      <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}</button>
-      <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
-      <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
-      <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
       {picking && (
         <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
           <p class="nc-pick-h">What shall we ring?</p>
@@ -175,7 +171,15 @@ export function NotebookChamber() {
           ))}
         </div>
       )}
-      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (!mine) return; if (mine === 1) sayBritish('Look to'); setRing(new AudioContext()); }}>{mine === 1 ? 'Look to' : 'Ring with the band'} <span aria-hidden="true">→</span></button>
+      <div class="nc-bar">
+        <div class="nc-opts">
+        <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}</button>
+        <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
+        <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
+        <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
+        </div>
+        <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (!mine) return; if (mine === 1) sayBritish('Look to'); setRing(new AudioContext()); }}>{mine === 1 ? 'Look to' : 'Ring with the band'} <span aria-hidden="true">→</span></button>
+      </div>
     </div>
   );
 }
@@ -428,10 +432,12 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
           </div>
         </div>
       )}
+      <div class="nr-bar">
       <p class="nc-ctl nr-status">{piece.name} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
       {!e.broke && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
       {e.broke && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>Try again</button>}
       <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stand}>{e.done || !e.started || e.standing ? 'Back to the ropes' : 'Stand'}</button>
+      </div>
     </div>
   );
 }

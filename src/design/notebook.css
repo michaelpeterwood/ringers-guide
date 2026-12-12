@@ -454,3 +454,25 @@
 .np-towers li:has(small){width:100%}
 @media (max-width:700px) and (orientation:portrait){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
 .nb .nb-mine{margin-top:-6px}
+/* Ringing controls: one flowing row along the bottom, so no two boards can ever overlap at any size */
+.nb .nr-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:12px 14px;z-index:5;pointer-events:none}
+.nb.nb .nr-bar>.nc-ctl{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;pointer-events:auto;min-width:0}
+.nb.nb .nr-bar>.nr-status{margin-right:auto;pointer-events:none}
+/* The tail-end label sits just under the sally, clear of the boards at the bottom */
+.nb .nr-band.is-tail{align-items:flex-start;padding-bottom:0;padding-top:6px}
+@media (max-width:700px) and (orientation:portrait){.nb .nr-bar{left:12px;right:12px;bottom:14px;gap:10px}}
+/* Chamber controls: options flow and wrap on the left, the ring board on the right; nothing can overlap at any size */
+.nb .nc-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;align-items:flex-end;gap:14px;z-index:5;pointer-events:none}
+.nb .nc-opts{display:flex;flex-wrap:wrap-reverse;align-items:flex-end;gap:12px;flex:1 1 auto;min-width:0}
+.nb.nb .nc-bar .nc-ctl{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;pointer-events:auto;min-width:0}
+.nb.nb .nc-bar .nc-ring{flex:none;margin-left:auto}
+@media (max-width:700px) and (orientation:portrait){
+  .nb .nc-bar{left:12px;right:12px;bottom:14px;flex-direction:column;align-items:stretch;gap:10px}
+  .nb .nc-opts{gap:8px}
+  .nb.nb .nc-bar .nc-ring{margin-left:0;justify-content:center}
+}
+@media (max-width:700px) and (orientation:portrait){
+  .nb.nb .nr-bar{flex-wrap:nowrap}
+  .nb.nb .nr-bar>.nc-ctl{flex:1 1 0;justify-content:center;text-align:center;white-space:normal;font-size:19px;min-height:52px;padding:0 .5em}
+  .nb.nb .nr-bar>.nr-stop{font-size:21px}
+}
