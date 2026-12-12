@@ -4,6 +4,7 @@
  */
 
 import type { Striker } from '../ringing/chamber';
+import type { Tuning } from './tuning';
 import { genericNominals, synthesiseBell } from './voice';
 
 /** The parts of AudioContext the engine uses, so tests can pass a fake. */
@@ -30,8 +31,14 @@ export interface StrikeLogEntry {
 
 export interface BellEngine extends Striker {
   readonly bells: number;
-  /** Generic synthesised voices, not a recording of any tower. */
-  readonly generic: true;
+  /**
+   * True when the bells are a generic major scale, which makes no claim to any
+   * tower's real notes. False when tuned to the tower's recorded nominals. The
+   * voices are synthesised either way, never a recording.
+   */
+  readonly generic: boolean;
+  /** Nominal frequency of each bell, treble first. */
+  readonly nominals: readonly number[];
   readonly log: readonly StrikeLogEntry[];
   now(): number;
 }
@@ -39,12 +46,17 @@ export interface BellEngine extends Striker {
 export interface EngineOptions {
   bells: number;
   tenorHz: number;
+  /** The tower's tuning (E-05). Without it the ring is generic, from `tenorHz`. */
+  tuning?: Tuning;
   /** Overall level, 0 to 1. */
   volume?: number;
 }
 
 export function createBellEngine(ctx: EngineContext, options: EngineOptions): BellEngine {
-  const nominals = genericNominals(options.bells, options.tenorHz);
+  if (options.tuning && options.tuning.nominals.length !== options.bells) {
+    throw new RangeError('The tuning has a different number of bells');
+  }
+  const nominals = options.tuning?.nominals ?? genericNominals(options.bells, options.tenorHz);
   const buffers = nominals.map((hz) => {
     const samples = synthesiseBell(hz, ctx.sampleRate);
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
@@ -60,7 +72,8 @@ export function createBellEngine(ctx: EngineContext, options: EngineOptions): Be
 
   return {
     bells: options.bells,
-    generic: true,
+    generic: options.tuning?.kind !== 'tower',
+    nominals,
     log,
     now: () => ctx.currentTime,
     strike(bell, time) {

@@ -8,12 +8,15 @@ import { type Speed, blowInterval, blows, rowSeconds } from '../ringing/rhythm';
 import type { Touch } from '../ringing/touch';
 import { type BellEngine, createBellEngine } from './engine';
 import { type Scheduler, createScheduler } from './scheduler';
+import type { Tuning } from './tuning';
 import { type AudioState, audioState, unlockOnFirstTap, usePlaybackSession } from './unlock';
 
 export interface RingOptions {
   bells: number;
   tenorLb: number;
   tenorHz: number;
+  /** The tower's tuning (E-05); generic from `tenorHz` without it. */
+  tuning?: Tuning;
   speed?: Speed;
   /** Seconds between pressing start and the first blow. */
   leadIn?: number;
@@ -38,7 +41,7 @@ export interface Ring {
 export function createRing(options: RingOptions, page: EventTarget = document): Ring {
   usePlaybackSession();
   const ctx = new AudioContext({ latencyHint: 'interactive' });
-  const engine = createBellEngine(ctx, { bells: options.bells, tenorHz: options.tenorHz });
+  const engine = createBellEngine(ctx, { bells: options.bells, tenorHz: options.tenorHz, tuning: options.tuning });
   const chamber = createChamber({ bells: options.bells, striker: engine });
   const stopListening = unlockOnFirstTap(page, ctx);
   const scheduler = createScheduler({
