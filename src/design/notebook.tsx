@@ -209,7 +209,7 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number; bloom: { end: 'sally' | 'tail'; colour: string; n: number; d: number } | null;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
-  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number; snap: number; stood: boolean;
+  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number; snap: number; stood: boolean; setRow: number; standing: boolean;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
@@ -231,7 +231,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false, setRow: rows.length - 1, standing: false,
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -292,7 +292,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       // A stroke he did not pull at all: the bell goes over the balance and breaks the stay.
       if (e.missed && (e.auto || e.rung.has(e.missed.row))) e.missed = null;
       // One miss is a warning. Another within the next twelve rows breaks the stay.
-      const setting = e.missed && e.missed.row === e.rows.length - 1;   // the final handstroke, where he sets the bell after "Stand"
+      const setting = e.missed && e.missed.row === e.setRow;   // the final handstroke, where he sets the bell after "Stand"
       if (e.missed && !setting && t > e.missed.t + 2 * BEAT && e.missed.row - e.warnedAt > 12) {
         e.warnedAt = e.missed.row; e.missed = null;
         e.fb = 'Missed. Careful!'; e.fbAt = t; changed = true;
@@ -349,7 +349,20 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     redraw((n) => n + 1);
   };
   pullRef.current = pull;
-  const stop = () => { if (props.onStop) props.onStop(); else location.hash = '#/notebook-chamber'; };
+  const leave = () => { if (props.onStop) props.onStop(); else location.hash = '#/notebook-chamber'; };
+  // "Stand" stands the bells (sets them upright), as a conductor calls it: called at a handstroke,
+  // one more backstroke, then every bell sets at the next handstroke. He sets his own unless it is rung for him.
+  const stand = () => {
+    if (!e.started || e.done || e.standing) { leave(); return; }
+    const ahead = e.sched > 0 ? e.strikes[e.sched - 1].row : 0;
+    let cut = Math.max(e.row + 2, ahead + 1);
+    if (cut % 2) cut++;                       // even rows are handstrokes
+    if (cut >= e.setRow) { e.standing = true; redraw((n) => n + 1); return; }   // already on the way to standing
+    e.strikes = e.strikes.filter((k) => k.row <= cut);
+    e.setRow = cut; e.standing = true;
+    e.call = 'Stand'; say('Stand');
+    redraw((n) => n + 1);
+  };
 
   // What to tell him: his place in the row he rings next, and the bell he rings after.
   const row = e.rows[e.cueRow];
@@ -362,7 +375,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   if (!e.started) cue = mine === 1 ? 'You call it. Pull to start.' : 'Tap when you are ready.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
   if (e.done) cue = e.stood ? 'Stood. Well set.' : "That's all.";
-  if (e.broke) cue = e.snap && e.rows.length - 1 === e.cueRow ? 'The stay broke as you set.' : 'Missed pull. The stay has broken.';
+  if (e.broke) cue = e.snap && e.setRow <= e.cueRow ? 'The stay broke as you set.' : 'Missed pull. The stay has broken.';
 
   // The line board shows the lead (or the whole of a short course) being rung.
   const per = e.course.length - 1;
@@ -418,7 +431,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       <p class="nc-ctl nr-status">{piece.name} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
       {!e.broke && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
       {e.broke && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>Try again</button>}
-      <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stop}>{e.done ? 'Back to the ropes' : 'Stop'}</button>
+      <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stand}>{e.done || !e.started || e.standing ? 'Back to the ropes' : 'Stand'}</button>
     </div>
   );
 }
