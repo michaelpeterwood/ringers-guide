@@ -335,3 +335,55 @@
   .nb .nc-pick-i{font-size:20px;min-height:48px;white-space:normal}
 }
 @media not ((max-width:700px) and (orientation:portrait)){.nb.nc-ui-h.nc-col-3 .nr-auto{left:auto;right:190px;transform:none}}
+/* Two ends to pull: the sally (handstroke) and the tail end (backstroke). The one due now is gold. */
+.nb .nr-band.is-sally{top:18%;bottom:40%;background:none;outline:3px dashed rgba(255,215,103,.55);outline-offset:-3px}
+.nb .nr-band.is-tail{top:62%;bottom:-38%;background:none;outline:3px dashed rgba(255,215,103,.55);outline-offset:-3px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px}
+.nb .nr-band.is-due{outline:0;background:linear-gradient(90deg,rgba(255,215,103,0),rgba(255,215,103,.55) 25%,rgba(255,215,103,.55) 75%,rgba(255,215,103,0))}
+.nr-tail-l{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:24px;color:#fbf3df;text-shadow:0 0 3px #1a0f08,0 2px 2px #1a0f08,0 0 10px rgba(20,10,4,.9);white-space:nowrap}
+.nr-now.is-tail{top:auto;bottom:-30%}
+.nr-fb.is-tail,.nr-fb.is-sally{background:#f8f0dc;top:60%}
+.nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(33% + 190px);bottom:3%}
+@media (max-width:700px) and (orientation:portrait){
+  .nb.nc-ui-h.nc-col-3 .nc-strokes{left:auto;right:12px;bottom:84px}
+  .nr-tail-l{font-size:34px}
+  .nr-now.is-tail{bottom:-22%}
+}
+@media not ((max-width:700px) and (orientation:portrait)){
+  .nb.nc-ui-h.nc-col-3 .nc-speed{left:2.4%;bottom:calc(3% + 78px)}
+  .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(2.4% + 200px);bottom:calc(3% + 78px)}
+}
+.nb .nr-band.is-tail{top:60%;bottom:-6%}
+.nr-now.is-tail{top:72%;bottom:auto}
+.nr-fb.is-tail,.nr-fb.is-sally{top:72%}
+@media (max-width:700px) and (orientation:portrait){.nr-now.is-tail{top:70%;bottom:auto}}
+/* Pull prompt: one soft glow, the same on the sally and the tail end. Faint while that end is next, full the moment to pull. */
+.nb .nr-band.is-sally,.nb .nr-band.is-tail,.nb .nr-band.is-due{outline:0;background:none}
+.nb .nr-band::before{content:"";position:absolute;inset:0;border-radius:40px;background:radial-gradient(50% 50% at 50% 50%,rgba(255,221,120,.75),rgba(255,221,120,.35) 55%,rgba(255,221,120,0) 100%);opacity:0;transition:opacity .14s linear;pointer-events:none}
+.nb .nr-band.is-due::before{opacity:.3}
+.nb .nr-band.is-due.is-now::before{opacity:1}
+@media (prefers-reduced-motion:reduce){.nb .nr-band::before{transition:none}}
+@media not ((max-width:700px) and (orientation:portrait)){
+  .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(2.4% + 196px)}
+  .nb.nc-ui-h.nc-col-3 .nc-prompts{left:calc(2.4% + 510px);bottom:calc(3% + 78px)}
+}
+@media (max-width:700px) and (orientation:portrait){
+  .nb.nc-ui-h.nc-col-3 .nc-prompts{left:12px;bottom:200px}
+}
+/* Minimum sizes (checked by script): 24px on iPad, 18px on an upright phone */
+.nb.nc-ui-h.nc-col-3 .nc-ctl small{font-size:24px}
+.nb.nc-ui-h.nc-col-3 .nr-status small{font-size:24px}
+.nr-grid span{font-size:24px}
+.nr-line b{font-size:24px}
+.np-board .b-s,.np-board .b-i,.np-board dl{font-size:24px}
+@media (max-width:700px) and (orientation:portrait){
+  .nb.nc-ui-h.nc-col-3 .nc-ctl small,.nb.nc-ui-h.nc-col-3 .nr-status small{font-size:18px}
+  .nr-grid span,.nr-line b{font-size:18px}
+  .np-board .b-s,.np-board .b-i,.np-board dl{font-size:18px}
+}
+/* Every press tugs his rope straight away (uses the separate translate property, so it never fights the stroke movement) */
+.nr .nc-rope.is-tug0{animation:nr-tug0 .18s linear}
+.nr .nc-rope.is-tug1{animation:nr-tug1 .18s linear}
+@keyframes nr-tug0{0%{translate:0 0}35%{translate:0 18px}100%{translate:0 0}}
+@keyframes nr-tug1{0%{translate:0 0}35%{translate:0 18px}100%{translate:0 0}}
+.nr{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){.nr .nc-rope.is-tug0,.nr .nc-rope.is-tug1{animation:none}}

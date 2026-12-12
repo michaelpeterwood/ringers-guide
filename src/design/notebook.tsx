@@ -128,9 +128,11 @@ export function NotebookChamber() {
   const [ring, setRing] = useState<AudioContext | null>(null);
   const [piece, setPiece] = useState(2);
   const [picking, setPicking] = useState(false);
+  const [tailOnly, setTailOnly] = useState(false);
+  const [prompts, setPrompts] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [tries, setTries] = useState(0);
-  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(new AudioContext()); }} />;
+  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(new AudioContext()); }} />;
   return (
     <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
@@ -148,6 +150,8 @@ export function NotebookChamber() {
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
       <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}</button>
+      <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
+      <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
       <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
       {picking && (
         <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
@@ -182,19 +186,21 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
-  missed: Strike | null; broke: boolean; warnedAt: number;
+  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; onStop?: () => void; onRetry?: () => void }) {
+export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   const piece = PIECES[props.piece ?? +q('piece', '2')];
   const BEAT = SPEEDS[props.speed ?? +q('speed', '1')].beat;
   const m = piece.method;
   const bells = 6;
   const mine = props.rope ?? +q('rope', '3');
+  const prompts = props.prompts ?? q('prompts', '1') !== '0';
   const [, redraw] = useState(0);
   const ref = useRef<Eng | null>(null);
+  const pullRef = useRef<() => void>(() => {});
   if (!ref.current) {
     const course = m ? plainCourse(m) : [rounds(bells)];
     const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: 6 }, () => rounds(bells));
@@ -202,7 +208,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0,
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -228,20 +234,22 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       let changed = false;
       while (e.sched < e.strikes.length && e.strikes[e.sched].t < t + 0.25) {
         const s = e.strikes[e.sched++];
-        if ((s.bell !== mine || e.auto) && e.ctx) ringBell(e.ctx, nominalHz(s.bell, bells, TENOR_HZ), e.ctx.currentTime + Math.max(0, s.t - t), 0.4);
+        if ((s.bell !== mine || e.auto || (e.tailOnly && s.hand)) && e.ctx) ringBell(e.ctx, nominalHz(s.bell, bells, TENOR_HZ), e.ctx.currentTime + Math.max(0, s.t - t), 0.4);
       }
       while (e.next < e.strikes.length && e.strikes[e.next].t <= t) {
         const s = e.strikes[e.next++];
-        e.up[s.bell] = s.hand; e.struck = s.bell; e.row = s.row;
+        // His own rope moves when he pulls it (see pull), not on the band's schedule, unless the bell is being rung for him.
+        if (s.bell !== mine || e.auto || (e.tailOnly && s.hand)) e.up[s.bell] = s.hand;
+        e.struck = s.bell; e.row = s.row;
         if (s.bell === mine) {
           e.cueRow = Math.min(s.row + 1, e.rows.length - 1);
           e.nowFor = -1;
-          if (!e.auto) e.missed = s;   // checked below: if he never pulls for it, the bell goes over
+          if (!e.auto && !(e.tailOnly && s.hand)) e.missed = s;   // checked below: if he never pulls for it, the bell goes over
           const nextMine = e.strikes.find((k) => k.bell === mine && k.row === s.row + 1);
           e.mineFrom = s.t; e.mineAt = nextMine ? nextMine.t : s.t;
         }
         const nx = e.strikes[e.next];
-        if (nx && nx.bell === mine && s.bell !== mine) e.nowFor = nx.row;  // the bell before him has just struck
+        if (nx && nx.bell === mine && s.bell !== mine && !(e.tailOnly && nx.hand)) e.nowFor = nx.row;  // the bell before him has just struck
         if (s.pos === 0) {
           if (m && s.row === e.first - 1) { e.call = `${piece.name} starts next round`; say(e.call); }
           else if (s.row === e.last + 1) { e.call = "That's all"; say(e.call); }
@@ -267,21 +275,27 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.up.fill(false); changed = true; }
       if (changed) redraw((n) => n + 1);
     }, 20);
-    return () => { clearInterval(id); void e.ctx?.close(); };
+    const key = (k: KeyboardEvent) => { if ((k.key === ' ' || k.key === 'Enter') && !(k.target as Element)?.closest?.('button')) { k.preventDefault(); pullRef.current(); } };
+    addEventListener('keydown', key);
+    return () => { clearInterval(id); removeEventListener('keydown', key); void e.ctx?.close(); };
   }, []);
 
+  // Any tap anywhere is a pull: it rings whichever stroke is due (sally at handstroke, tail end at backstroke).
   const pull = () => {
+    if (!e.done && !e.auto) { e.tug++; redraw((n) => n + 1); }   // every press tugs his rope at once
     if (!e.started) { start(); return; }
     if (e.auto || e.done || !e.ctx) return;
     const t = now();
     let best: Strike | null = null;
     for (const s of e.strikes) {
       if (s.bell !== mine || e.rung.has(s.row)) continue;
+      if (e.tailOnly && s.hand) continue;
       if (s.t > t + 2 * BEAT) break;
       if (Math.abs(s.t - t) <= 2 * BEAT && (!best || Math.abs(s.t - t) < Math.abs(best.t - t))) best = s;
     }
     if (!best) return;
     e.rung.add(best.row);
+    e.up[mine] = best.hand;          // handstroke sends the sally up; backstroke brings it down
     if (e.nowFor === best.row) e.nowFor = -1;
     ringBell(e.ctx, nominalHz(mine, bells, TENOR_HZ), e.ctx.currentTime, 0.5);
     const d = (t - best.t) / BEAT;
@@ -289,6 +303,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     e.fbAt = t;
     redraw((n) => n + 1);
   };
+  pullRef.current = pull;
   const stop = () => { if (props.onStop) props.onStop(); else location.hash = '#/notebook-chamber'; };
 
   // What to tell him: his place in the row he rings next, and the bell he rings after.
@@ -299,7 +314,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   let cue = inRounds
     ? `Rounds. ${pos > 0 ? `Follow the ${follow}.` : follow ? `Lead after the ${follow}.` : 'You lead.'}`
     : pos === 0 ? `Lead. After the ${follow}.` : `${PLACE[pos]}. Follow the ${follow}.`;
-  if (!e.started) cue = 'Tap the gold band to begin.';
+  if (!e.started) cue = 'Tap anywhere to begin.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
   if (e.done) cue = "That's all.";
   if (e.broke) cue = 'Missed pull. The stay has broken.';
@@ -316,24 +331,25 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const at = inCourse - lead * block;
   const cw = isPhone() ? 22 : 30, rh = isPhone() ? 19 : 33;
   const path = (b: number) => grid.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
-  const ringFor = Math.max(0.2, e.mineAt - e.mineFrom);
+  const pullNow = e.started && !e.done && !e.auto && e.nowFor >= 0;
+  // Which end he pulls next: the sally at handstroke (even rows), the tail end at backstroke.
+  const dueEnd: 'sally' | 'tail' | '' = !e.started || e.done || e.auto ? (e.started ? '' : (e.tailOnly ? 'tail' : 'sally')) : e.cueRow % 2 === 0 ? (e.tailOnly ? '' : 'sally') : 'tail';
 
   return (
-    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr${e.broke ? ' is-broke' : ''}`}>
+    <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }}>
       <Defs />
       <div class="nc-stage">
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
-            {mine === r.n && <button type="button" class="nr-band" data-tap="control" aria-label="Pull your rope" onPointerDown={pull} />}
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.next > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
+            {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
+            {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
-            {mine === r.n && e.started && !e.done && !e.auto && <span class="nr-ring" key={`${e.cueRow}-${e.next === 0}`} style={`animation-duration:${ringFor}s`} />}
             <span class="nc-num">{r.n}</span>
             {follow === r.n && e.started && !e.done && <span class="nr-follow">Follow</span>}
-            {mine === r.n && e.started && !e.done && !e.auto && e.nowFor >= 0 && !e.fb.startsWith('Missed') && <span class="nr-now" aria-hidden="true">Pull</span>}
-            {mine === r.n && e.fb && (e.fb.startsWith('Missed') || !(e.nowFor >= 0 && !e.auto)) && <span class={`nr-fb is-${e.fb.split(/[ .]/)[0].toLowerCase()}`}>{e.fb}</span>}
+            {mine === r.n && e.fb && <span class={`nr-fb is-${e.fb.split(/[ .]/)[0].toLowerCase()}`}>{e.fb}</span>}
           </div>
         ))}
       </div>
