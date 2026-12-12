@@ -1,80 +1,137 @@
-// Automated design checks (build specification, D-12): tap targets, text sizes, contrast, type style,
-// colour jobs, overflow and the Home pill's place, at iPad and iPhone sizes and all three text settings.
-// Run after `vite build`: node scripts/check-design.mjs
-import { preview } from 'vite';
+// Automated design checks for the notebook (handover rules 2 and 7): every notebook page, as the preview build
+// (try.html) shows it, at each screen size below. Run: node scripts/check-design.mjs   (add --shots for pictures)
+//
+// What fails:
+//  - text under 18pt as drawn (CSS px = iOS points, measured after any scaling or zoom), thin or all-capital type,
+//    more than two typefaces, and text under 7:1 contrast wherever the backdrop is a flat colour
+//  - a tap target under 44 by 44 as drawn, with no words, with its words cut off, or covered by something else
+//  - two controls that overlap, or text that overlaps a control or other text
+//  - anything pushed off the side of the screen, or off the bottom of a screen that does not scroll
+//  - a script error
+// What it does not judge: text on pictures or painted boards (contrast is checked by eye), colour jobs, sound.
+import { build, preview } from 'vite';
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const DEVICES = {
-  ipad: { width: 1180, height: 820, main: 72, control: 60, row: 64, pill: [32, 28], rope: 60 },
-  iphone: { width: 393, height: 852, main: 66, control: 56, row: 56, pill: [16, 54], rope: 59 },
+  ipad: { width: 1180, height: 820 },
+  'ipad-upright': { width: 820, height: 1180 },
+  iphone: { width: 393, height: 852, mobile: true },
 };
-const SETTINGS = ['standard', 'large', 'larger'];
+const PAGES = [
+  { name: 'horton', hash: '#/notebook' },
+  { name: 'contents', hash: '#/notebook-contents' },
+  { name: 'county', hash: '#/notebook-county' },
+  { name: 'listen', hash: '#/notebook-listen' },
+  { name: 'boards', hash: '#/notebook-boards' },
+  { name: 'church', hash: '#/notebook-church' },
+  { name: 'chamber', hash: '#/notebook-chamber' },
+  { name: 'chamber-rope', hash: '#/notebook-chamber', act: async (p) => { await p.locator('.nc-rope').nth(2).click(); } },
+  { name: 'methods', hash: '#/notebook-chamber', act: async (p) => { await p.locator('.nc-method').click(); } },
+  { name: 'opening-board', hash: '#/notebook-chamber', act: async (p) => { await p.locator('.nc-rope').nth(2).click(); await p.locator('.nc-ring').click(); await p.waitForTimeout(3000); } },
+  { name: 'ringing', hash: '#/notebook-ringing?rope=3&piece=2&auto=1', act: async (p) => { await p.locator('.nr-cue').click(); await p.waitForTimeout(9000); } },
+];
 const shots = process.argv.includes('--shots');
 
-const server = await preview({ preview: { port: 4179, strictPort: false }, logLevel: 'silent' });
+const outDir = mkdtempSync(join(tmpdir(), 'rg-try-'));
+await build({ configFile: 'vite.try.config.ts', logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+const server = await preview({ configFile: 'vite.try.config.ts', build: { outDir }, preview: { port: 4179, strictPort: false }, logLevel: 'silent' });
 const base = server.resolvedUrls.local[0];
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const failures = [];
 let measured = 0;
+let screens = 0;
 
-function inPage(d) {
+function inPage() {
   const out = [];
-  const fail = (rule, el, detail) => out.push(`${rule}: ${detail} [${(el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 40)}]`);
+  const label = (el) => (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
+  const fail = (rule, el, detail) => out.push(`${rule}: ${detail} [${label(el)}]`);
+  const shown = (el) => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity) > 0.05 && el.getClientRects().length > 0; };
   const rgb = (s) => { const m = s.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
-  // The colour actually behind an element: its nearest painted backgrounds, composited down to the page.
   const backdrop = (el) => {
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
       const cs = getComputedStyle(e);
-      if (cs.backgroundImage !== 'none') return null; // gradient or picture: judged by eye, not by this check
+      if (cs.backgroundImage !== 'none' || cs.backdropFilter !== 'none') return null; // paper, painting or board: judged by eye
       const c = rgb(cs.backgroundColor);
       if (c.a > 0) { layers.push(c); if (c.a === 1) break; }
     }
+    if (!layers.length || layers[layers.length - 1].a < 1) return null; // sits straight on a picture
     let colour = { r: 255, g: 255, b: 255, a: 1 };
     for (const l of layers.reverse()) colour = over(l, colour);
     return colour;
   };
+  // The size text is drawn at, after every transform and zoom above it: a 1em line laid inside the element, measured on screen.
+  const drawnEm = (el) => {
+    const p = document.createElement('span');
+    p.style.cssText = 'position:absolute;left:0;top:0;width:1em;height:0;padding:0;border:0;margin:0;font-size:1em;pointer-events:none;visibility:hidden';
+    el.appendChild(p);
+    const r = p.getBoundingClientRect();
+    p.remove();
+    return Math.hypot(r.width, r.height);
+  };
+  // The part of an element that can be seen: clipped by every ancestor that hides or scrolls its overflow.
+  const seen = (el) => {
+    const r = el.getBoundingClientRect();
+    let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+    for (let e = el.parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const c = e.getBoundingClientRect();
+      box = { l: Math.max(box.l, c.left), t: Math.max(box.t, c.top), r: Math.min(box.r, c.right), b: Math.min(box.b, c.bottom) };
+    }
+    return box;
+  };
+  const area = (b) => Math.max(0, b.r - b.l) * Math.max(0, b.b - b.t);
+  const meet = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+  const scrolls = document.scrollingElement.scrollHeight > innerHeight + 1;
 
   // Tap targets.
-  const taps = [...document.querySelectorAll('button, a[href], [role="button"]')];
-  const min = { main: d.main, control: d.control, row: d.row, small: 44, rope: 44 };
+  const isRope = (el) => el.classList.contains('nc-rope');
+  const taps = [...document.querySelectorAll('button, a[href], [role="button"], [role="radio"]')].filter(shown);
   for (const el of taps) {
-    const kind = el.dataset.tap;
     const r = el.getBoundingClientRect();
-    if (!kind || !(kind in min)) { fail('tap', el, 'no data-tap kind'); continue; }
-    if (r.height < min[kind] - 0.5) fail('tap', el, `${kind} is ${r.height.toFixed(1)} high, needs ${min[kind]}`);
-    if (r.width < 44 - 0.5 || r.height < 44 - 0.5) fail('tap', el, `${r.width.toFixed(0)} by ${r.height.toFixed(0)}, under 44 by 44`);
-    if (kind === 'rope' && r.width < d.rope - 0.5) fail('rope', el, `strip ${r.width.toFixed(1)} wide, needs ${d.rope}`);
-    if (kind !== 'rope' && el.scrollWidth > el.clientWidth + 1) fail('overflow', el, 'text is cut off');
-  }
-  const mains = taps.filter((e) => e.dataset.tap === 'main').map((e) => e.getBoundingClientRect().height);
-  const others = taps.filter((e) => e.dataset.tap === 'control').map((e) => e.getBoundingClientRect().height);
-  // Small targets need 12 points clear of any other target.
-  for (const el of taps.filter((e) => e.dataset.tap === 'small')) {
-    const a = el.getBoundingClientRect();
-    for (const o of taps) {
-      if (o === el || o.contains(el) || el.contains(o)) continue;
-      const b = o.getBoundingClientRect();
-      const dx = Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right));
-      const dy = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
-      if (Math.hypot(dx, dy) < 12 - 0.5) fail('tap', el, `only ${Math.hypot(dx, dy).toFixed(1)} clear of another target`);
+    let w = r.width;
+    if (isRope(el)) { // the rope's tap strip is its ::after, wider than the drawn rope
+      const after = parseFloat(getComputedStyle(el, '::after').width) || 0;
+      w = Math.max(w, after * (r.width / (el.offsetWidth || r.width)));
+    }
+    if (w < 44 - 0.5 || r.height < 44 - 0.5) fail('tap', el, `${w.toFixed(0)} by ${r.height.toFixed(0)} as drawn, under 44 by 44`);
+    if (label(el).replace(/[←→]/g, '').trim().length < 1) fail('tap', el, 'no words');
+    if (!isRope(el) && el.scrollWidth > el.clientWidth + 1) fail('overflow', el, 'its words are cut off');
+    const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+    if (!isRope(el) && mx >= 0 && mx < innerWidth && my >= 0 && my < innerHeight) {
+      const hit = document.elementFromPoint(mx, my);
+      if (hit && !el.contains(hit) && !hit.contains(el)) fail('overlap', el, `covered by ${hit.className || hit.tagName}`);
     }
   }
+  const controls = taps.filter((el) => !isRope(el));
+  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
+    const a = controls[i], b = controls[j];
+    if (a.contains(b) || b.contains(a)) continue;
+    const m = meet(seen(a), seen(b));
+    if (m.r - m.l > 4 && m.b - m.t > 4) fail('overlap', a, `overlaps the control "${label(b)}"`);
+  }
 
-  // Text: size, style, contrast.
-  const sizes = new Set(); const families = new Set();
+  // Text: size as drawn, weight, case, typefaces, contrast, and where it sits.
+  const families = new Set();
+  const texts = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (!n.textContent.trim()) continue;
-    const el = n.parentElement; const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
-    const size = parseFloat(cs.fontSize);
-    sizes.add(Math.round(size * 100) / 100); families.add(cs.fontFamily.split(',')[0].replace(/"/g, '').replace(' Variable', ''));
-    if (size < 18) fail('text', el, `${size}px is under 18`);
-    if (cs.fontStyle !== 'normal') fail('type', el, 'italic');
+    const el = n.parentElement;
+    if (!el || el.closest('svg') || !shown(el)) continue;
+    if (!texts.includes(el)) texts.push(el);
+  }
+  for (const el of texts) {
+    const cs = getComputedStyle(el);
+    families.add(cs.fontFamily.split(',')[0].replace(/"/g, '').replace(' Variable', '').trim());
+    const size = drawnEm(el);
+    if (size < 18 - 0.05) fail('text', el, `${size.toFixed(1)}pt as drawn, under 18`);
     if (cs.textTransform === 'uppercase') fail('type', el, 'all capitals');
     if (parseInt(cs.fontWeight) < 400) fail('type', el, `weight ${cs.fontWeight}`);
     const bg = backdrop(el);
@@ -84,55 +141,56 @@ function inPage(d) {
       const ratio = Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
       if (ratio < 7) fail('contrast', el, `${ratio} to 1, needs 7`);
     }
+    const r = el.getBoundingClientRect(), s = seen(el);
+    const full = r.width * r.height;
+    if (full > 0 && area(s) > 0 && area(s) < full * 0.9) fail('overflow', el, 'part of the text is hidden by its box');
+    if (area(s) > 0 && (r.left < -1 || r.right > innerWidth + 1)) fail('overflow', el, `runs off the side (${r.left.toFixed(0)} to ${r.right.toFixed(0)} in ${innerWidth})`);
+    if (!scrolls && area(s) > 0 && (r.top < -1 || r.bottom > innerHeight + 1)) fail('overflow', el, `runs off a screen that does not scroll (${r.top.toFixed(0)} to ${r.bottom.toFixed(0)} in ${innerHeight})`);
   }
-  if (sizes.size > 3) out.push(`text: ${sizes.size} sizes on one screen (${[...sizes].join(', ')}), limit 3`);
-  if (families.size > 2) out.push(`type: ${families.size} families (${[...families].join(', ')}), limit 2`);
-
-  // Colour jobs: red only on ringing controls, blue only on sound, gold only with words.
-  const same = (c, hex) => { const h = hex.match(/\w\w/g).map((x) => parseInt(x, 16)); return c.r === h[0] && c.g === h[1] && c.b === h[2] && c.a > 0; };
-  for (const el of document.querySelectorAll('body *')) {
-    const c = rgb(getComputedStyle(el).backgroundColor);
-    const job = el.closest('[data-job]')?.dataset.job;
-    if (same(c, '9e1f2b') && job !== 'ringing') fail('colour', el, 'red outside a ringing control');
-    if (same(c, '2a4778') && job !== 'sound') fail('colour', el, 'blue outside a sound control');
-  }
-  for (const el of document.querySelectorAll('.his, .seal')) {
-    const holder = el.classList.contains('seal') ? el.parentElement : el;
-    const words = (holder.getAttribute('aria-label') || holder.textContent).trim();
-    if (words.length < 3) fail('colour', el, 'gold without words');
-  }
-
-  // Overflow and the Home pill.
-  if (document.documentElement.scrollWidth > innerWidth + 1) {
-    const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && ![...e.children].some((c) => c.getBoundingClientRect().right > innerWidth + 1));
-    out.push(`overflow: page is ${document.documentElement.scrollWidth} wide in a ${innerWidth} screen; past the edge: ${wide.slice(0, 4).map((e) => `${e.className || e.tagName} "${e.textContent.trim().slice(0, 24)}"`).join('; ')}`);
-  }
-  const home = document.querySelector('.topbar .pill');
-  const hr = home?.getBoundingClientRect();
-  if (!home) out.push('pill: no Home pill');
-  else if (Math.abs(hr.left - d.pill[0]) > 0.5 || Math.abs(hr.top + scrollY - d.pill[1]) > 0.5) out.push(`pill: Home at ${hr.left}, ${hr.top + scrollY}; belongs at ${d.pill.join(', ')}`);
-
-  return { out, count: taps.length, mainMin: Math.min(...mains, Infinity), otherMax: Math.max(...others, 0) };
-}
-
-for (const [name, d] of Object.entries(DEVICES)) {
-  for (const setting of SETTINGS) {
-    for (const route of ['design', 'design2']) {
-      const page = await browser.newPage({ viewport: { width: d.width, height: d.height } });
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(`${base}#/${route}?text=${setting}`);
-      await page.evaluate(() => document.fonts.ready);
-      const res = await page.evaluate(inPage, d);
-      measured += res.count;
-      const where = `${name} / ${setting} / ${route}`;
-      for (const f of res.out) failures.push(`${where}: ${f}`);
-      for (const e of errors) failures.push(`${where}: script error: ${e}`);
-      if (res.mainMin <= res.otherMax && res.mainMin !== Infinity) failures.push(`${where}: main action (${res.mainMin}) is not taller than other controls (${res.otherMax})`);
-      if (shots) { mkdirSync('design-shots', { recursive: true }); await page.screenshot({ path: `design-shots/${name}-${setting}-${route}.png`, fullPage: true }); }
-      await page.close();
+  if (families.size > 2) out.push(`type: ${families.size} typefaces (${[...families].join(', ')}), limit 2`);
+  // Text over a control, or over other text. Nested text and text inside the control itself are not overlaps.
+  const inControl = (el) => controls.find((c) => c.contains(el));
+  for (let i = 0; i < texts.length; i++) {
+    const a = texts[i], sa = seen(a), ca = inControl(a);
+    for (const c of controls) {
+      if (c === ca || c.contains(a) || a.contains(c)) continue;
+      const m = meet(sa, seen(c));
+      if (m.r - m.l > 4 && m.b - m.t > 4) fail('overlap', a, `text overlaps the control "${label(c)}"`);
+    }
+    for (let j = i + 1; j < texts.length; j++) {
+      const b = texts[j];
+      if (a.contains(b) || b.contains(a) || (ca && ca === inControl(b))) continue;
+      const sb = seen(b), m = meet(sa, sb);
+      if (area(m) > 0.15 * Math.min(area(sa), area(sb)) && m.r - m.l > 4 && m.b - m.t > 4) fail('overlap', a, `overlaps the text "${label(b)}"`);
     }
   }
+
+  if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(`overflow: the page is ${document.scrollingElement.scrollWidth} wide in a ${innerWidth} screen`);
+  return { out, count: taps.length };
+}
+
+for (const [device, d] of Object.entries(DEVICES)) {
+  const context = await browser.newContext({ viewport: { width: d.width, height: d.height }, isMobile: !!d.mobile, hasTouch: !!d.mobile, deviceScaleFactor: 1 });
+  for (const pg of PAGES) {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}try.html${pg.hash}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    try {
+      if (pg.act) await pg.act(page);
+    } catch (e) { errors.push(`could not reach this screen: ${e.message.split('\n')[0]}`); }
+    await page.waitForTimeout(1200); // let entrances and animations settle
+    const res = await page.evaluate(inPage);
+    measured += res.count; screens++;
+    const where = `${device} / ${pg.name}`;
+    for (const f of [...new Set(res.out)]) failures.push(`${where}: ${f}`);
+    for (const e of errors) failures.push(`${where}: script error: ${e}`);
+    if (shots) { mkdirSync('design-shots', { recursive: true }); await page.screenshot({ path: `design-shots/${device}-${pg.name}.png`, fullPage: true }); }
+    await page.close();
+  }
+  await context.close();
 }
 
 await browser.close();
@@ -141,4 +199,4 @@ if (failures.length) {
   console.error(`Design checks: ${failures.length} failure(s)\n` + failures.map((f) => ' - ' + f).join('\n'));
   process.exit(1);
 }
-console.log(`Design checks passed: 2 devices x 3 text settings x 2 screens, ${measured} tap targets measured.`);
+console.log(`Design checks passed: ${Object.keys(DEVICES).length} screen sizes x ${PAGES.length} screens (${screens} in all), ${measured} tap targets measured.`);
