@@ -89,10 +89,24 @@ function inPage() {
   const area = (b) => Math.max(0, b.r - b.l) * Math.max(0, b.b - b.t);
   const meet = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
   const scrolls = document.scrollingElement.scrollHeight > innerHeight + 1;
+  // While a board or list is open over the page, only what is on it counts: the page behind is covered on purpose.
+  const modals = [...document.querySelectorAll('[role="dialog"]')].filter(shown);
+  const scope = modals.length ? modals[modals.length - 1] : document.body;
+  // Words that spill out of their button, measured on the text itself (a drawn underline or doodle may run wider).
+  const spills = (el) => {
+    const b = el.getBoundingClientRect();
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!n.textContent.trim()) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const t of rg.getClientRects()) if (t.left < b.left - 2 || t.right > b.right + 2 || t.top < b.top - 2 || t.bottom > b.bottom + 2) return true;
+    }
+    return false;
+  };
 
   // Tap targets.
   const isRope = (el) => el.classList.contains('nc-rope');
-  const taps = [...document.querySelectorAll('button, a[href], [role="button"], [role="radio"]')].filter(shown);
+  const taps = [...scope.querySelectorAll('button, a[href], [role="button"], [role="radio"]')].filter(shown);
   for (const el of taps) {
     const r = el.getBoundingClientRect();
     let w = r.width;
@@ -102,7 +116,7 @@ function inPage() {
     }
     if (w < 44 - 0.5 || r.height < 44 - 0.5) fail('tap', el, `${w.toFixed(0)} by ${r.height.toFixed(0)} as drawn, under 44 by 44`);
     if (label(el).replace(/[←→]/g, '').trim().length < 1) fail('tap', el, 'no words');
-    if (!isRope(el) && el.scrollWidth > el.clientWidth + 1) fail('overflow', el, 'its words are cut off');
+    if (!isRope(el) && spills(el)) fail('overflow', el, 'its words spill out of it or are cut off');
     const mx = r.left + r.width / 2, my = r.top + r.height / 2;
     if (!isRope(el) && mx >= 0 && mx < innerWidth && my >= 0 && my < innerHeight) {
       const hit = document.elementFromPoint(mx, my);
@@ -119,8 +133,9 @@ function inPage() {
 
   // Text: size as drawn, weight, case, typefaces, contrast, and where it sits.
   const families = new Set();
+  let smallest = Infinity;
   const texts = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (!n.textContent.trim()) continue;
     const el = n.parentElement;
@@ -131,6 +146,7 @@ function inPage() {
     const cs = getComputedStyle(el);
     families.add(cs.fontFamily.split(',')[0].replace(/"/g, '').replace(' Variable', '').trim());
     const size = drawnEm(el);
+    smallest = Math.min(smallest, size);
     if (size < 18 - 0.05) fail('text', el, `${size.toFixed(1)}pt as drawn, under 18`);
     if (cs.textTransform === 'uppercase') fail('type', el, 'all capitals');
     if (parseInt(cs.fontWeight) < 400) fail('type', el, `weight ${cs.fontWeight}`);
@@ -166,7 +182,7 @@ function inPage() {
   }
 
   if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(`overflow: the page is ${document.scrollingElement.scrollWidth} wide in a ${innerWidth} screen`);
-  return { out, count: taps.length };
+  return { out, count: taps.length, smallest, texts: texts.length };
 }
 
 for (const [device, d] of Object.entries(DEVICES)) {
@@ -185,6 +201,7 @@ for (const [device, d] of Object.entries(DEVICES)) {
     const res = await page.evaluate(inPage);
     measured += res.count; screens++;
     const where = `${device} / ${pg.name}`;
+    console.log(`${where}: ${res.count} tap targets, ${res.texts} pieces of text, smallest text ${res.smallest.toFixed(1)}pt as drawn`);
     for (const f of [...new Set(res.out)]) failures.push(`${where}: ${f}`);
     for (const e of errors) failures.push(`${where}: script error: ${e}`);
     if (shots) { mkdirSync('design-shots', { recursive: true }); await page.screenshot({ path: `design-shots/${device}-${pg.name}.png`, fullPage: true }); }
