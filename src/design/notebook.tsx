@@ -111,7 +111,11 @@ export function Notebook() {
 
 // The ringing chamber in the notebook look: the painted room, six ropes to choose from, handwritten controls.
 // Ropes hang in a ring seen from the door: 1 (treble) front right, going clockwise, 6 (tenor) front left.
-const ROPES = [{n:1,x:20,top:4,s:1},{n:2,x:31.5,top:9,s:.74},{n:3,x:41,top:11,s:.66},{n:4,x:50.5,top:11,s:.66},{n:5,x:60,top:9,s:.74},{n:6,x:71,top:4,s:1}];
+const ROPES_WIDE = [{n:1,x:20,top:4,s:1},{n:2,x:31.5,top:9,s:.74},{n:3,x:41,top:11,s:.66},{n:4,x:50.5,top:11,s:.66},{n:5,x:60,top:9,s:.74},{n:6,x:71,top:4,s:1}];
+// An upright phone: the same ring, spread across the full width and drawn smaller (see the phone rules in notebook.css).
+const ROPES_PHONE = [{n:1,x:9,top:10,s:1},{n:2,x:25,top:13,s:.8},{n:3,x:41.5,top:14.5,s:.72},{n:4,x:58.5,top:14.5,s:.72},{n:5,x:75,top:13,s:.8},{n:6,x:91,top:10,s:1}];
+export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+const ROPES = isPhone() ? ROPES_PHONE : ROPES_WIDE;
 const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
 // Three ways to dress the chamber's controls, chosen with ?ui=
@@ -300,7 +304,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const lead = block ? Math.min(Math.floor(Math.max(0, inCourse - 1) / block), per / block - 1) : 0;
   const grid = block ? e.course.slice(lead * block, lead * block + block + 1) : [];
   const at = inCourse - lead * block;
-  const cw = 30, rh = 33;
+  const cw = isPhone() ? 22 : 30, rh = isPhone() ? 19 : 33;
   const path = (b: number) => grid.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
   const ringFor = Math.max(0.2, e.mineAt - e.mineFrom);
 

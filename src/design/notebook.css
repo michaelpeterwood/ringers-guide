@@ -251,3 +251,76 @@
 .np-uk-l{font-weight:700;text-shadow:0 0 4px #f3ead7,0 0 8px #f3ead7}
 .nb .nb-link{font-size:38px}
 .nb .nb-row{font-size:38px}
+
+/* ===== Upright phone (iPhone portrait). Sizes in CSS px = iOS points; nothing under 18. ===== */
+@media (max-width:700px) and (orientation:portrait){
+  .nb{font-size:20px}
+  /* Notebook pages: one column, the page scrolls up and down */
+  .nb:not(.nc){height:auto;min-height:100dvh;overflow:visible;background-size:cover !important;background-attachment:scroll;padding:22px 0 30px}
+  .nb:not(.nc) .nb-left,.nb:not(.nc) .nb-right{position:relative;left:auto;top:auto;width:auto;height:auto;margin:0 22px}
+  .nb:not(.nc) .nb-right{margin-top:22px;min-height:0}
+  .nb .nb-link{font-size:24px;min-height:48px}
+  .nb-title{margin-top:4px}
+  .nb-title svg{width:70%}
+  .nb-ded{font-size:28px}
+  .nb-facts{font-size:22px;padding:8px 0;margin-top:10px}
+  .nb-facts div{padding:0 9px}
+  .nb .nb-row{font-size:26px;min-height:76px;flex:none}
+  .nb-pic{width:28%}
+  .nb-mark{position:relative;font-size:28px;gap:8px}
+  .nb-mark .nb-mark-i{width:58px;height:50px}
+  .nb-plate{position:relative;top:auto;margin-top:12px}
+  .nb-go{position:relative;left:0;bottom:auto;width:100%;height:110px;margin-top:22px;margin-bottom:70px}
+  .nb-go-t{font-size:58px}
+  .np .np-title{font-size:72px}
+  .np .np-title-s,.np .np-title-xs{font-size:56px}
+  .np-sub,.nb .np-sub{font-size:24px;white-space:normal}
+  .np-pencil{font-size:20px}
+  .np-note{margin-top:18px !important}
+  .nb .np-play{font-size:30px;min-height:84px;gap:16px}
+  .np-play svg{width:56px;height:56px}
+  .np-play small{font-size:20px}
+  .np-wait{position:relative;left:0;top:0;font-size:26px}
+  .np-rows{position:relative;left:0;top:0;font-size:32px}
+  .np-rows-h{font-size:28px}
+  .np-foot{position:relative;left:0;bottom:auto;margin-top:12px !important;font-size:20px}
+  .np-board{position:relative;left:0;top:0;width:100%;height:auto;padding:24px 10px;font-size:18px}
+  .np-board .b-s,.np-board .b-i,.np-board dl{font-size:18px}
+  .np-board .b-l{font-size:28px}
+  .np-empty{top:0}
+  .np-empty div{font-size:26px}
+  .nb .np-entry{font-size:28px;min-height:66px}
+  .nb .np-entry small{font-size:20px}
+  .np-entry .nb-mark-i{width:52px;height:46px}
+  .np-arrow{font-size:26px}
+  .np-towers{font-size:28px}
+  .np-mapbox{position:relative;left:auto;top:auto;transform:none;height:auto;width:80%;margin:0 auto}
+  .np-pin{font-size:26px;min-height:44px;transform:translate(8px,-50%)}
+  .np-uk-l{font-size:24px;transform:translate(8px,-50%)}
+  /* Chamber and ringing: the room fills the phone, ropes drawn smaller */
+  .nc .nc-rope{transform:scale(.6);transform-origin:50% 0}
+  .nc-room{object-position:42% 50%}
+  .nb.nc-ui-h .nc-ctl{font-size:19px;min-height:48px;padding:0 .7em}
+  .nb.nc-ui-h .nc-ring{font-size:24px;min-height:60px}
+  .nb .nc-back{left:12px;top:12px}
+  .nb.nc-ui-h.nc-col-3 .nc-prompt{top:64px;font-size:26px}
+  .nb.nc-ui-h.nc-col-3 .nc-method{left:12px;bottom:142px}
+  .nb.nc-ui-h.nc-col-3 .nc-speed{left:12px;bottom:84px}
+  .nb.nc-ui-h .nc-ring{left:12px;right:12px;bottom:14px;justify-content:center}
+  .nc-num-2 .nc-num{font-size:34px}
+  .nc-num-2 .nc-rope.is-mine .nc-num{font-size:48px}
+  /* Ringing */
+  .nb .nr-cue{left:12px;right:12px;top:10px;transform:none;white-space:normal;text-align:center;font-size:26px;border-width:4px;outline-offset:-9px;padding:.2em .4em .26em}
+  .nb .nr-call{left:50%;top:47%;font-size:24px;border-width:4px;outline-offset:-9px;white-space:normal;text-align:center;width:80%}
+  .nr-line{left:50%;right:auto;top:auto;bottom:84px;transform:translateX(-50%);padding:6px 12px 8px;border-width:4px}
+  .nr-line b{font-size:18px;margin-bottom:2px}
+  .nr-grid span{font-size:18px}
+  .nr-grid i{left:-6px;right:-6px}
+  .nb.nc-ui-h.nc-col-3 .nr-status{display:none}
+  .nb.nc-ui-h.nc-col-3 .nr-auto{left:12px;bottom:14px;transform:none;font-size:19px}
+  .nb .nr-stop,.nb.nc-ui-h .nr-stop{left:auto;right:12px;bottom:14px;font-size:24px;min-width:0}
+  .nb.nc-ui-h.nc-col-3 .nr-retry{left:50%;bottom:84px;transform:translateX(-50%);font-size:24px;z-index:4}
+  .nr-follow{font-size:30px;top:14%}
+  .nr-now,.nr-fb,.nr-fb.is-missed{font-size:44px;top:64%}
+  .nr-ring{border-width:6px}
+}

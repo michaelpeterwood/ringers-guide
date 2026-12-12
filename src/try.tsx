@@ -6,6 +6,7 @@ import './design/design.css';
 
 const fit = document.getElementById('fit')!;
 const size = () => {
+  if (matchMedia('(max-width: 700px) and (orientation: portrait)').matches) { fit.style.transform = ''; return; }
   const k = Math.min(innerWidth / 1180, innerHeight / 820);
   fit.style.transform = `scale(${k}) translate(-50%, -50%)`;
 };
@@ -27,6 +28,7 @@ const show = () => {
   const page = PAGES[route] ?? PAGES['#/notebook'];
   render(null, app);          // unmount the last page so its sound stops
   render(page(), app);
+  scrollTo(0, 0);
 };
 addEventListener('hashchange', show);
 show();
