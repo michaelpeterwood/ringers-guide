@@ -1,0 +1,80 @@
+// Ringing engine for the notebook build: rows from place notation, strike times, and a synthesised bell.
+
+export interface Method { name: string; bells: number; pn: string[]; }
+
+// Plain Bob Minor: x16x16x16x16x16, with 12 at the lead end.
+export const PLAIN_BOB_MINOR: Method = {
+  name: 'Plain Bob Minor',
+  bells: 6,
+  pn: ['x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '12'],
+};
+
+export const rounds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** Apply one change of place notation ("x" or the places made, e.g. "16") to a row. */
+export function nextRow(prev: number[], notation: string): number[] {
+  const next = prev.slice();
+  const stay = notation === 'x' ? [] : notation.split('').map((c) => parseInt(c, 36) - 1);
+  for (let i = 0; i < prev.length; i++) {
+    if (stay.includes(i)) continue;
+    if (i + 1 < prev.length && !stay.includes(i + 1)) { next[i] = prev[i + 1]; next[i + 1] = prev[i]; i++; }
+  }
+  return next;
+}
+
+/** The plain course: rows[0] is rounds, and the last row is rounds again. */
+export function plainCourse(m: Method): number[][] {
+  const rows = [rounds(m.bells)];
+  const start = rows[0].join('');
+  for (let guard = 0; guard < 10000; guard++) {
+    rows.push(nextRow(rows[rows.length - 1], m.pn[(rows.length - 1) % m.pn.length]));
+    if (rows[rows.length - 1].join('') === start && (rows.length - 1) % m.pn.length === 0) break;
+  }
+  return rows;
+}
+
+export interface Strike { t: number; bell: number; row: number; pos: number; hand: boolean; }
+
+/** Strike times in seconds. Row 0 is a handstroke; every later handstroke row opens with one beat's gap. */
+export function strikeTimes(rows: number[][], beat: number): Strike[] {
+  const out: Strike[] = [];
+  let t = 0;
+  rows.forEach((row, r) => {
+    const hand = r % 2 === 0;
+    if (hand && r > 0) t += beat;
+    row.forEach((bell, pos) => { out.push({ t, bell, row: r, pos, hand }); t += beat; });
+  });
+  return out;
+}
+
+/** Bells tuned to the top notes of a major scale above the tenor (an assumption until real tunings are known). */
+export function nominalHz(bell: number, bells: number, tenorHz: number): number {
+  const major = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19];
+  return tenorHz * 2 ** (major[bells - bell] / 12);
+}
+
+/** One synthesised bell strike from its main partials. A stand-in until real recordings exist. */
+export function ringBell(ctx: AudioContext, nominal: number, when: number, volume = 0.5): void {
+  const partials: [number, number, number][] = [
+    [0.25, 0.22, 3.2], // hum
+    [0.5, 0.42, 2.2],  // prime
+    [0.6, 0.3, 1.5],   // tierce
+    [0.75, 0.14, 1.0], // quint
+    [1, 0.5, 1.3],     // nominal
+    [1.5, 0.14, 0.6],  // superquint
+    [2, 0.1, 0.4],     // octave nominal
+  ];
+  const out = ctx.createGain();
+  out.gain.value = volume;
+  out.connect(ctx.destination);
+  for (const [ratio, level, decay] of partials) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.value = nominal * ratio;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(level, when + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, when + decay);
+    osc.connect(g); g.connect(out);
+    osc.start(when); osc.stop(when + decay + 0.05);
+  }
+}

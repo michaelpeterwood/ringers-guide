@@ -166,3 +166,15 @@
 .nr .is-follow .nc-num{top:31.5%}
 .nb .nr-hint{left:58%}
 .nb .nr-band{margin-left:-2px}
+/* live ringing */
+.nr .nc-sally{transition:transform .26s cubic-bezier(.3,.7,.3,1)}
+.nr .nc-rope.is-up .nc-sally{transform:translateY(-62%)}
+.nr .nc-rope.is-struck .nc-num{transform:translate(-50%,-50%) scale(1.35)}
+.nr .nc-num{transition:transform .12s}
+.nr-fb{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:26px;color:#1d1916;background:#ffd767;border:2px solid #4a2f18;padding:0 .5em .08em;white-space:nowrap;box-shadow:2px 4px 6px rgba(20,10,4,.5)}
+.nr-fb.is-early,.nr-fb.is-late{background:#f8f0dc}
+.nb .nr-call{position:absolute;left:41%;top:76%;transform:translate(-50%,-50%);margin:0;white-space:nowrap;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:40px;color:#fff3d6;background:#8f2a22;border:6px solid #4d140f;outline:1.5px solid #f3dfb0;outline-offset:-12px;padding:.2em 1em .28em;box-shadow:4px 8px 14px rgba(20,10,4,.6);z-index:3}
+.nb.nc-ui-h.nc-col-3 .nr-auto{left:50%;bottom:3%;transform:translateX(-50%);font-size:24px}
+.nb.nc-ui-h.nc-col-3 .nr-status{font-size:24px}
+.nb .nr-stop{min-width:0}
+@media (prefers-reduced-motion:reduce){.nr .nc-sally,.nr .nc-num{transition:none}}

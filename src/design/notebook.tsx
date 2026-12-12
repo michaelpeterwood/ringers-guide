@@ -1,6 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { PLAIN_BOB_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
 import './notebook.css';
 
 const B = import.meta.env.BASE_URL + 'nb/';
@@ -119,6 +120,8 @@ export function NotebookChamber() {
   document.documentElement.dataset.skin = 'notebook';
   const [mine, setMine] = useState(0);
   const ui = q('ui', 'h');
+  const [ring, setRing] = useState<AudioContext | null>(null);
+  if (ring) return <NotebookRinging rope={mine} ctx={ring} onStop={() => setRing(null)} />;
   return (
     <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
@@ -136,39 +139,117 @@ export function NotebookChamber() {
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
       <button type="button" class="nc-ctl nc-method" data-tap="control"><small>Method</small> Plain Bob Minor</button>
-      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (mine) location.hash = `#/notebook-ringing?rope=${mine}`; }}>Ring with the band <span aria-hidden="true">→</span></button>
+      <button type="button" class={`nc-ctl nc-ring${mine ? '' : ' is-wait'}`} data-tap="control" aria-disabled={!mine} onClick={() => { if (mine) setRing(new AudioContext()); }}>Ring with the band <span aria-hidden="true">→</span></button>
     </div>
   );
 }
 
-// Plain Bob Minor, first lead, worked out from its place notation (x16x16x16x16x16 then 12 at the lead end).
-function plainBobMinorLead(): number[][] {
-  const rows = [[1, 2, 3, 4, 5, 6]];
-  const pn = ['x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '16', 'x', '12'];
-  for (const n of pn) {
-    const prev = rows[rows.length - 1];
-    const next = prev.slice();
-    const stay = n === 'x' ? [] : n.split('').map((c) => +c - 1);
-    for (let i = 0; i < 6; i++) {
-      if (stay.includes(i)) continue;
-      if (i + 1 < 6 && !stay.includes(i + 1)) { next[i] = prev[i + 1]; next[i + 1] = prev[i]; i++; }
-    }
-    rows.push(next);
-  }
-  return rows;
-}
-const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place'];
 
-export function NotebookRinging() {
+const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place'];
+const BEAT = 0.36;          // seconds between bells
+const TENOR_HZ = 830.61;    // G sharp, Horton's tenor note
+const LEAD_IN = 6, LEAD_OUT = 4;
+
+interface Eng {
+  rows: number[][]; course: number[][]; strikes: Strike[];
+  started: boolean; t0: number; ctx: AudioContext | null;
+  next: number; sched: number; row: number; cueRow: number;
+  up: boolean[]; struck: number; call: string; fb: string; fbAt: number;
+  auto: boolean; rung: Set<number>; done: boolean;
+}
+
+export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; onStop?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
-  const mine = +q('rope', '3');
-  const at = +q('row', '3');
-  const rows = plainBobMinorLead();
-  const row = rows[at];
+  const m = PLAIN_BOB_MINOR;
+  const mine = props.rope ?? +q('rope', '3');
+  const [, redraw] = useState(0);
+  const ref = useRef<Eng | null>(null);
+  if (!ref.current) {
+    const course = plainCourse(m);
+    const rows = [...Array.from({ length: LEAD_IN - 1 }, () => rounds(m.bells)), ...course, ...Array.from({ length: LEAD_OUT }, () => rounds(m.bells))];
+    ref.current = { rows, course, strikes: strikeTimes(rows, BEAT), started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0, up: Array(m.bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, auto: q('auto', '0') === '1', rung: new Set(), done: false };
+  }
+  const e = ref.current;
+  const now = () => performance.now() / 1000 - e.t0;
+  const say = (text: string) => { try { speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch { /* no voice here */ } };
+  const start = () => {
+    if (e.started) return;
+    e.ctx ??= new AudioContext();
+    void e.ctx.resume();
+    e.t0 = performance.now() / 1000 + 2.2;
+    e.started = true;
+    redraw((n) => n + 1);
+  };
+  const firstMethodRow = LEAD_IN;                 // index of the first changed row
+  const lastMethodRow = LEAD_IN - 1 + m.pn.length * ((e.course.length - 1) / m.pn.length);
+
+  useEffect(() => {
+    if (props.ctx) start();
+    const id = setInterval(() => {
+      if (!e.started || e.done) return;
+      const t = now();
+      let changed = false;
+      while (e.sched < e.strikes.length && e.strikes[e.sched].t < t + 0.25) {
+        const s = e.strikes[e.sched++];
+        if ((s.bell !== mine || e.auto) && e.ctx) ringBell(e.ctx, nominalHz(s.bell, m.bells, TENOR_HZ), e.ctx.currentTime + Math.max(0, s.t - t), 0.4);
+      }
+      while (e.next < e.strikes.length && e.strikes[e.next].t <= t) {
+        const s = e.strikes[e.next++];
+        e.up[s.bell] = s.hand; e.struck = s.bell; e.row = s.row;
+        if (s.bell === mine) e.cueRow = Math.min(s.row + 1, e.rows.length - 1);
+        if (s.pos === 0) {
+          if (s.row === firstMethodRow - 1) { e.call = `${m.name} starts next round`; say(e.call); }
+          else if (s.row === lastMethodRow + 1) { e.call = "That's all"; say(e.call); }
+          else if (s.row === firstMethodRow || s.row === lastMethodRow + 3) e.call = '';
+        }
+        changed = true;
+      }
+      if (e.fb && t - e.fbAt > 0.9) { e.fb = ''; changed = true; }
+      if (e.next >= e.strikes.length && t > e.strikes[e.strikes.length - 1].t + 1.2) { e.done = true; e.up.fill(false); changed = true; }
+      if (changed) redraw((n) => n + 1);
+    }, 20);
+    return () => { clearInterval(id); void e.ctx?.close(); };
+  }, []);
+
+  const pull = () => {
+    if (!e.started) { start(); return; }
+    if (e.auto || e.done || !e.ctx) return;
+    const t = now();
+    let best: Strike | null = null;
+    for (const s of e.strikes) {
+      if (s.bell !== mine || e.rung.has(s.row)) continue;
+      if (s.t > t + 1.5 * BEAT) break;
+      if (Math.abs(s.t - t) <= 1.5 * BEAT && (!best || Math.abs(s.t - t) < Math.abs(best.t - t))) best = s;
+    }
+    if (!best) return;
+    e.rung.add(best.row);
+    ringBell(e.ctx, nominalHz(mine, m.bells, TENOR_HZ), e.ctx.currentTime, 0.5);
+    const d = (t - best.t) / BEAT;
+    e.fb = d < -0.45 ? 'Early' : d > 0.45 ? 'Late' : 'Good';
+    e.fbAt = t;
+    redraw((n) => n + 1);
+  };
+  const stop = () => { if (props.onStop) props.onStop(); else location.hash = '#/notebook-chamber'; };
+
+  // What to tell him: his place in the row he rings next, and the bell he rings after.
+  const row = e.rows[e.cueRow];
   const pos = row.indexOf(mine);
-  const follow = pos === 0 ? 0 : row[pos - 1];
+  const follow = pos > 0 ? row[pos - 1] : e.cueRow > 0 ? e.rows[e.cueRow - 1][m.bells - 1] : 0;
+  const inRounds = e.cueRow < firstMethodRow || e.cueRow > lastMethodRow;
+  let cue = `${inRounds ? 'Rounds' : PLACE[pos]}. ${follow ? (pos === 0 ? `Lead after the ${follow}.` : `Follow the ${follow}.`) : 'You lead.'}`;
+  if (!inRounds && pos === 0) cue = `Lead. After the ${follow}.`;
+  if (!e.started) cue = 'Tap the gold band to begin.';
+  else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
+  if (e.done) cue = "That's all.";
+
+  // The line board shows the lead being rung.
+  const change = Math.max(0, Math.min(e.row - (firstMethodRow - 1), e.course.length - 1));
+  const lead = Math.min(Math.floor(Math.max(0, change - 1) / m.pn.length), (e.course.length - 1) / m.pn.length - 1);
+  const grid = e.course.slice(lead * m.pn.length, lead * m.pn.length + m.pn.length + 1);
+  const at = change - lead * m.pn.length;
   const cw = 30, rh = 33;
-  const path = (b: number) => rows.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
+  const path = (b: number) => grid.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
+
   return (
     <div class="nb nc nc-ui-h nc-col-3 nc-num-2 nr">
       <Defs />
@@ -176,30 +257,32 @@ export function NotebookRinging() {
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${follow === r.n ? ' is-follow' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`}>
-            {mine === r.n && <button type="button" class="nr-band" data-tap="control" aria-label="Pull your rope" />}
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.up[r.n] ? ' is-up' : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`}>
+            {mine === r.n && <button type="button" class="nr-band" data-tap="control" aria-label="Pull your rope" onPointerDown={pull} />}
             <span class="nc-line" />
             <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
             <span class="nc-num">{r.n}</span>
-            {follow === r.n && <span class="nr-follow">Follow</span>}
+            {follow === r.n && e.started && !e.done && <span class="nr-follow">Follow</span>}
+            {mine === r.n && e.fb && <span class={`nr-fb is-${e.fb.toLowerCase()}`}>{e.fb}</span>}
           </div>
         ))}
       </div>
-      <p class="nr-cue">{PLACE[pos]}.{follow ? ` Follow the ${follow}.` : ''}</p>
-      <div class="nr-line" role="img" aria-label={`Your line in Plain Bob Minor, rope ${mine}`}>
+      <p class="nr-cue" aria-live="polite">{cue}</p>
+      {e.call && <p class="nr-call">{e.call}</p>}
+      <div class="nr-line" role="img" aria-label={`Your line in ${m.name}, rope ${mine}`}>
         <b>Your line</b>
-        <div class="nr-grid" style={`width:${cw * 6}px;height:${rh * rows.length}px`}>
+        <div class="nr-grid" style={`width:${cw * 6}px;height:${rh * grid.length}px`}>
           <i style={`top:${at * rh}px;height:${rh}px`} />
-          <svg viewBox={`0 0 ${cw * 6} ${rh * rows.length}`}>
+          <svg viewBox={`0 0 ${cw * 6} ${rh * grid.length}`}>
             <polyline points={path(1)} fill="none" stroke="#a5382f" stroke-width="3" stroke-linejoin="round" />
             <polyline points={path(mine)} fill="none" stroke="#2a4778" stroke-width="5" stroke-linejoin="round" />
           </svg>
-          {rows.map((r, i) => r.map((b, j) => <span class={b === mine ? 'me' : ''} style={`left:${j * cw}px;top:${i * rh}px;width:${cw}px;height:${rh}px`}>{b}</span>))}
+          {grid.map((r, i) => r.map((b, j) => <span class={b === mine ? 'me' : ''} style={`left:${j * cw}px;top:${i * rh}px;width:${cw}px;height:${rh}px`}>{b}</span>))}
         </div>
       </div>
-      <p class="nc-ctl nr-status">Plain Bob Minor <small>change {at}</small></p>
-      <p class="nr-hint">Tap the gold band to pull your rope</p>
-      <button type="button" class="nc-ctl nc-ring nr-stop" data-tap="control" onClick={() => { location.hash = '#/notebook-chamber'; }}>Stop</button>
+      <p class="nc-ctl nr-status">{m.name} <small>{e.row >= firstMethodRow && e.row <= lastMethodRow ? `change ${change} of ${e.course.length - 1}` : 'rounds'}</small></p>
+      <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>
+      <button type="button" class="nc-ctl nc-ring nr-stop" data-tap="control" onClick={stop}>{e.done ? 'Back to the ropes' : 'Stop'}</button>
     </div>
   );
 }
