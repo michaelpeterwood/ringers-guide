@@ -56,21 +56,32 @@ export function nominalHz(bell: number, bells: number, tenorHz: number): number 
   return tenorHz * 2 ** (major[bells - bell] / 12);
 }
 
-/** One synthesised bell strike from its main partials. A stand-in until real recordings exist. */
-export function ringBell(ctx: AudioContext, nominal: number, when: number, volume = 0.5): void {
-  const partials: [number, number, number][] = [
-    [0.25, 0.22, 3.2], // hum
-    [0.5, 0.42, 2.2],  // prime
-    [0.6, 0.3, 1.5],   // tierce
-    [0.75, 0.14, 1.0], // quint
-    [1, 0.5, 1.3],     // nominal
-    [1.5, 0.14, 0.6],  // superquint
-    [2, 0.1, 0.4],     // octave nominal
-  ];
+const PARTIALS: [number, number, number][] = [
+  [0.25, 0.22, 3.2], // hum
+  [0.5, 0.42, 2.2],  // prime
+  [0.6, 0.3, 1.5],   // tierce
+  [0.75, 0.14, 1.0], // quint
+  [1, 0.5, 1.3],     // nominal
+  [1.5, 0.14, 0.6],  // superquint
+  [2, 0.1, 0.4],     // octave nominal
+];
+// Each bell is rendered once into a sound buffer, then every strike is one cheap buffer play (light on an old iPad).
+const rendered = new WeakMap<BaseAudioContext, Map<number, AudioBuffer | 'pending'>>();
+function renderBell(ctx: AudioContext, nominal: number): void {
+  if (typeof OfflineAudioContext === 'undefined') return;
+  const map = rendered.get(ctx) ?? new Map();
+  rendered.set(ctx, map);
+  if (map.has(nominal)) return;
+  map.set(nominal, 'pending');
+  const off = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * 3.3), ctx.sampleRate);
+  synthBell(off, nominal, 0, 1);
+  off.startRendering().then((buf) => map.set(nominal, buf), () => map.delete(nominal));
+}
+function synthBell(ctx: BaseAudioContext, nominal: number, when: number, volume: number): void {
   const out = ctx.createGain();
   out.gain.value = volume;
   out.connect(ctx.destination);
-  for (const [ratio, level, decay] of partials) {
+  for (const [ratio, level, decay] of PARTIALS) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.frequency.value = nominal * ratio;
@@ -80,6 +91,21 @@ export function ringBell(ctx: AudioContext, nominal: number, when: number, volum
     osc.connect(g); g.connect(out);
     osc.start(when); osc.stop(when + decay + 0.05);
   }
+}
+
+/** One synthesised bell strike from its main partials. A stand-in until real recordings exist. */
+export function ringBell(ctx: AudioContext, nominal: number, when: number, volume = 0.5): void {
+  const buf = rendered.get(ctx)?.get(nominal);
+  if (buf && buf !== 'pending') {
+    const src = ctx.createBufferSource();
+    const g = ctx.createGain();
+    src.buffer = buf; g.gain.value = volume;
+    src.connect(g); g.connect(ctx.destination);
+    src.start(when);
+    return;
+  }
+  synthBell(ctx, nominal, when, volume);   // first strike of each bell, while its buffer renders
+  renderBell(ctx, nominal);
 }
 
 /** The stay breaking: a sharp wooden crack and a heavy thud as the bell goes over the balance. Synthesised. */
@@ -143,28 +169,43 @@ export function ropeSlap(ctx: AudioContext, when: number): void {
  */
 export function workCount(rows: number[][], bell: number): number {
   const n = rows[0].length;
-  const x = rows.map((r) => r.indexOf(bell));
-  let work = 0;
-  for (let t = 1; t < x.length - 1; t++) {
-    const was = x[t - 1], at = x[t], next = x[t + 1];
-    let expect: number;
-    if (at !== was) {
-      const dir = Math.sign(at - was);
-      expect = at + dir < 0 || at + dir > n - 1 ? at : at + dir;   // lie at lead or behind before turning
-    } else if (at === 0) expect = 1;
-    else if (at === n - 1) expect = n - 2;
-    else continue;   // straight after an inside place there is no single plain-hunting move to compare with
-    if (next !== expect) work++;
+  // A plain course comes round, so treat it as a loop: the last change leads into the first.
+  const loop = rows.length > 1 && rows[0].join() === rows[rows.length - 1].join() ? rows.slice(0, -1) : rows;
+  const L = loop.length;
+  const x = loop.map((r) => r.indexOf(bell));
+  const at = (t: number) => x[((t % L) + L) % L];
+  let work = 0, inWork = false;
+  for (let t = 0; t < L; t++) {
+    const was = at(t - 1), now = at(t), next = at(t + 1);
+    let off: boolean;
+    if (now !== was) {
+      const dir = Math.sign(now - was);
+      const expect = now + dir < 0 || now + dir > n - 1 ? now : now + dir;   // lie at lead or behind before turning
+      off = next !== expect;
+    } else if (now === 0) off = next !== 1;
+    else if (now === n - 1) off = next !== n - 2;
+    else off = true;   // a place made inside the row
+    // A run of blows off the plain-hunting path (a dodge, a place) counts as one piece of work.
+    if (off && !inWork) work++;
+    inWork = off;
   }
   return work;
 }
 
 export type Effort = { level: 0 | 1 | 2 | 3; words: string };
-/** Plain words for workCount over one plain course, scaled per 24 rows so short and long methods compare fairly. */
-export function effortFor(course: number[][], bell: number): Effort {
-  const per24 = (workCount(course, bell) * 24) / Math.max(1, course.length - 1);
-  if (per24 === 0) return { level: 0, words: 'Plain hunting' };
-  if (per24 <= 5) return { level: 1, words: 'A little work' };
-  if (per24 <= 12) return { level: 2, words: 'Steady work' };
-  return { level: 3, words: 'Busy' };
+/**
+ * How much the method asks of this bell, in the order ringers learn them. Counting blows or dodges
+ * from the rows ranked methods wrongly (Double Oxford above Cambridge), so this uses the method's
+ * Central Council class, which is in its name, and whether the bell is the treble.
+ * In a plain course every working bell does the same work, so only the treble differs.
+ */
+export function effortFor(m: Method, bell: number): Effort {
+  const name = m.name;
+  const course = plainCourse(m);
+  if (workCount(course, bell) === 0) return { level: 0, words: 'Plain hunting' };
+  const trebleDodging = /Treble Bob|Surprise|Delight|Treble Place/.test(name);
+  if (bell === 1 && trebleDodging) return { level: 1, words: 'Treble bobbing' };
+  if (/Surprise/.test(name)) return { level: 3, words: 'Surprise work' };
+  if (trebleDodging) return { level: 2, words: 'Treble Bob work' };
+  return { level: 1, words: 'Plain method work' };
 }

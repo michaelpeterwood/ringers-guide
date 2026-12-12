@@ -89,11 +89,15 @@ describe('how much work each bell does', () => {
   });
   it('in Plain Bob Minor the treble plain hunts and the others do work', () => {
     const c = plainCourse(PLAIN_BOB_MINOR);
-    expect(effortFor(c, 1).level).toBe(0);
+    expect(effortFor(PLAIN_BOB_MINOR, 1).level).toBe(0);
     for (let b = 2; b <= 6; b++) expect(workCount(c, b)).toBeGreaterThan(0);
   });
-  it('Cambridge is busier than Plain Bob on a working bell', () => {
+  it('methods rank in the order ringers learn them, and the treble is easier', () => {
     const cam = MINOR.find((x) => x.method.name === 'Cambridge Surprise Minor')!.method;
-    expect(effortFor(plainCourse(cam), 3).level).toBeGreaterThan(effortFor(plainCourse(PLAIN_BOB_MINOR), 3).level);
+    expect(effortFor(cam, 3).level).toBeGreaterThan(effortFor(PLAIN_BOB_MINOR, 3).level);
+    const dox = MINOR.find((x) => x.method.name === 'Double Oxford Bob Minor')!.method;
+    expect(effortFor(cam, 3).level).toBeGreaterThan(effortFor(dox, 3).level);
+    const kent = MINOR.find((x) => x.method.name === 'Kent Treble Bob Minor')!.method;
+    expect(effortFor(kent, 1).level).toBeLessThan(effortFor(kent, 3).level);
   });
 });

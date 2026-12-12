@@ -1,6 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { B, Defs, House, Scribble } from './notebook';
+import { B, Defs, House, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
@@ -27,17 +27,17 @@ const PIECES: { name: string; note: string; rows: () => number[][] }[] = [
 
 export function NotebookListen() {
   const [, redraw] = useState(0);
-  const st = useRef({ playing: -1, rows: [] as number[][], strikes: [] as Strike[], t0: 0, next: 0, sched: 0, row: 0, pos: -1, ctx: null as AudioContext | null });
+  const st = useRef({ playing: -1, rows: [] as number[][], strikes: [] as Strike[], t0: 0, next: 0, sched: 0, row: 0, pos: -1, ctx: null as AudioContext | null, at0: 0 });
   const s = st.current;
   const stop = () => { s.playing = -1; void s.ctx?.close(); s.ctx = null; redraw((n) => n + 1); };
   const play = (i: number) => {
     if (s.playing === i) { stop(); return; }
     void s.ctx?.close();
-    s.ctx = new AudioContext();
-    void s.ctx.resume();
+    s.ctx = unlockedContext();
     s.rows = PIECES[i].rows();
     s.strikes = strikeTimes(s.rows, BEAT);
     s.t0 = performance.now() / 1000 + 0.5;
+    s.at0 = s.ctx.currentTime + 0.5;   // strikes are timed on the audio clock
     s.next = 0; s.sched = 0; s.row = 0; s.pos = -1; s.playing = i;
     redraw((n) => n + 1);
   };
@@ -48,7 +48,8 @@ export function NotebookListen() {
       let changed = false;
       while (s.sched < s.strikes.length && s.strikes[s.sched].t < t + 0.25) {
         const k = s.strikes[s.sched++];
-        ringBell(s.ctx, nominalHz(k.bell, 6, TENOR_HZ), s.ctx.currentTime + Math.max(0, k.t - t), 0.4);
+        const when = s.at0 + k.t;
+        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, 6, TENOR_HZ), Math.max(when, s.ctx.currentTime), 0.4);
       }
       while (s.next < s.strikes.length && s.strikes[s.next].t <= t) { const k = s.strikes[s.next++]; s.row = k.row; s.pos = k.pos; changed = true; }
       if (s.next >= s.strikes.length && t > s.strikes[s.strikes.length - 1].t + 1.5) { stop(); return; }

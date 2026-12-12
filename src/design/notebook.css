@@ -558,3 +558,6 @@
 @media (max-width:1100px) and (orientation:portrait){.nb.nb .nr-bar>.nc-ctl{min-height:56px;font-size:20px}}
 /* Rope tap area: wider than the drawn rope, so thin back ropes are still easy to hit */
 .nb button.nc-rope::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:max(100%,60px);transform:translateX(-50%)}
+/* Light on an old iPad: the bloom is a plain radial wash (no SVG filter, no color-mix, which iOS 15 lacks); the band's strike highlight is the number pulse only */
+.nr-bloom{filter:none;background:radial-gradient(closest-side,var(--bloom) 0%,var(--bloom2) 50%,transparent 100%)}
+.nr .nc-rope.is-struck:not(.is-mine) .nc-sally{animation:none}
