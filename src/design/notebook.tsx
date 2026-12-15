@@ -144,13 +144,14 @@ export function NotebookChamber() {
   const [picking, setPicking] = useState(false);
   const [tailOnly, setTailOnly] = useState(false);
   const [prompts, setPrompts] = useState(true);
+  const [followOn, setFollowOn] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [tries, setTries] = useState(0);
   const [launch, setLaunch] = useState<AudioContext | null>(null);
   const launchRef = useRef<AudioContext | null>(null);
   launchRef.current = launch;
   useEffect(() => () => { if (launchRef.current && launchRef.current.state !== 'closed') void launchRef.current.close(); }, []);
-  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
+  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
   return (
     <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
@@ -158,14 +159,14 @@ export function NotebookChamber() {
         <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
         {ROPES.map((r) => (
           <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === 6 ? ', the tenor' : ''}`}>
-            <span class="nc-line" />
-            <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
+            <span class="nc-clip"><span class="nc-cord"><span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" /></span></span>
             <span class="nc-num">{r.n}</span>
           </button>
         ))}
         {ui === 'b' && <><i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" /></>}
       </div>
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
+      <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}>Contents</button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
       {picking && (
         <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
@@ -181,6 +182,7 @@ export function NotebookChamber() {
         <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
         <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
         <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
+        <button type="button" class="nc-ctl nc-follow" data-tap="control" aria-pressed={followOn} aria-label={`Follow light ${followOn ? 'on' : 'off'}: it marks the bell you ring after. Tap to change`} onClick={() => setFollowOn(!followOn)}><small>Follow light</small> {followOn ? 'On' : 'Off'}</button>
         </div>
         <button type="button" class="nc-ctl nc-ring" data-tap="control" onClick={() => setLaunch(unlockedContext())}>Ring with the band <span aria-hidden="true">→</span></button>
       </div>
@@ -288,8 +290,8 @@ const PIECES: { name: string; method: Method | null; times: number }[] = [
   { name: 'Plain Hunt', method: PLAIN_HUNT_MINOR, times: 3 },
   ...MINOR.map((x) => ({ name: x.method.name, method: x.method, times: 1 })),
 ];
-const SPEEDS = [{ name: 'Slow', beat: 0.46 }, { name: 'Steady', beat: 0.36 }, { name: 'Brisk', beat: 0.3 }];
-const ROPE_LEAD = 2;   // beats between a rope being pulled and its bell striking (about 0.7 s at Steady)
+const SPEEDS = [{ name: 'Slow', beat: 0.8 }, { name: 'Steady', beat: 0.6 }, { name: 'Brisk', beat: 0.45 }];
+const ROPE_LEAD_S = 0.7;   // seconds between a rope being pulled and its bell striking, whatever the pace
 const LEAD_IN = 6, LEAD_OUT = 5;   // five rows of rounds after the method, so the last row is a handstroke: the one he sets the bell on
 /** Timing colour from how far off the blow was, in beats: sage (true) through ochre to muted russet. */
 export function timingColour(off: number): string {
@@ -312,7 +314,7 @@ interface Eng {
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; onStop?: () => void; onRetry?: () => void }) {
+export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   const piece = PIECES[props.piece ?? +q('piece', '2')];
   const BEAT = SPEEDS[props.speed ?? +q('speed', '1')].beat;
@@ -320,6 +322,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const bells = 6;
   const mine = props.rope ?? +q('rope', '3');
   const prompts = props.prompts ?? q('prompts', '1') !== '0';
+  const followOn = props.follow ?? q('follow', '1') !== '0';
   const [, redraw] = useState(0);
   const ref = useRef<Eng | null>(null);
   const pullRef = useRef<() => void>(() => {});
@@ -372,7 +375,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       }
       // A rope moves before its bell speaks: the pull swings the bell, which strikes a moment later.
       // So the band's ropes move ROPE_LEAD beats ahead of their sound, as a ringer following them would see.
-      while (e.vis < e.strikes.length && e.strikes[e.vis].t - ROPE_LEAD * BEAT <= t) {
+      while (e.vis < e.strikes.length && e.strikes[e.vis].t - ROPE_LEAD_S <= t) {
         const s = e.strikes[e.vis++];
         if (s.bell !== mine || e.auto || (e.tailOnly && s.hand)) { e.up[s.bell] = s.hand; changed = true; }
       }
@@ -511,13 +514,12 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
-          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.vis > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${follow === r.n && e.started && !e.done ? ' is-follow' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
+          <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.vis > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${followOn && follow === r.n && e.started && !e.done ? ' is-follow' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
             {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
             {mine === r.n && e.broke && e.snap > 0 && <span class={`nr-snap v${e.snap}`} aria-hidden="true"><i class="a" /><i class="b" /><i class="s1" /><i class="s2" /><i class="s3" /><i class="puff" /></span>}
             {mine === r.n && e.bloom && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour.replace('rgb(', 'rgba(').replace(')', ',.85)')};--bloom2:${e.bloom.colour.replace('rgb(', 'rgba(').replace(')', ',.5)')}`} aria-hidden="true" />}
             {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
-            <span class="nc-line" />
-            <img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
+            <span class="nc-clip"><span class="nc-cord"><span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" /></span></span>
             <span class="nc-num">{r.n}</span>
             {mine === r.n && e.fb && <span class={`nr-fb is-${e.fb.split(/[ .]/)[0].toLowerCase()}`}>{e.fb}</span>}
           </div>
@@ -539,7 +541,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         </div>
       )}
       <div class="nr-bar">
-      <p class="nc-ctl nr-status">{piece.name} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
+      <p class="nr-status">{piece.name} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
       {!e.broke && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
       {e.broke && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>Try again</button>}
       <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stand}>{e.done || !e.started || e.standing ? 'Back to the ropes' : 'Stand'}</button>

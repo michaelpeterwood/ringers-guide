@@ -5,12 +5,13 @@ import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
 
-const BEAT = 0.34;
+const BEAT = 0.6;
 const TENOR_HZ = 830.61; // G sharp, Horton's tenor note
 
 const Back = () => (
   <nav class="nb-nav">
     <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> <span class="nb-u">Horton<Scribble /></span></button>
+    <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}><span class="nb-u">Contents<Scribble /></span></button>
   </nav>
 );
 const Page = ({ children }: { children: preact.ComponentChildren }) => {
@@ -148,9 +149,6 @@ export function NotebookChurch() {
 }
 
 const go = (to: string) => () => { location.hash = to; };
-const NavLink = ({ to, label, back }: { to: string; label: string; back?: boolean }) => (
-  <button type="button" class="nb-link" data-tap="control" onClick={go(to)}>{back && <span aria-hidden="true">←</span>} <span class="nb-u">{label}<Scribble /></span>{!back && <span aria-hidden="true">→</span>}</button>
-);
 
 // The towers he named as ones his father rang at in Staffordshire. Only Horton has its page yet.
 const STAFFS_TOWERS = ['Cheadle', 'Hanley', 'Keele', 'Leek', 'Norton', 'Stoke', 'Stone'];
@@ -161,7 +159,7 @@ export function NotebookCounty() {
   return (
     <Page>
       <section class="nb-left">
-        <nav class="nb-nav"><NavLink to="#/notebook-contents" label="Contents" back /></nav>
+        <nav class="nb-nav"><span /><button type="button" class="nb-link" data-tap="control" onClick={go('#/notebook-contents')}><span class="nb-u">Contents<Scribble /></span></button></nav>
         <h1 class="np-title np-title-s np-title-xs">Staffordshire</h1>
         <p class="np-sub">Towers you rang at</p>
         <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}>
