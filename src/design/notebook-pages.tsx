@@ -20,10 +20,10 @@ const Page = ({ children }: { children: preact.ComponentChildren }) => {
 };
 const wholePulls = (n: number) => Array.from({ length: n * 2 }, () => rounds(6));
 
-const PIECES: { name: string; note: string; rows: () => number[][] }[] = [
-  { name: 'Rounds', note: 'treble down to tenor', rows: () => wholePulls(4) },
-  { name: 'Plain Hunt', note: '12 changes', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_HUNT_MINOR).slice(1), ...wholePulls(1)] },
-  { name: 'Plain Bob Minor', note: '60 changes', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_BOB_MINOR).slice(1), ...wholePulls(1)] },
+const PIECES: { name: string; note: string; about: string; rows: () => number[][] }[] = [
+  { name: 'Rounds', note: 'treble down to tenor', about: 'the bells in order, treble down to tenor.', rows: () => wholePulls(4) },
+  { name: 'Plain Hunt', note: '12 changes', about: 'each bell hunts out to the back and home again.', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_HUNT_MINOR).slice(1), ...wholePulls(1)] },
+  { name: 'Plain Bob Minor', note: '60 changes', about: 'plain hunting, with a dodge each time the treble leads.', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_BOB_MINOR).slice(1), ...wholePulls(1)] },
 ];
 
 export function NotebookListen() {
@@ -78,9 +78,15 @@ export function NotebookListen() {
       </section>
       <section class="nb-right">
         {s.playing < 0
-          ? <p class="np-wait">Tap a piece to hear the bells.</p>
+          ? (
+            <div class="np-about">
+              <p class="np-about-h">Tap a piece to hear the bells.</p>
+              {PIECES.map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
+            </div>
+          )
           : (
             <div class="np-rows" role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
+              <p class="np-now">Now playing</p>
               <p class="np-rows-h">{PIECES[s.playing].name}</p>
               {shown.map((r, i) => (
                 <p class={first + i === s.row ? 'is-now' : first + i < s.row ? 'is-done' : ''}>
@@ -165,8 +171,7 @@ export function NotebookCounty() {
         <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}>
           <House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span>
         </button>
-        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li>{t}{t === 'Norton' && <small> your first peal</small>}</li>)}</ul>
-        <p class="np-pencil np-note">Pages for the others to come.</p>
+        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li><span>{t}{t === 'Norton' && <small> your first peal</small>}</span><small class="np-soon">page to come</small></li>)}</ul>
       </section>
       <section class="nb-right">
         <div class="np-mapbox" style={`aspect-ratio:${x1 - x0 + 2 * pad}/${y1 - y0 + 2 * pad}`}>
@@ -194,6 +199,7 @@ export function NotebookContents() {
         <div class="np-toc">
           <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}><House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span></button>
           <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-chamber')}><span>Ring at Horton</span><span aria-hidden="true" class="np-arrow">→</span></button>
+          <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-chamber?learn=1')}><span>First lesson <small>new to ringing</small></span><span aria-hidden="true" class="np-arrow">→</span></button>
           <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-county')}><span>Staffordshire</span><span aria-hidden="true" class="np-arrow">→</span></button>
           <p class="np-entry is-later"><span>Towers further afield <small>to come</small></span></p>
           <p class="np-entry is-later"><span>Your ringing book <small>to come</small></span></p>

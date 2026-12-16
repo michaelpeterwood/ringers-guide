@@ -129,8 +129,11 @@ export function Notebook() {
 const ROPES_WIDE = [{n:1,x:20,top:4,s:1},{n:2,x:31.5,top:9,s:.74},{n:3,x:41,top:11,s:.66},{n:4,x:50.5,top:11,s:.66},{n:5,x:60,top:9,s:.74},{n:6,x:71,top:4,s:1}];
 // An upright phone: the same ring, spread across the full width and drawn smaller (see the phone rules in notebook.css).
 const ROPES_PHONE = [{n:1,x:9,top:10,s:1},{n:2,x:25,top:13,s:.8},{n:3,x:41.5,top:14.5,s:.72},{n:4,x:58.5,top:14.5,s:.72},{n:5,x:75,top:13,s:.8},{n:6,x:91,top:10,s:1}];
-export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 1100px) and (orientation: portrait)').matches;
-const ROPES = isPhone() ? ROPES_PHONE : ROPES_WIDE;
+export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)').matches;
+const isShort = () => typeof matchMedia !== 'undefined' && matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+// Sideways phone: the six ropes spread across the left two thirds, clear of the line board on the right.
+const ROPES_SHORT = [{n:1,x:8,top:13,s:1},{n:2,x:19,top:16,s:.85},{n:3,x:30,top:18,s:.78},{n:4,x:41,top:18,s:.78},{n:5,x:52,top:16,s:.85},{n:6,x:63,top:13,s:1}];
+const ROPES = isShort() ? ROPES_SHORT : isPhone() ? ROPES_PHONE : ROPES_WIDE;
 const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
 // Three ways to dress the chamber's controls, chosen with ?ui=
@@ -169,7 +172,7 @@ export function NotebookChamber() {
       </div>
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}>Contents</button>
-      <button type="button" class="nc-ctl nc-learn" data-tap="control" onClick={() => { if (!mine) setMine(2); setLesson(true); setRing(unlockedContext()); }}>New to ringing? First lesson <span aria-hidden="true">→</span></button>
+      <button type="button" class={`nc-ctl nc-learn${q('learn', '0') === '1' ? ' is-called' : ''}`} data-tap="control" onClick={() => { if (!mine) setMine(2); setLesson(true); setRing(unlockedContext()); }}>New to ringing? First lesson <span aria-hidden="true">→</span></button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
       {picking && (
         <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
@@ -520,7 +523,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const lead = block ? Math.min(Math.floor(Math.max(0, inCourse - 1) / block), per / block - 1) : 0;
   const grid = block ? e.course.slice(lead * block, lead * block + block + 1) : [];
   const at = inCourse - lead * block;
-  const cw = isPhone() ? 22 : 30, rh = isPhone() ? 19 : 33;
+  const cw = isPhone() ? 22 : 30, rh = isShort() ? 18 : isPhone() ? 19 : 33;
   const path = (b: number) => grid.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
   const pullNow = e.started && !e.done && !e.auto && e.nowFor >= 0;
   // Which end he pulls next: the sally at handstroke (even rows), the tail end at backstroke.
