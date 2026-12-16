@@ -690,3 +690,5 @@
   .np-towers li,.np-towers li:has(small){font-size:26px}
   .np-towers .np-soon{font-size:18px}
 }
+/* A long call ("Cambridge Surprise Minor starts next round") wraps rather than running under the line board. */
+@media (min-width:1101px) and (orientation:portrait),(min-height:501px) and (orientation:landscape){.nb.nb .nr-call{white-space:normal;text-align:center;text-wrap:balance;width:max-content;max-width:60%}}

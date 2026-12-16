@@ -1,7 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_HUNT_MINOR, effortFor, nominalHz, plainCourse, ringBell, ropeSlap, rounds, sayBritish, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_HUNT_MINOR, LEAD_IN, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { MINOR } from './methods';
 import './notebook.css';
 
@@ -299,7 +299,6 @@ const PIECES: { name: string; method: Method | null; times: number }[] = [
 ];
 const SPEEDS = [{ name: 'Slow', beat: 0.8 }, { name: 'Steady', beat: 0.6 }, { name: 'Brisk', beat: 0.45 }];
 const ROPE_LEAD_S = 0.7;   // seconds between a rope being pulled and its bell striking, whatever the pace
-const LEAD_IN = 6, LEAD_OUT = 5;   // five rows of rounds after the method, so the last row is a handstroke: the one he sets the bell on
 /** Timing colour from how far off the blow was, in beats: sage (true) through ochre to muted russet. */
 export function timingColour(off: number): string {
   const stops: [number, number[]][] = [[0, [122, 150, 96]], [0.35, [122, 150, 96]], [0.7, [201, 154, 58]], [1.2, [160, 82, 45]]];
@@ -337,8 +336,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const pullRef = useRef<() => void>(() => {});
   if (!ref.current) {
     const course = m ? plainCourse(m) : [rounds(bells)];
-    const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: lesson ? 14 : 6 }, () => rounds(bells));
-    const rows = [...Array.from({ length: LEAD_IN }, () => rounds(bells)), ...body, ...Array.from({ length: LEAD_OUT }, () => rounds(bells))];
+    const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: lesson ? LESSON_ROWS : 6 }, () => rounds(bells));
+    const rows = ringRows(bells, body);
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
@@ -414,7 +413,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       if (e.missed && (e.auto || e.rung.has(e.missed.row))) e.missed = null;
       // One miss is a warning. Another within the next twelve rows breaks the stay.
       const setting = e.missed && e.missed.row === e.setRow;   // the final handstroke, where he sets the bell after "Stand"
-      if (e.missed && t > e.missed.t + 2 * BEAT && (e.practice || (!setting && e.missed.row - e.warnedAt > 12))) {
+      if (e.missed && t > e.missed.t + 2 * BEAT && !missBreaksStay(e.practice, !!setting, e.missed.row - e.warnedAt)) {
         e.warnedAt = e.missed.row; e.missed = null;
         e.warnAt = t; changed = true;   // shown in the banner at the top, never over the ropes
       }
@@ -434,8 +433,9 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     }, 20);
     const key = (k: KeyboardEvent) => { if ((k.key === ' ' || k.key === 'Enter') && !(k.target as Element)?.closest?.('button')) { k.preventDefault(); if (!k.repeat) pullRef.current(); } };
     // If the iPad sleeps or he leaves the app, the band stops rather than piling up every late strike on his return.
-    const away = () => { if (document.hidden && e.started && !e.done) { e.done = true; e.away = true; e.up.fill(false); e.call = ''; e.fb = ''; void e.ctx?.suspend(); redraw((n) => n + 1); } };
+    const away = () => { if ((document.hidden || (e.ctx?.state as string) === 'interrupted') && e.started && !e.done) { e.done = true; e.away = true; e.up.fill(false); e.call = ''; e.fb = ''; void e.ctx?.suspend(); redraw((n) => n + 1); } };
     document.addEventListener('visibilitychange', away);
+    e.ctx?.addEventListener('statechange', away);   // a phone call or the lock screen interrupts the sound on iOS
     addEventListener('keydown', key);
     return () => { clearInterval(id); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', away); void e.ctx?.close(); };
   }, []);
@@ -480,8 +480,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const stand = () => {
     if (!e.started || e.done || e.standing) { leave(); return; }
     const ahead = e.sched > 0 ? e.strikes[e.sched - 1].row : 0;
-    let cut = Math.max(e.row + 2, ahead + 1);
-    if (cut % 2) cut++;                       // even rows are handstrokes
+    const cut = standRow(e.row, ahead);       // even rows are handstrokes
     if (cut >= e.setRow) { e.standing = true; redraw((n) => n + 1); return; }   // already on the way to standing
     e.strikes = e.strikes.filter((k) => k.row <= cut);
     e.setRow = cut; e.standing = true;

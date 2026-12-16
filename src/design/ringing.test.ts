@@ -101,3 +101,55 @@ describe('how much work each bell does', () => {
     expect(effortFor(kent, 1).level).toBeLessThan(effortFor(kent, 3).level);
   });
 });
+
+import { LEAD_IN, LEAD_OUT, LESSON_ROWS, missBreaksStay, ringRows, rounds, standRow } from './ringing';
+describe('standing the bells', () => {
+  it('always stands on a handstroke that has not yet begun', () => {
+    for (let row = 0; row < 80; row++) for (let ahead = row; ahead <= row + 2; ahead++) {
+      const cut = standRow(row, ahead);
+      expect(cut % 2).toBe(0);                 // even rows are handstrokes
+      expect(cut).toBeGreaterThan(ahead);      // never a row whose strikes are already scheduled
+      expect(cut).toBeGreaterThanOrEqual(row + 2);
+      expect(cut).toBeLessThanOrEqual(row + 4);
+    }
+  });
+  it('a full piece ends on a handstroke, in rounds', () => {
+    for (const { method } of MINOR) {
+      const rows = ringRows(6, plainCourse(method).slice(1));
+      expect((rows.length - 1) % 2).toBe(0);
+      expect(rows[rows.length - 1].join('')).toBe('123456');
+      expect(rows.slice(0, LEAD_IN).every((r) => r.join('') === '123456')).toBe(true);
+    }
+  });
+});
+describe('first lesson', () => {
+  const rows = ringRows(6, Array.from({ length: LESSON_ROWS }, () => rounds(6)));
+  it('is 25 rows of rounds, ending on a handstroke', () => {
+    expect(rows.length).toBe(LEAD_IN + LESSON_ROWS + LEAD_OUT);
+    expect(rows.length).toBe(25);
+    expect((rows.length - 1) % 2).toBe(0);
+    expect(rows.every((r) => r.join('') === '123456')).toBe(true);
+  });
+});
+describe('missed pulls', () => {
+  it('never break the stay in practice', () => {
+    for (const setting of [true, false]) for (const since of [0, 1, 12, 13, 99]) expect(missBreaksStay(true, setting, since)).toBe(false);
+  });
+  it('warn first, then break on a second miss within 12 rows, or at once when setting', () => {
+    expect(missBreaksStay(false, false, 99)).toBe(false);   // first miss: warning only
+    expect(missBreaksStay(false, false, 13)).toBe(false);   // the warning has lapsed
+    expect(missBreaksStay(false, false, 12)).toBe(true);
+    expect(missBreaksStay(false, false, 2)).toBe(true);
+    expect(missBreaksStay(false, true, 99)).toBe(true);     // failing to set the bell
+  });
+});
+describe('effort on every method and bell', () => {
+  for (const { method } of MINOR) {
+    it(`${method.name}: a level and words for each bell, working bells alike`, () => {
+      const e = [1, 2, 3, 4, 5, 6].map((b) => effortFor(method, b));
+      for (const x of e) { expect([0, 1, 2, 3]).toContain(x.level); expect(x.words.length).toBeGreaterThan(0); }
+      expect(new Set(e.slice(1).map((x) => x.level)).size).toBe(1);
+      expect(e[0].level).toBeLessThanOrEqual(e[1].level);
+    });
+  }
+});

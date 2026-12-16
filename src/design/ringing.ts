@@ -67,6 +67,40 @@ const PARTIALS: [number, number, number][] = [
 ];
 // Each bell is rendered once into a sound buffer, then every strike is one cheap buffer play (light on an old iPad).
 const rendered = new WeakMap<BaseAudioContext, Map<number, AudioBuffer | 'pending'>>();
+// Every live sound goes through one limiter, so six bells sounding together never clip the output.
+const buses = new WeakMap<BaseAudioContext, AudioNode>();
+function bus(ctx: BaseAudioContext): AudioNode {
+  if (typeof ctx.createDynamicsCompressor !== 'function' || (typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext)) return ctx.destination;
+  let b = buses.get(ctx);
+  if (!b) {
+    const c = ctx.createDynamicsCompressor();
+    c.threshold.value = -8; c.knee.value = 6; c.ratio.value = 16; c.attack.value = 0.002; c.release.value = 0.12;
+    c.connect(ctx.destination);
+    buses.set(ctx, b = c);
+  }
+  return b;
+}
+
+/** Rows of rounds rung before the method starts and after it ends. Five after, so the last row is a handstroke: the one the bell is set on. */
+export const LEAD_IN = 6, LEAD_OUT = 5;
+/** The whole piece as rung: rounds, the body, rounds again. Row 0 is a handstroke, so the last row is too. */
+export function ringRows(bells: number, body: number[][]): number[][] {
+  const r = () => Array.from({ length: bells }, (_, i) => i + 1);
+  return [...Array.from({ length: LEAD_IN }, r), ...body, ...Array.from({ length: LEAD_OUT }, r)];
+}
+/** Rounds only, for the first lesson: seven whole pulls. */
+export const LESSON_ROWS = 14;
+/** The row the bells stand on when "Stand" is asked for: the next handstroke (even row) that has not begun, at least two rows on. */
+export function standRow(row: number, ahead: number): number {
+  let cut = Math.max(row + 2, ahead + 1);
+  if (cut % 2) cut++;
+  return cut;
+}
+/** Whether a missed pull breaks the stay. Never in practice; otherwise when setting the bell, or on a second miss within 12 rows. */
+export function missBreaksStay(practice: boolean, setting: boolean, rowsSinceWarning: number): boolean {
+  return !practice && (setting || rowsSinceWarning <= 12);
+}
+
 function renderBell(ctx: AudioContext, nominal: number): void {
   if (typeof OfflineAudioContext === 'undefined') return;
   const map = rendered.get(ctx) ?? new Map();
@@ -80,7 +114,7 @@ function renderBell(ctx: AudioContext, nominal: number): void {
 function synthBell(ctx: BaseAudioContext, nominal: number, when: number, volume: number): void {
   const out = ctx.createGain();
   out.gain.value = volume;
-  out.connect(ctx.destination);
+  out.connect(bus(ctx));
   for (const [ratio, level, decay] of PARTIALS) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -100,7 +134,7 @@ export function ringBell(ctx: AudioContext, nominal: number, when: number, volum
     const src = ctx.createBufferSource();
     const g = ctx.createGain();
     src.buffer = buf; g.gain.value = volume;
-    src.connect(g); g.connect(ctx.destination);
+    src.connect(g); g.connect(bus(ctx));
     src.start(when);
     return;
   }
@@ -117,12 +151,12 @@ export function stayCrack(ctx: AudioContext, when: number): void {
   const noise = ctx.createBufferSource(); noise.buffer = buf;
   const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.8;
   const ng = ctx.createGain(); ng.gain.value = 1.6;
-  noise.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+  noise.connect(bp); bp.connect(ng); ng.connect(bus(ctx));
   noise.start(when);
   const thud = ctx.createOscillator(); const tg = ctx.createGain();
   thud.frequency.setValueAtTime(95, when + 0.03); thud.frequency.exponentialRampToValueAtTime(45, when + 0.5);
   tg.gain.setValueAtTime(0, when + 0.03); tg.gain.linearRampToValueAtTime(0.9, when + 0.04); tg.gain.exponentialRampToValueAtTime(0.001, when + 0.6);
-  thud.connect(tg); tg.connect(ctx.destination); thud.start(when + 0.03); thud.stop(when + 0.65);
+  thud.connect(tg); tg.connect(bus(ctx)); thud.start(when + 0.03); thud.stop(when + 0.65);
 }
 
 /** Speak a call in a British voice. Prefers an English (UK) voice on the device; always sets en-GB so the accent never falls back to American. */
@@ -158,7 +192,7 @@ export function ropeSlap(ctx: AudioContext, when: number): void {
   const src = ctx.createBufferSource(); src.buffer = buf;
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
   const g = ctx.createGain(); g.gain.value = 0.9;
-  src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+  src.connect(lp); lp.connect(g); g.connect(bus(ctx));
   src.start(when);
 }
 
