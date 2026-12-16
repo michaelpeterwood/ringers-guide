@@ -1,0 +1,14 @@
+/* The notebook's frame: one 1180 by 820 stage scaled to fit wide screens; phones and upright iPads flow at their own size. */
+html.nb-shell,html.nb-shell body{margin:0;height:100%;background:#2a221b;overflow:hidden}
+html.nb-shell #fit{position:absolute;left:50%;top:50%;width:1180px;height:820px;transform-origin:0 0}
+html.nb-shell #fit .nb{width:1180px;height:820px}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  html.nb-shell,html.nb-shell body{overflow:auto;height:auto}
+  html.nb-shell #fit{position:static;width:auto;height:auto;transform:none !important}
+  html.nb-shell #fit .nb{width:100vw;height:100dvh}
+  html.nb-shell #fit .nb:not(.nc){height:auto}
+}
+@media (min-width:701px) and (max-width:1100px) and (orientation:portrait){
+  html.nb-shell #fit .nb{zoom:1.5;width:calc(100vw / 1.5);height:calc(100dvh / 1.5)}
+  html.nb-shell #fit .nb:not(.nc){height:auto;min-height:calc(100dvh / 1.5)}
+}
