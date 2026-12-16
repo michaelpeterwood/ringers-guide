@@ -145,13 +145,15 @@ export function NotebookChamber() {
   const [tailOnly, setTailOnly] = useState(false);
   const [prompts, setPrompts] = useState(true);
   const [followOn, setFollowOn] = useState(true);
+  const [practice, setPractice] = useState(false);
+  const [lesson, setLesson] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [tries, setTries] = useState(0);
   const [launch, setLaunch] = useState<AudioContext | null>(null);
   const launchRef = useRef<AudioContext | null>(null);
   launchRef.current = launch;
   useEffect(() => () => { if (launchRef.current && launchRef.current.state !== 'closed') void launchRef.current.close(); }, []);
-  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} onStop={() => setRing(null)} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
+  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
   return (
     <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
       <Defs />
@@ -167,6 +169,7 @@ export function NotebookChamber() {
       </div>
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}>Contents</button>
+      <button type="button" class="nc-ctl nc-learn" data-tap="control" onClick={() => { if (!mine) setMine(2); setLesson(true); setRing(unlockedContext()); }}>New to ringing? First lesson <span aria-hidden="true">→</span></button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
       {picking && (
         <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
@@ -183,6 +186,7 @@ export function NotebookChamber() {
         <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
         <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
         <button type="button" class="nc-ctl nc-follow" data-tap="control" aria-pressed={followOn} aria-label={`Follow light ${followOn ? 'on' : 'off'}: it marks the bell you ring after. Tap to change`} onClick={() => setFollowOn(!followOn)}><small>Follow light</small> {followOn ? 'On' : 'Off'}</button>
+        <button type="button" class="nc-ctl nc-practice" data-tap="control" aria-pressed={practice} aria-label={`Practice ${practice ? 'on: the stay never breaks' : 'off: a second missed pull breaks the stay'}. Tap to change`} onClick={() => setPractice(!practice)}><small>Practice</small> {practice ? 'On, stay never breaks' : 'Off'}</button>
         </div>
         <button type="button" class="nc-ctl nc-ring" data-tap="control" onClick={() => setLaunch(unlockedContext())}>Ring with the band <span aria-hidden="true">→</span></button>
       </div>
@@ -310,14 +314,16 @@ interface Eng {
   next: number; sched: number; row: number; cueRow: number;
   up: boolean[]; struck: number; call: string; fb: string; fbAt: number; bloom: { end: 'sally' | 'tail'; colour: string; n: number; d: number } | null;
   auto: boolean; rung: Set<number>; done: boolean; mineAt: number; mineFrom: number;
-  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number; snap: number; stood: boolean; setRow: number; standing: boolean; vis: number; at0: number; away: boolean;
+  missed: Strike | null; broke: boolean; warnedAt: number; tailOnly: boolean; tug: number; snap: number; stood: boolean; setRow: number; standing: boolean; vis: number; at0: number; away: boolean; warnAt: number; standAt: number; practice: boolean;
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; onStop?: () => void; onRetry?: () => void }) {
+export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; practice?: boolean; lesson?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
-  const piece = PIECES[props.piece ?? +q('piece', '2')];
-  const BEAT = SPEEDS[props.speed ?? +q('speed', '1')].beat;
+  // The first lesson is rounds, slowly, in practice (the stay cannot break), with a coach board that explains each step.
+  const lesson = props.lesson ?? q('lesson', '0') === '1';
+  const piece = PIECES[lesson ? 0 : props.piece ?? +q('piece', '2')];
+  const BEAT = SPEEDS[lesson ? 0 : props.speed ?? +q('speed', '1')].beat;
   const m = piece.method;
   const bells = 6;
   const mine = props.rope ?? +q('rope', '3');
@@ -328,12 +334,12 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const pullRef = useRef<() => void>(() => {});
   if (!ref.current) {
     const course = m ? plainCourse(m) : [rounds(bells)];
-    const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: 6 }, () => rounds(bells));
+    const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: lesson ? 14 : 6 }, () => rounds(bells));
     const rows = [...Array.from({ length: LEAD_IN }, () => rounds(bells)), ...body, ...Array.from({ length: LEAD_OUT }, () => rounds(bells))];
     ref.current = {
       rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false, setRow: rows.length - 1, standing: false, vis: 0, at0: 0, away: false,
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false, setRow: rows.length - 1, standing: false, vis: 0, at0: 0, away: false, warnAt: -99, standAt: -1, practice: lesson || (props.practice ?? q('practice', '0') === '1'),
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -395,7 +401,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         if (s.pos === 0) {
           if (m && s.row === e.first - 1) { e.call = `${piece.name} starts next round`; say(e.call); }
           else if (s.row === e.last + 1) { e.call = "That's all"; say(e.call); }
-          else if (s.row === e.last + 3) { e.call = 'Stand'; say('Stand'); }   // called at handstroke: one more backstroke, then set at the next handstroke
+          else if (s.row === e.last + 3 && e.standAt < 0) { e.call = 'Stand'; say('Stand'); }
+          else if (s.row === e.standAt) { e.call = 'Stand'; say('Stand'); }   // his own Stand, held to the handstroke   // called at handstroke: one more backstroke, then set at the next handstroke
           else if (s.row === e.first) e.call = '';
         }
         changed = true;
@@ -404,10 +411,11 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       if (e.missed && (e.auto || e.rung.has(e.missed.row))) e.missed = null;
       // One miss is a warning. Another within the next twelve rows breaks the stay.
       const setting = e.missed && e.missed.row === e.setRow;   // the final handstroke, where he sets the bell after "Stand"
-      if (e.missed && !setting && t > e.missed.t + 2 * BEAT && e.missed.row - e.warnedAt > 12) {
+      if (e.missed && t > e.missed.t + 2 * BEAT && (e.practice || (!setting && e.missed.row - e.warnedAt > 12))) {
         e.warnedAt = e.missed.row; e.missed = null;
-        e.fb = 'Missed. Careful!'; e.fbAt = t; changed = true;
+        e.warnAt = t; changed = true;   // shown in the banner at the top, never over the ropes
       }
+      if (e.warnAt > -99 && t - e.warnAt > 6 * BEAT) { e.warnAt = -99; changed = true; }
       if (e.missed && t > e.missed.t + 2 * BEAT) {
         e.broke = true; e.done = true; e.nowFor = -1; e.fb = '';
         e.snap = 1 + Math.floor(Math.random() * 3);   // one of three little breaking pictures
@@ -474,7 +482,8 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     if (cut >= e.setRow) { e.standing = true; redraw((n) => n + 1); return; }   // already on the way to standing
     e.strikes = e.strikes.filter((k) => k.row <= cut);
     e.setRow = cut; e.standing = true;
-    e.call = 'Stand'; say('Stand');
+    // "Stand" is called at a handstroke. If that handstroke is already being rung, call now; otherwise at the next one.
+    if (e.row >= cut - 2) { e.call = 'Stand'; say('Stand'); e.standAt = e.row; } else e.standAt = cut - 2;
     redraw((n) => n + 1);
   };
 
@@ -488,8 +497,18 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     : pos === 0 ? `Lead. After the ${follow}.` : `${PLACE[pos]}. Follow the ${follow}.`;
   if (!e.started) cue = mine === 1 ? 'You call it. Pull to start.' : 'Tap when you are ready.';
   else if (e.next === 0) cue = "Look to. Treble's going. She's gone.";
+  if (e.warnAt > -99 && !e.done) cue = e.practice ? `Missed. Keep going. ${cue}` : `Missed. Careful! ${cue}`;
   if (e.done) cue = e.away ? 'The band stopped while you were away.' : e.stood ? 'Stood. Well set.' : "That's all.";
   if (e.broke) cue = e.snap && e.setRow <= e.cueRow ? 'The stay broke as you set.' : 'Missed pull. The stay has broken.';
+
+  // The coach's words for the first lesson, step by step as the ringing goes on.
+  const coach: [string, string] = !lesson ? ['', '']
+    : e.done ? ['Well rung', 'That was rounds: every bell in turn, treble to tenor. Next, try Plain Hunt with Practice on.']
+    : !e.started ? ['1. A tap is a pull', 'Your rope is the one with the gold number. Tap anywhere, or press the space bar, to pull it. Tap once to begin.']
+    : e.call === 'Stand' ? ['5. Stand', '"Stand" has been called. Ring one more backstroke, then your next pull on the sally sets the bell upright.']
+    : e.row < 4 ? ['2. Two strokes', 'Each pull is one of two strokes. Handstroke: you pull the sally. Backstroke: you pull the tail end. They take turns.']
+    : e.row < 10 ? ['3. Follow a bell', 'Watch the rope with the white light. That is the bell you ring after. Pull just after that rope moves.']
+    : ['4. Keep it even', 'Listen. The bells should sound evenly spaced, like footsteps. A soft colour shows if you were true, early or late.'];
 
   // The line board shows the lead (or the whole of a short course) being rung.
   const per = e.course.length - 1;
@@ -525,8 +544,14 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
           </div>
         ))}
       </div>
-      <p class="nr-cue" aria-live="polite">{cue}</p>
+      <p class={`nr-cue${e.warnAt > -99 && !e.done ? ' is-warn' : ''}`} aria-live="polite">{cue}</p>
       {e.call && <p class="nr-call">{e.call}</p>}
+      {lesson && (
+        <div class="nr-line nr-coach" aria-live="polite">
+          <b>{coach[0]}</b>
+          <p>{coach[1]}</p>
+        </div>
+      )}
       {block > 0 && (
         <div class="nr-line" role="img" aria-label={`Your line in ${piece.name}, rope ${mine}`}>
           <b>Your line</b>

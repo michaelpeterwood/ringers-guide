@@ -599,3 +599,18 @@
 .nr .nc-rope.is-broken .nc-cord{animation:nr-over .45s cubic-bezier(.2,.9,.3,1.15) forwards !important}
 @keyframes nr-over{0%{transform:translateY(0)}55%{transform:translateY(-78%)}72%{transform:translateY(-66%)}100%{transform:translateY(-72%)}}
 @media (prefers-reduced-motion:reduce){.nr .nc-rope .nc-cord{animation:none !important}.nr .nc-rope.is-up .nc-cord{transform:translateY(calc(-190px*var(--s)))}.nr .nc-rope.is-broken .nc-cord{transform:translateY(-72%)}}
+.nb .nr-cue.is-warn{background:#f6dcd2;outline-color:#8f2a22}
+/* First lesson: the coach board sits where the line board goes */
+.nr-coach{width:300px;top:16%}
+.nr-coach b{display:block;font-size:26px;font-weight:700;margin-bottom:6px}
+.nr-coach p{margin:0;font-size:22px;line-height:1.35;font-weight:500}
+.nb .nc-learn{right:2.4%;top:calc(2.4% + 76px)}
+.nb .nr-cue.is-warn{font-size:36px}
+@media (max-width:1100px) and (orientation:portrait){
+  .nr-coach{width:auto;left:12px;right:12px;transform:none;bottom:84px;top:auto}
+  .nr-coach b{font-size:20px}.nr-coach p{font-size:18px}
+  .nb .nc-learn{right:12px;top:68px;left:auto}
+  .nb.nc-ui-h.nc-col-3 .nc-prompt{top:124px}
+  .nb .nr-cue.is-warn{font-size:22px}
+}
+.nr-coach{width:262px;right:1.2%;padding:10px 14px 12px}
