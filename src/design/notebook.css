@@ -587,8 +587,8 @@
    The sally is woven into the rope, so the whole rope travels through the ceiling hole and carries the sally with it.
    Handstroke: the ringer pulls the sally down a little, then the rope runs up and takes the sally high, the tail end rising to arm's reach.
    Backstroke: the tail end is pulled down and the sally comes back down to hand height. */
-.nc-clip{position:absolute;left:-60px;right:-60px;top:0;bottom:-40%;overflow:hidden;pointer-events:none}
-.nc-cord{position:absolute;left:60px;right:60px;top:0;height:calc(100% / 1.4)}
+.nc-clip{position:absolute;left:-150px;right:-150px;top:0;bottom:-40%;overflow:hidden;pointer-events:none}
+.nc-cord{position:absolute;left:150px;right:150px;top:0;height:calc(100% / 1.4)}
 .nc-cord .nc-line{top:-60%}
 /* The tail end, doubled back into a closed loop */
 .nc-cord .nc-line::after{content:"";position:absolute;left:50%;top:100%;width:calc(20px*var(--s) + 4px);height:calc(64px*var(--s));margin:calc(-58px*var(--s)) 0 0 calc(-10px*var(--s) - 4px);box-sizing:border-box;border:calc(5px*var(--s) + 2px) solid #efe4c8;border-radius:45% 45% 50% 50%/20% 20% 80% 80%;outline:1.5px solid #3b3128;outline-offset:0;box-shadow:inset 0 0 0 1.5px #3b3128,4px 5px 6px rgba(30,20,10,.4)}
@@ -614,3 +614,24 @@
   .nb .nr-cue.is-warn{font-size:22px}
 }
 .nr-coach{width:262px;right:1.2%;padding:10px 14px 12px}
+/* ---- Part A batch 1 (16 Dec) ---- */
+/* A clearer tail end: the rope doubled back into a closed loop about a hand long */
+.nc-cord .nc-line::after{width:calc(30px*var(--s) + 6px);height:calc(100px*var(--s) + 10px);margin:calc(-92px*var(--s) - 8px) 0 0 calc(-15px*var(--s) - 5px);border-width:calc(6px*var(--s) + 2px);border-radius:46% 46% 50% 50%/16% 16% 84% 84%}
+/* Prompts ride on the rope; the tail-end label sits beside the loop, not across the rope */
+.nc-cord .nr-band{pointer-events:none;z-index:0}
+.nc-cord .nc-line,.nc-cord .nc-sally{z-index:1}
+.nb .nc-cord .nr-band.is-tail{display:block}
+.nb .nc-cord .nr-tail-l{position:absolute;left:calc(50% + 22px*var(--s) + 12px);bottom:calc(6% + 30px*var(--s));font-size:24px}
+/* His own: gold with a tick */
+.nb-tick{color:#6b4c0f;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:800;margin-right:.15em}
+.nb .nb-mine{color:#6b4c0f}
+/* Focus ring that shows on the dark room as well as on paper */
+.nb button:focus-visible{outline:4px solid #1d1916;outline-offset:3px;box-shadow:0 0 0 9px #fff6df}
+/* Safe areas: keep clear of the notch and the home bar */
+@media (max-width:1100px) and (orientation:portrait){
+  .nb:not(.nc){padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+  .nb .nr-bar,.nb .nc-bar{bottom:calc(14px + env(safe-area-inset-bottom))}
+  .nb .nc-back,.nb .nc-contents{top:calc(12px + env(safe-area-inset-top))}
+  .nb .nr-cue{top:calc(10px + env(safe-area-inset-top))}
+  .nb .nc-cord .nr-tail-l{font-size:30px}
+}

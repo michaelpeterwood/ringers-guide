@@ -103,7 +103,7 @@ export function Notebook() {
         </h1>
         <p class="nb-ded">St Michael and All Angels</p>
         {/* Plain facts are pencil notes with a doodle: nothing here looks tappable. Tenor and note live on the church page. */}
-        <p class="nb-info"><Bells n={6} /> 6 bells</p><p class="nb-info nb-mine">You've rung peals here.</p>
+        <p class="nb-info"><Bells n={6} /> 6 bells</p><p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You've rung peals here</p>
         <Row img="bell.png" w={74} label="Listen to the bells" to="#/notebook-listen" />
         <Row img="board.png" w={78} label="Read the record boards" to="#/notebook-boards" />
         <Row img="church.png" w={100} label="See the church" to="#/notebook-church" />
@@ -202,7 +202,7 @@ export function NotebookChamber() {
 
 
 // What we know to be true about the tower he is ringing at. Nothing here is invented: gaps stay out.
-const TOWER = { place: 'Horton', county: 'Staffordshire', dedication: 'St Michael and All Angels', bells: 6, mine: 'Your home tower. You have rung peals here.' };
+const TOWER = { place: 'Horton', county: 'Staffordshire', dedication: 'St Michael and All Angels', bells: 6, mine: "Your home tower. You've rung peals here" };
 
 /** A small drawn bell; the treble is lightest, so the bells grow from 1 to the tenor. */
 const BellGlyph = ({ n, of }: { n: number; of: number }) => {
@@ -242,7 +242,7 @@ function RingLaunch(props: { ctx: AudioContext; piece: number; mine: number; set
       <div class="rl-board">
         <p class="rl-kicker">{TOWER.place}, {TOWER.county}</p>
         <h2 id="rl-h" class="rl-h">{TOWER.dedication}</h2>
-        <p class="rl-mine">{TOWER.mine}</p>
+        <p class="rl-mine"><span class="nb-tick" aria-hidden="true">✓</span> {TOWER.mine}</p>
         <div class="rl-rule" aria-hidden="true"><i /><b /><i /></div>
         <div class="rl-row">
           <span class="rl-label">Ringing</span>
@@ -534,11 +534,14 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         <div class="nr-wash" />
         {ROPES.map((r) => (
           <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.vis > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${followOn && follow === r.n && e.started && !e.done ? ' is-follow' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
-            {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
             {mine === r.n && e.broke && e.snap > 0 && <span class={`nr-snap v${e.snap}`} aria-hidden="true"><i class="a" /><i class="b" /><i class="s1" /><i class="s2" /><i class="s3" /><i class="puff" /></span>}
             {mine === r.n && e.bloom && <span class={`nr-bloom is-${e.bloom.end}`} key={`b${e.bloom.n}`} style={`--bloom:${e.bloom.colour.replace('rgb(', 'rgba(').replace(')', ',.85)')};--bloom2:${e.bloom.colour.replace('rgb(', 'rgba(').replace(')', ',.5)')}`} aria-hidden="true" />}
-            {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
-            <span class="nc-clip"><span class="nc-cord"><span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" /></span></span>
+            <span class="nc-clip"><span class="nc-cord">
+              {/* The pull prompts ride on the rope, so the glow stays on the sally and the tail end as they move. */}
+              {mine === r.n && !e.tailOnly && <span class={`nr-band is-sally${prompts && dueEnd === 'sally' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true" />}
+              {mine === r.n && <span class={`nr-band is-tail${prompts && dueEnd === 'tail' ? ` is-due${pullNow ? ' is-now' : ''}` : ''}`} aria-hidden="true"><span class="nr-tail-l">Tail end</span></span>}
+              <span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" />
+            </span></span>
             <span class="nc-num">{r.n}</span>
             {mine === r.n && e.fb && <span class={`nr-fb is-${e.fb.split(/[ .]/)[0].toLowerCase()}`}>{e.fb}</span>}
           </div>
