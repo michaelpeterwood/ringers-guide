@@ -12,12 +12,20 @@ export const PLAIN_BOB_MINOR: Method = {
 // Plain Hunt on six: x16 over and over, round again after 12 changes.
 export const PLAIN_HUNT_MINOR: Method = { name: 'Plain Hunt', bells: 6, pn: ['x', '16'] };
 
+/** How ringers write the bells and places in a row: 1 to 9, then 0 for ten, E for eleven, T for twelve. */
+export const PLACES = '1234567890ET';
+export const bellMark = (bell: number) => PLACES[bell - 1] ?? String(bell);
+/** Plain hunt on any number of bells: every bell hunts out to the back and home again. */
+export const plainHunt = (bells: number): Method => ({ name: 'Plain Hunt', bells, pn: bells % 2 === 0 ? ['x', `1${PLACES[bells - 1]}`] : [PLACES[bells - 1], '1'] });
+/** An odd-bell method rung with the tenor covering: one more bell, which strikes last in every row. */
+export const withCover = (m: Method): Method => ({ name: m.name, bells: m.bells + 1, pn: m.pn.map((t) => t + PLACES[m.bells]) });
+
 export const rounds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** Apply one change of place notation ("x" or the places made, e.g. "16") to a row. */
 export function nextRow(prev: number[], notation: string): number[] {
   const next = prev.slice();
-  const stay = notation === 'x' ? [] : notation.split('').map((c) => parseInt(c, 36) - 1);
+  const stay = notation === 'x' ? [] : notation.split('').map((c) => PLACES.indexOf(c.toUpperCase()));
   for (let i = 0; i < prev.length; i++) {
     if (stay.includes(i)) continue;
     if (i + 1 < prev.length && !stay.includes(i + 1)) { next[i] = prev[i + 1]; next[i + 1] = prev[i]; i++; }
@@ -261,6 +269,7 @@ export type Effort = { level: 0 | 1 | 2 | 3; words: string };
 export function effortFor(m: Method, bell: number): Effort {
   const name = m.name;
   const course = plainCourse(m);
+  if (course.every((r) => r.indexOf(bell) === m.bells - 1)) return { level: 0, words: 'Covering: last in every row' };
   if (workCount(course, bell) === 0) return { level: 0, words: 'Plain hunting' };
   const trebleDodging = /Treble Bob|Surprise|Delight|Treble Place/.test(name);
   if (bell === 1 && trebleDodging) return { level: 1, words: 'Treble bobbing' };
