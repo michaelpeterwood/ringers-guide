@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const SIZES = [[1180, 820, 'iPad'], [1024, 768, 'older iPad'], [1366, 1024, 'large iPad'], [820, 1180, 'upright iPad'], [390, 844, 'iPhone'], [844, 390, 'sideways iPhone'],
   [390, 844, 'iPhone at the largest text', 1.3], [820, 1180, 'upright iPad at the largest text', 1.3]];
-const ROUTES = ['notebook', 'notebook-contents', 'notebook-county', 'notebook-tower?id=12033', 'notebook-tower?id=11585', 'notebook-find?q=Lee', 'notebook-rang', 'notebook-counties', 'notebook-churches?county=Devon', 'notebook-tower?id=14929', 'notebook-listen', 'notebook-boards', 'notebook-church', 'notebook-chamber'];
+const ROUTES = ['notebook', 'notebook-contents', 'notebook-county', 'notebook-tower?id=12033', 'notebook-tower?id=11585', 'notebook-find?q=Lee', 'notebook-rang', 'notebook-counties', 'notebook-churches?county=Devon', 'notebook-tower?id=14929', 'notebook-listen', 'notebook-boards', 'notebook-church', 'notebook-tower?id=11278', 'notebook-chamber?tower=11278', 'notebook-chamber'];
 
 const server = await preview({ preview: { port: 4180, strictPort: false }, logLevel: 'silent' });
 const base = server.resolvedUrls.local[0];
@@ -67,7 +67,7 @@ for (const [width, height, device, text] of SIZES) {
     await page.waitForSelector('.nb');
     await page.waitForTimeout(400);
     await check(route);
-    if (route !== 'notebook-chamber') continue;
+    if (!route.startsWith('notebook-chamber')) continue;
     // The ringing room: choose a rope, open the board, take hold, and ring a little.
     await page.click('.nc-rope >> nth=2', { force: true });
     await check('chamber, rope chosen');

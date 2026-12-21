@@ -3,6 +3,7 @@ import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { PLAIN_HUNT_MINOR, LEAD_IN, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { MINOR } from './methods';
+import { fullDedication, isRang, loadTowers, onRecord, rangIds } from './towers';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -151,6 +152,7 @@ export function NotebookChamber() {
   const [lesson, setLesson] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [tries, setTries] = useState(0);
+  const where = useWhere();
   const [launch, setLaunch] = useState<AudioContext | null>(null);
   const launchRef = useRef<AudioContext | null>(null);
   launchRef.current = launch;
@@ -160,7 +162,7 @@ export function NotebookChamber() {
     <div class="nb nc nc-ui-h nc-num-2 nc-col-3">
       <Defs />
       <div class="nc-stage">
-        <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
+        <img class="nc-room" src={B + 'room-6.jpg'} alt={where?.own ? 'The ringing chamber at Horton' : 'A painted ringing chamber'} />
         {ROPES.map((r) => (
           <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === 6 ? ', the tenor' : ''}`}>
             <span class="nc-clip"><span class="nc-cord"><span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" /></span></span>
@@ -168,7 +170,7 @@ export function NotebookChamber() {
           </button>
         ))}
       </div>
-      <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
+      <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = where && !where.own ? `#/notebook-tower?id=${where.id}` : '#/notebook'; }}><span aria-hidden="true">←</span> {!where || where.own ? 'Horton' : where.place.length > 12 ? 'The church' : where.place}</button>
       <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}>Contents</button>
       <button type="button" class={`nc-ctl nc-learn${q('learn', '0') === '1' ? ' is-called' : ''}`} data-tap="control" onClick={() => { if (!mine) setMine(2); setLesson(true); setRing(unlockedContext()); }}>New to ringing? First lesson <span aria-hidden="true">→</span></button>
       <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
@@ -191,8 +193,8 @@ export function NotebookChamber() {
         </div>
         <button type="button" class="nc-ctl nc-ring" data-tap="control" onClick={() => setLaunch(unlockedContext())}>Ring with the band <span aria-hidden="true">→</span></button>
       </div>
-      {launch && (
-        <RingLaunch ctx={launch} piece={piece} mine={mine} setMine={setMine} onMethod={() => setPicking(true)}
+      {launch && where && (
+        <RingLaunch where={where} ctx={launch} piece={piece} mine={mine} setMine={setMine} onMethod={() => setPicking(true)}
           onGo={() => { if (mine === 1) sayBritish('Look to'); setRing(launch); setLaunch(null); }}
           onClose={() => { void launch.close(); setLaunch(null); }} />
       )}
@@ -203,7 +205,26 @@ export function NotebookChamber() {
 
 
 // What we know to be true about the tower he is ringing at. Nothing here is invented: gaps stay out.
-const TOWER = { place: 'Horton', county: 'Staffordshire', dedication: 'St Michael and All Angels', bells: 6, mine: "Your home tower. You've rung peals here" };
+type Where = { id: string; place: string; county: string; dedication: string; bells: number; mine: string; own: boolean };
+const TOWER: Where = { id: '', place: 'Horton', county: 'Staffordshire', dedication: 'St Michael and All Angels', bells: 6, mine: "Your home tower. You've rung peals here", own: true };
+/** The tower whose room this is: Horton, or with ?tower=ID any six-bell tower in the list. null while the list opens.
+ *  Another tower borrows the painted room and a general ring of six, and the opening board says so. */
+function useWhere(): Where | null {
+  const id = q('tower', '');
+  const [w, setW] = useState<Where | null>(id ? null : TOWER);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    void loadTowers().then((rows) => {
+      if (!live) return;
+      const r = rows.find((x) => x[0] === id);
+      if (!r || r[3] !== 6) { location.hash = r ? `#/notebook-tower?id=${id}` : '#/notebook-counties'; return; }
+      setW({ id, place: r[1], county: r[4], dedication: fullDedication(r[2]), bells: 6, mine: isRang(rangIds(), id, onRecord(id, r)) ? 'You rang here' : '', own: false });
+    });
+    return () => { live = false; };
+  }, []);
+  return w;
+}
 
 /** A small drawn bell; the treble is lightest, so the bells grow from 1 to the tenor. */
 const BellGlyph = ({ n, of }: { n: number; of: number }) => {
@@ -218,8 +239,9 @@ const BellGlyph = ({ n, of }: { n: number; of: number }) => {
 
 const greeted = new WeakSet<AudioContext>();
 /** The opening board: a moment of ceremony before ringing. Tower, method, and which bell he takes, with how busy that bell is. */
-function RingLaunch(props: { ctx: AudioContext; piece: number; mine: number; setMine: (n: number) => void; onMethod: () => void; onGo: () => void; onClose: () => void }) {
+function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; mine: number; setMine: (n: number) => void; onMethod: () => void; onGo: () => void; onClose: () => void }) {
   const { ctx, piece, mine } = props;
+  const TOWER = props.where;
   const p = PIECES[piece];
   const course = p.method ? plainCourse(p.method) : null;
   const bells = TOWER.bells;
@@ -243,7 +265,8 @@ function RingLaunch(props: { ctx: AudioContext; piece: number; mine: number; set
       <div class="rl-board">
         <p class="rl-kicker">{TOWER.place}, {TOWER.county}</p>
         <h2 id="rl-h" class="rl-h">{TOWER.dedication}</h2>
-        <p class="rl-mine"><span class="nb-tick" aria-hidden="true">✓</span> {TOWER.mine}</p>
+        {TOWER.mine && <p class="rl-mine"><span class="nb-tick" aria-hidden="true">✓</span> {TOWER.mine}</p>}
+        {!TOWER.own && <p class="rl-kicker rl-plain">A painted room and a general ring of six, not this tower's own.</p>}
         <div class="rl-rule" aria-hidden="true"><i /><b /><i /></div>
         <div class="rl-row">
           <span class="rl-label">Ringing</span>

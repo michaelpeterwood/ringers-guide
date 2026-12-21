@@ -42,16 +42,21 @@ export function fullDedication(d: string): string {
     .replace(/\bGt\b/g, 'the Great');
 }
 
-// Churches he marks himself with "I rang here". Kept on this device only; the app works the same without it.
+// "I rang here" marks. Kept on this device only; the app works the same without them.
+// A plain id is a church he added. "-id" is a church on record that he has taken off, in case the record is wrong.
 const RANG_KEY = 'ringers-guide.rang';
 export function rangIds(): Set<string> {
   try { const v: unknown = JSON.parse(localStorage.getItem(RANG_KEY) ?? '[]'); return new Set(Array.isArray(v) ? v.map(String) : []); } catch { return new Set(); }
 }
-/** Marks or unmarks a church, and returns whether it is now marked. */
-export function toggleRang(id: string): boolean {
-  const ids = rangIds();
-  const on = !ids.has(id);
-  if (on) ids.add(id); else ids.delete(id);
-  try { localStorage.setItem(RANG_KEY, JSON.stringify([...ids])); } catch { /* private browsing: the mark lasts for this visit only */ }
-  return on;
+/** Whether a church counts as one he rang at. onRecord: it is in the list of churches already known. */
+export const isRang = (marks: Set<string>, id: string, onRecord: boolean) => (onRecord ? !marks.has('-' + id) : marks.has(id));
+/** Whether the records already have him ringing at this church. */
+export const onRecord = (id: string, row?: TowerRow) => row?.[5] === 1 || !!towerById(id);
+/** Ticks or unticks a church, and returns whether it is now ticked. */
+export function toggleRang(id: string, record: boolean): boolean {
+  const marks = rangIds();
+  const key = record ? '-' + id : id;
+  if (marks.has(key)) marks.delete(key); else marks.add(key);
+  try { localStorage.setItem(RANG_KEY, JSON.stringify([...marks])); } catch { /* private browsing: the mark lasts for this visit only */ }
+  return isRang(marks, id, record);
 }

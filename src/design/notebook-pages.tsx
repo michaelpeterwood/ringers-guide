@@ -1,6 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { STAFFS, STAFFS_TO_COME, fullDedication, loadTowers, rangIds, toggleRang, towerById, type TowerRow } from './towers';
+import { STAFFS, STAFFS_TO_COME, fullDedication, isRang, loadTowers, onRecord, rangIds, toggleRang, towerById, type TowerRow } from './towers';
 import { B, Defs, HORTON, House, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
@@ -149,7 +149,7 @@ export function NotebookCounties() {
 export function NotebookRang() {
   const rows = useTowers();
   const marks = rangIds();
-  const mine = (rows ?? []).filter((t) => t[5] || marks.has(t[0]) || towerById(t[0]));
+  const mine = (rows ?? []).filter((t) => isRang(marks, t[0], onRecord(t[0], t)));
   return (
     <Page>
       <section class="nb-left">
@@ -199,7 +199,7 @@ export function NotebookFind() {
           {found.length > 0 && <p class="np-pencil np-found">{found.length.toLocaleString('en-GB')} {found.length === 1 ? 'church' : 'churches'}{found.length > shown.length ? `, first ${shown.length} shown. Type more of the name.` : ''}</p>}
           {shown.map((t) => (
             <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t[0]}`)}>
-              <span>{t[5] || marks.has(t[0]) ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}, {t[4]}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
+              <span>{isRang(marks, t[0], onRecord(t[0], t)) ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}, {t[4]}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
             </button>
           ))}
         </div>
@@ -228,7 +228,7 @@ export function NotebookChurches() {
           {!rows && <p class="np-pencil">Opening the list…</p>}
           {here.map((t) => (
             <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t[0]}`)}>
-              <span>{t[5] || marks.has(t[0]) ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
+              <span>{isRang(marks, t[0], onRecord(t[0], t)) ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
             </button>
           ))}
         </div>
@@ -242,12 +242,14 @@ export function NotebookTower() {
   const id = hashQuery('id');
   const rows = useTowers();
   const mine = towerById(id);
-  const [marked, setMarked] = useState(() => rangIds().has(id));
+  const [, redraw] = useState(0);
   const row = rows?.find((x) => x[0] === id);
   if (id === HORTON_ID) return <NotebookChurch />;
   if (!mine && rows && !row) return <NotebookCounties />;
-  const t = mine ? { place: mine.place, dedication: mine.dedication, bells: mine.bells, county: 'Staffordshire', rang: true }
-    : row ? { place: row[1], dedication: fullDedication(row[2]), bells: row[3], county: row[4], rang: row[5] === 1 } : null;
+  const t = mine ? { place: mine.place, dedication: mine.dedication, bells: mine.bells, county: 'Staffordshire' }
+    : row ? { place: row[1], dedication: fullDedication(row[2]), bells: row[3], county: row[4] } : null;
+  const record = onRecord(id, row);
+  const marked = isRang(rangIds(), id, record);
   if (!t) return <Page><section class="nb-left"><TopNav to="#/notebook-counties" label="Counties" /><p class="np-pencil">Opening…</p></section></Page>;
   return (
     <Page>
@@ -259,14 +261,12 @@ export function NotebookTower() {
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>{t.bells}</dd></div>
         </dl>
-        {t.rang
-          ? <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'}</p>
-          : (
-            <button type="button" class={`np-rang${marked ? ' is-on' : ''}`} data-tap="control" aria-pressed={marked} onClick={() => setMarked(toggleRang(id))}>
-              {marked ? <><span class="nb-tick" aria-hidden="true">✓</span> You rang here <small>tap to take it off</small></> : 'I rang here'}
-            </button>
-          )}
-        <p class="np-pencil np-note">The ringing room for {t.place} is to come.</p>
+        <button type="button" class={`np-rang${marked ? ' is-on' : ''}`} data-tap="control" aria-pressed={marked} onClick={() => { toggleRang(id, record); redraw((n) => n + 1); }}>
+          {marked ? <><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'} <small>tap to take it off</small></> : 'I rang here'}
+        </button>
+        {t.bells === 6
+          ? <button type="button" class="np-entry np-ringhere" data-tap="control" onClick={go(`#/notebook-chamber?tower=${id}`)}><span>Ring here <small>a ring of six</small></span><span aria-hidden="true" class="np-arrow">→</span></button>
+          : <p class="np-pencil np-note">A ringing room for {t.bells} bells is to come.</p>}
       </section>
       <section class="nb-right">
         <ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />
@@ -384,7 +384,7 @@ export function NotebookCounty() {
           <House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span>
         </button>
         <div class="np-towers">
-          {[...STAFFS.map((t) => ({ name: t.place, id: t.id })), ...STAFFS_TO_COME.map((name) => ({ name, id: '' }))].sort((a, b) => a.name.localeCompare(b.name)).map((t) => (t.id
+          {[...STAFFS.filter((t) => !rangIds().has('-' + t.id)).map((t) => ({ name: t.place, id: t.id })), ...STAFFS_TO_COME.map((name) => ({ name, id: '' }))].sort((a, b) => a.name.localeCompare(b.name)).map((t) => (t.id
             ? <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t.id}`)}><span>{t.name}{t.id === '11221' && <small> your first peal</small>}</span><span aria-hidden="true" class="np-arrow">→</span></button>
             : <p class="np-tower is-later"><span>{t.name}</span><small>to come</small></p>))}
         </div>
