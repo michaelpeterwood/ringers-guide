@@ -844,6 +844,41 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .rl-board:has(.is-many) .rl-h{font-size:24px}
 }
 
+/* The wall of record boards: small boards two to a row; tap one to read it up close. */
+.np-wall{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;align-content:start;padding:6px 14px 20px 4px}
+.nb .np-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:186px;padding:16px 12px 14px;box-sizing:border-box;text-align:center;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:500;line-height:1.2;background:#141210;color:#e8c86e;border:6px solid #4a2f18;outline:1.5px solid #c9a44a;outline-offset:-13px;box-shadow:3px 6px 10px rgba(40,25,10,.45);transition:transform .15s}
+.nb .np-mini:active{transform:scale(.97)}
+.np-mini .m-s{font-size:21px}
+.np-mini .m-i{font-size:21px;font-style:italic}
+.np-mini .m-l{font-size:25px;font-weight:700;text-wrap:balance}
+.np-mini .m-me{font-size:21px;font-weight:700;background:#c9a44a;color:#141210;border-radius:3px;padding:1px 8px;margin-top:4px}
+.nb .np-mini.is-v2{background:#123f2c;border-color:#0c1a14;outline:none;box-shadow:inset 0 0 0 5px #123f2c,inset 0 0 0 6.5px #d9b85a,3px 6px 10px rgba(40,25,10,.45);color:#f0d583}
+.np-mini.is-v2 .m-me{background:#d9b85a;color:#0c1a14}
+.nb .np-mini.is-v3{background:linear-gradient(160deg,#4a5057,#33383e 60%,#3d4248);border:0;outline:none;border-radius:44% 44% 6px 6px / 16% 16% 6px 6px;box-shadow:inset 0 0 0 2px #23272b,inset 0 2px 5px rgba(255,255,255,.18),3px 6px 10px rgba(40,25,10,.45);color:#f1eee6;padding-top:26px}
+.np-mini.is-v3 .m-me{background:none;color:#f6d77a;box-shadow:inset 0 -2px 0 #f6d77a;border-radius:0}
+.nb .np-mini.is-v4{background:#0f0d0b;border:5px solid #c9a44a;outline:none;border-radius:50% 50% 4px 4px / 22% 22% 4px 4px;color:#e8c86e;padding-top:30px}
+/* Anything that is not a peal is a paper card pinned to oak. */
+.nb .np-mini.is-card{background:#f6eedb;color:#1d1916;border:9px solid #6b4423;outline:1.5px solid #3b2512;outline-offset:0;box-shadow:inset 0 0 0 1px #cdbb95,3px 6px 10px rgba(40,25,10,.45)}
+.np-mini.is-card .m-me{background:#c9a44a;color:#141210}
+.np-board.is-card{background:#f6eedb;color:#1d1916;border:14px solid #6b4423;outline:1.5px solid #3b2512;outline-offset:0;box-shadow:inset 0 0 0 1px #cdbb95,4px 8px 14px rgba(40,25,10,.5)}
+.np-board.is-card .is-me{background:#c9a44a;color:#141210}
+@media (prefers-reduced-motion:reduce){.nb .np-mini{transition:none}}
+@media (max-width:1100px) and (orientation:portrait){
+  .np-wall{grid-template-columns:1fr;gap:14px;padding:4px 0 16px}
+  .nb .np-mini{min-height:150px}
+}
+@media (max-height:500px) and (orientation:landscape){.np-wall{gap:12px}.nb .np-mini{min-height:150px}}
+/* One or two boards: hung large, one to a row. */
+.np-wall.is-few{grid-template-columns:1fr;padding:6px 12% 20px}
+.nb .np-wall.is-few .np-mini{min-height:270px;gap:8px}
+.np-wall.is-few .m-s,.np-wall.is-few .m-i,.np-wall.is-few .m-me{font-size:24px}
+.np-wall.is-few .m-l{font-size:34px}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .np-wall.is-few{padding:4px 0 16px}.nb .np-wall.is-few .np-mini{min-height:190px}
+  .np-wall.is-few .m-s,.np-wall.is-few .m-i,.np-wall.is-few .m-me{font-size:20px}.np-wall.is-few .m-l{font-size:26px}
+}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.np-mini .m-s,.np-mini .m-i,.np-mini .m-me{font-size:18px}.np-mini .m-l{font-size:23px}}
+
 /* ==== Finding his way (21 Dec) ==== */
 .nb .nb-link{min-height:60px}
 .nb-nav{gap:20px;flex:none}

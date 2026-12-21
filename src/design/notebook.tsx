@@ -160,8 +160,7 @@ export function Notebook({ id = '' }: { id?: string }) {
         )}
         {phone && lookTo}
         <Row img="bell.png" w={74} label="Listen to the bells" to={`#/notebook-listen${q}`} />
-        {peals && <Row img="board.png" w={78} label="Read the record boards" to={home ? '#/notebook-boards' : `#/notebook-records${q}`} />}
-        {!peals && recs.length > 0 && <Row img="board.png" w={78} label="Your ringing here" to={`#/notebook-records${q}`} />}
+        {recs.length > 0 && <Row img="board.png" w={78} label="Read the record boards" to={`#/notebook-records?id=${tid}`} />}
         {(!history || history[tid]) && <Row img="church.png" w={100} label="See the church" to={`#/notebook-church${q}`} />}
         {another
           ? <button type="button" class="nb-foot" data-tap="control" onClick={somewhere}>Another church <span aria-hidden="true">→</span></button>

@@ -2,7 +2,8 @@
 import { render } from 'preact';
 import type { JSX } from 'preact';
 import { Notebook, NotebookChamber, NotebookRinging } from './notebook';
-import { NotebookBoards, NotebookChurch, NotebookContents, NotebookChurches, NotebookCounties, NotebookFind, NotebookListen, NotebookRang, NotebookRecords } from './notebook-pages';
+import { NotebookBoards, NotebookRecords } from './notebook-boards';
+import { NotebookChurch, NotebookContents, NotebookChurches, NotebookCounties, NotebookFind, NotebookListen, NotebookRang } from './notebook-pages';
 import { arrive, keepPlace, lastRow, onArrive, restorePlace, watchPlace, type Move } from './nav';
 import { loadPhotos, loadRecords, loadTowers } from './towers';
 import './shell.css';
