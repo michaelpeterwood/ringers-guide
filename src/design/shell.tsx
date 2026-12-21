@@ -53,6 +53,7 @@ export function startNotebook(app: HTMLElement): void {
   fit.id = 'fit';
   app.replaceWith(fit);
   fit.appendChild(app);
+  app.setAttribute('role', 'main');
   document.documentElement.classList.add('nb-shell');
   document.documentElement.style.setProperty('--tz', String(textScale()));
   const size = () => {

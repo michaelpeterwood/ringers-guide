@@ -1,6 +1,6 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TopNav, go, goToRoom, namePage, redirect, useBack, useEscape, useLayers } from './nav';
 import { LEAD_IN, bellMark, plainHunt, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { methodsFor, touchFor, type Touch } from './methods';
@@ -262,10 +262,21 @@ export function NotebookChamber() {
   useLayers(ring ? 1 : (launch || setting ? 1 : 0) + (picking ? 1 : 0), (to) => { if (picking) setPicking(false); if (to === 0) { if (ring) ropes(); if (launch) notYet(); setSetting(false); } });
   useEscape(!ring && (picking || setting || !!launch), shut);
   const { label, back } = useBack(where && !where.own ? { to: `#/notebook-tower?id=${where.id}`, label: where.place } : { to: '#/notebook', label: 'Horton' });
+  // While a board is open, only the top one can be reached by VoiceOver or the keyboard; closing it goes back to what opened it.
+  const depth = ring ? 0 : (launch ? 1 : 0) + (setting ? 1 : 0) + (picking ? 1 : 0);
+  const root = useRef<HTMLDivElement>(null);
+  const openers = useRef<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    const parts = [...(root.current?.children ?? [])] as HTMLElement[];
+    parts.forEach((e, i) => { e.inert = depth > 0 && i < parts.length - 1; });
+    const kept = openers.current;
+    if (depth > kept.length) { kept.push(document.activeElement as HTMLElement); parts[parts.length - 1]?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }
+    else if (depth < kept.length) { const to = kept[depth]; kept.length = depth; if (to?.isConnected) to.focus({ preventScroll: true }); }
+  }, [depth]);
   if (ring) return <NotebookRinging key={tries} bells={bells} own={!!where?.own} rope={mine} ctx={ring} piece={piece} calls={calls} speed={room.speed} tailOnly={room.tailOnly} prompts={room.prompts} follow={room.follow} practice={room.practice} lesson={lesson} onStop={ropes} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
   const p = PIECES[piece];
   return (
-    <div class="nb nc nc-ui-h nc-num-2 nc-col-3">
+    <div class="nb nc nc-ui-h nc-num-2 nc-col-3" ref={root}>
       <Defs />
       <h1 class="nb-sr" tabIndex={-1}>The ringing room{where && `, ${where.place}`}</h1>
       <div class="nc-stage">
@@ -297,12 +308,10 @@ export function NotebookChamber() {
 
 /** An ivory board hung over the room. It closes by its own button, a tap outside, Escape or Back. */
 const Board = ({ title, wide, close, foot, children }: { title: string; wide?: boolean; close: () => void; foot?: preact.ComponentChildren; children: preact.ComponentChildren }) => {
-  const h = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { h.current?.focus({ preventScroll: true }); }, []);
   return (
     <div class="nc-veil" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div class={`nc-pick${wide ? ' is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
-        <h2 class="nc-pick-h" tabIndex={-1} ref={h}>{title}</h2>
+        <h2 class="nc-pick-h" tabIndex={-1}>{title}</h2>
         {children}
         <div class="nc-pick-foot">{foot}<button type="button" class="nc-pick-i nc-pick-done" data-tap="control" onClick={close}>Close</button></div>
       </div>
@@ -411,7 +420,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; cal
       <div class="rl-glow" aria-hidden="true" />
       <div class="rl-board">
         <p class="rl-kicker">{TOWER.place}, {TOWER.county}</p>
-        <h2 id="rl-h" class="rl-h">{TOWER.dedication}</h2>
+        <h2 id="rl-h" class="rl-h" tabIndex={-1}>{TOWER.dedication}</h2>
         {TOWER.mine && <p class="rl-mine"><span class="nb-tick" aria-hidden="true">✓</span> {TOWER.mine}</p>}
         {!TOWER.own && <p class="rl-kicker rl-plain">A painted room and a general ring of {TOWER.bells}, not this tower's own.</p>}
         <div class="rl-rule" aria-hidden="true"><i /><b /><i /></div>
