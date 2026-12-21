@@ -343,7 +343,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; cal
         </div>
         <div class="rl-row rl-row-bells">
           <span class="rl-label">Your bell</span>
-          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
+          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2), '--per-tall': bells > 10 ? 4 : Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
             {Array.from({ length: bells }, (_, i) => i + 1).map((b, i) => {
               const e = eff(b);
               return (
