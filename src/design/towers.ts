@@ -15,3 +15,25 @@ export const STAFFS: Tower[] = [
 // Named by him, but the list has two churches in the place, or none, so no page until he says which.
 export const STAFFS_TO_COME = ['Cheadle', 'Hanley', 'Keele', 'Stoke', 'Stone'];
 export const towerById = (id: string) => STAFFS.find((t) => t.id === id);
+
+/** One row of public/towers.json: id, place, dedication, bells, county, and 1 if he rang there. */
+export type TowerRow = [id: string, place: string, dedication: string, bells: number, county: string, rang: 0 | 1];
+let list: Promise<TowerRow[]> | null = null;
+/** The full list is fetched once, only by the pages that need it. */
+export const loadTowers = (): Promise<TowerRow[]> =>
+  (list ??= fetch(import.meta.env.BASE_URL + 'towers.json').then((r) => (r.ok ? (r.json() as Promise<TowerRow[]>) : [])).catch(() => { list = null; return []; }));
+
+/** Dove's short forms written out in full, so a dedication reads as it would on a notice board. */
+export function fullDedication(d: string): string {
+  return d
+    .replace(/\bK&M\b/g, 'King and Martyr')
+    .replace(/\s*&\s*/g, ' and ')
+    .replace(/\bS (?=[A-Z])/g, 'St ')
+    .replace(/\bMary V\b/g, 'Mary the Virgin')
+    .replace(/\bBapt\b/g, 'the Baptist')
+    .replace(/\bEv\b/g, 'the Evangelist')
+    .replace(/\bAp\b/g, 'the Apostle')
+    .replace(/\bConf\b/g, 'the Confessor')
+    .replace(/\bMagd\b/g, 'Magdalene')
+    .replace(/\bGt\b/g, 'the Great');
+}

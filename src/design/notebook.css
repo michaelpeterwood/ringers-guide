@@ -665,3 +665,23 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb .np-tower{font-size:24px}
   .nb .np-tower small{font-size:18px}
 }
+
+/* ---- Every county, and the churches of a county: a scrolling index on the right-hand page ---- */
+.np-index{position:absolute;inset:0 0 2% 0;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;-webkit-overflow-scrolling:touch}
+.np-index .np-tower{min-height:64px}
+.np-index .np-tower>span:first-child{flex:1;min-width:0;text-align:left}
+.np-index .np-tower>small{flex:none;font-size:26px;color:#1d1916;min-width:1.6em;text-align:right}
+.np-index .nb-tick{font-size:.8em}
+.np-count{margin-top:14px !important}
+.np .np-title-xxs{font-size:66px;line-height:1.02}
+.np-sub.np-wrap{white-space:normal;font-size:34px;line-height:1.15}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .np-index{position:relative;inset:auto;overflow:visible;padding-right:0;margin-top:14px}
+  .np-index .np-tower>small{font-size:20px}
+  .np .np-title-xxs{font-size:40px}
+  .np-sub.np-wrap{font-size:22px}
+}
+/* A long list on a phone: plain paper, since the notebook picture cannot stretch over a page that tall. */
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nb.np:has(.np-index){background-image:none !important;background-color:#f2e4d9}
+}

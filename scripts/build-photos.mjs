@@ -1,4 +1,5 @@
 // Builds public/photos.json from data/photos_progress.jsonl: one real church photograph per tower, keyed by Dove tower id.
+// Also writes public/towers.json: every church in the list, for the county lists and church pages.
 // Only photographs marked "confident" are kept. A wrong church is worse than none.
 //   node scripts/build-photos.mjs             write photos.json
 //   node scripts/build-photos.mjs --download  also store the photographs of his own towers in public/photos/{id}.jpg,
@@ -48,7 +49,15 @@ for (const { id, place } of his) {
 }
 
 writeFileSync(OUT, JSON.stringify(photos));
+
+// Every church in the list, for the county lists and church pages: [id, place, dedication, bells, county, rang there].
+// Facts are copied as they stand in the list. Sorted by county, then place.
+const towers = rows
+  .filter((r) => r.id && r.place && r.county && Number.isInteger(r.bells))
+  .map((r) => [String(r.id), text(r.place), text(r.dedication), r.bells, text(r.county), r.his === true ? 1 : 0])
+  .sort((a, b) => a[4].localeCompare(b[4]) || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+writeFileSync('public/towers.json', JSON.stringify(towers));
 console.log(`${rows.length} towers read. ${Object.keys(photos).length} have a photograph (confident only); ${skipped} left out.`);
 console.log(`His towers: ${his.length}. Stored locally: ${stored} (${(bytes / 1024).toFixed(0)} KB).${download ? '' : ' Run with --download to fetch the rest.'}`);
 if (failed.length) console.log(`Downloads that failed (left on the Wikimedia address):\n  ${failed.join('\n  ')}`);
-console.log(`${OUT}: ${(statSync(OUT).size / 1024).toFixed(0)} KB`);
+console.log(`${OUT}: ${(statSync(OUT).size / 1024).toFixed(0)} KB. public/towers.json: ${towers.length} churches, ${(statSync('public/towers.json').size / 1024).toFixed(0)} KB`);

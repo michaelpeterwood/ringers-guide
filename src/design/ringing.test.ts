@@ -176,3 +176,17 @@ describe("a tower's ring from its tenor", () => {
     expect(ringFor(4, 'C', '2-0-0').hum).toBe(0.7);
   });
 });
+
+import { fullDedication } from './towers';
+describe('dedications', () => {
+  it("writes Dove's short forms out in full and leaves the rest alone", () => {
+    expect(fullDedication('St Michael & All Angels')).toBe('St Michael and All Angels');
+    expect(fullDedication('St Edward Conf')).toBe('St Edward the Confessor');
+    expect(fullDedication('St John Bapt')).toBe('St John the Baptist');
+    expect(fullDedication('St Peter & S Paul')).toBe('St Peter and St Paul');
+    expect(fullDedication('St Mary V')).toBe('St Mary the Virgin');
+    expect(fullDedication('St Mary Magd')).toBe('St Mary Magdalene');
+    expect(fullDedication('St Edmund K&M')).toBe('St Edmund King and Martyr');
+    expect(fullDedication('All Saints')).toBe('All Saints');
+  });
+});

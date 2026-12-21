@@ -12,6 +12,7 @@ npm run dev            # local server; open /ringers-guide/#/notebook
 npm test               # unit tests (Vitest): methods, strike timing, stand, lesson, practice
 npm run build          # typecheck and build to dist/
 npm run check:screens  # after a build: text, tap sizes, width and overlaps on every page at six screen sizes
+npm run photos         # rebuild public/photos.json and public/towers.json from data/photos_progress.jsonl
 npx vite build --config vite.try.config.ts   # the self-contained preview build (try.html)
 ```
 
@@ -22,6 +23,9 @@ npx vite build --config vite.try.config.ts   # the self-contained preview build 
 | `#/notebook` | Horton, the home tower |
 | `#/notebook-contents` | Contents |
 | `#/notebook-county` | Staffordshire |
+| `#/notebook-counties` | Every county in the list |
+| `#/notebook-churches?county=Devon` | The churches of one county |
+| `#/notebook-tower?id=11585` | One church: photograph and facts (id is Dove's tower id) |
 | `#/notebook-listen` | Listen to the bells |
 | `#/notebook-boards` | Record boards (a labelled specimen until real records are added) |
 | `#/notebook-church` | The church |
