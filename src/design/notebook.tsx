@@ -62,7 +62,7 @@ export const Scribble = () => (
   <svg class="nb-ul" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5c30-4 58 3 92-1s70 2 104-1M10 8c40-3 90 1 170-3" fill="none" stroke="#1d1916" stroke-width="2" stroke-linecap="round" /></svg>
 );
 
-const Row = ({ img, w, label, to }: { img: string; w: number; label: string; to: string }) => (
+export const Row = ({ img, w, label, to }: { img: string; w: number; label: string; to: string }) => (
   <button type="button" class="nb-row" data-tap="control" onClick={() => { location.hash = to; }}>
     <span class="nb-pic"><img src={B + img} alt="" style={`width:${w}%`} /></span>
     <span>{label}</span>

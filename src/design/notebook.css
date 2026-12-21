@@ -760,3 +760,22 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb-title.nb-title-long.is-xl{font-size:44px}
   .nb-soon{position:static;font-size:24px;margin:12px 0}
 }
+
+/* ---- History: Wikipedia's opening paragraph as a printed cutting pasted into the notebook ---- */
+.np-hrow{margin-top:14px}
+.np-hist{display:flex;flex-direction:column;min-height:0;flex:1;height:100%}
+.nb-left .np-hist{margin-top:18px}
+.np-hist-h{font-family:var(--nb-serif);font-weight:700;font-size:54px;line-height:1.05;margin:0 0 14px;transform:rotate(-1deg);transform-origin:left}
+.np-cut{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fbf7ec;border:1.5px solid #cfc3a8;box-shadow:2px 4px 8px rgba(40,25,10,.28);padding:22px 26px;transform:rotate(.35deg)}
+.np-cut p{margin:0 0 .7em;font-family:"Atkinson Hyperlegible Next Variable","Atkinson Hyperlegible Next",sans-serif;font-style:normal;font-weight:500;font-size:25px;line-height:1.5;color:#1d1916;font-feature-settings:normal}
+.nb .np-hist-credit{font-family:"Atkinson Hyperlegible Next Variable","Atkinson Hyperlegible Next",sans-serif;font-style:normal;font-weight:700;font-size:20px;margin-top:10px}
+.np-hist-none{margin-top:30px}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .np-hist{height:auto}
+  .np-hist-h{font-size:34px}
+  .np-cut{overflow:visible;padding:14px 16px}
+  .np-cut p{font-size:19px}
+  .nb .np-hist-credit{font-size:18px}
+  .nb:not(.nc) .nb-right .np-hist{margin-top:30px}
+}
+.np-cut p:last-child{margin-bottom:0}

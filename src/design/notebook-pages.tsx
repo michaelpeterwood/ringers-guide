@@ -1,7 +1,7 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RINGER, STAFFS, STAFFS_TO_COME, fullDedication, hisBell, isPeal, isRang, lengthName, loadRecords, loadTowers, longDate, onRecord, rangIds, toggleRang, towerById, type Rec, type TowerRow } from './towers';
-import { B, Defs, HORTON, House, Scribble, unlockedContext } from './notebook';
+import { B, Defs, HORTON, House, Row, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
@@ -271,6 +271,7 @@ function ChurchOf() {
         <button type="button" class={`np-rang${marked ? ' is-on' : ''}`} data-tap="control" aria-pressed={marked} onClick={() => { toggleRang(id, record); redraw((n) => n + 1); }}>
           {marked ? <><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'} <small>tap to take it off</small></> : 'I rang here'}
         </button>
+        <HistoryRow id={id} />
       </section>
       <section class="nb-right">
         <ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />
@@ -415,6 +416,88 @@ export function ChurchPlate({ id, alt }: { id: string; alt: string }) {
   );
 }
 
+// History of each church and its place, from English Wikipedia. public/history.json (built by tools/match-history.py)
+// names, for each Dove tower, the article on its church and the article on its place, only where both the name and the
+// location agree. The opening paragraph is fetched from Wikipedia when the page opens, so it is Wikipedia's own words,
+// shown with its title, a link and the licence. Nothing is written by us.
+let historyList: Promise<Record<string, [string, string]>> | null = null;
+type HistoryMap = Record<string, [string, string]>;
+const loadHistory = (): Promise<HistoryMap> => (historyList ??= fetch(import.meta.env.BASE_URL + 'history.json').then((r) => (r.ok ? (r.json() as Promise<HistoryMap>) : {})).catch(() => { historyList = null; return {}; }));
+type Story = { title: string; paras: string[]; url: string };
+const stories = new Map<string, Promise<Story | null>>();
+/** An article's opening section, as Wikipedia's own plain text. No referrer or cookies are sent. */
+function story(title: string): Promise<Story | null> {
+  let p = stories.get(title);
+  if (!p) {
+    const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1', prop: 'extracts|info', inprop: 'url', exintro: '1', explaintext: '1', titles: title });
+    p = fetch('https://en.wikipedia.org/w/api.php?' + q, { referrerPolicy: 'no-referrer', credentials: 'omit' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { query?: { pages?: { title: string; extract?: string; fullurl?: string; missing?: boolean }[] } } | null) => {
+        const pg = j?.query?.pages?.[0];
+        const paras = (pg?.extract ?? '').split('\n').map((x) => x.trim()).filter((x) => x.length > 30);
+        return pg && !pg.missing && paras.length ? { title: pg.title, paras, url: pg.fullurl ?? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(pg.title.replace(/ /g, '_')) } : null;
+      })
+      .catch(() => { stories.delete(title); return null; });
+    stories.set(title, p);
+  }
+  return p;
+}
+function useHistory(id: string): [string, string] | null | undefined {
+  const [h, setH] = useState<[string, string] | null | undefined>(undefined);
+  useEffect(() => { let live = true; void loadHistory().then((all) => { if (live) setH(all[id] ?? null); }); return () => { live = false; }; }, [id]);
+  return h;
+}
+/** "Read its history" on a church page, only where there is something to read. */
+function HistoryRow({ id }: { id: string }) {
+  const h = useHistory(id);
+  if (!h) return null;
+  return <div class="np-hrow"><Row img="board.png" w={78} label={h[0] ? 'Read its history' : 'Read about the place'} to={`#/notebook-history?id=${id}`} /></div>;
+}
+
+/** A cutting pasted into the notebook: Wikipedia's words in plain print, with where they came from. */
+function Cutting({ title, heading }: { title: string; heading: string }) {
+  const [s, setS] = useState<Story | null | undefined>(undefined);
+  useEffect(() => { let live = true; void story(title).then((x) => { if (live) setS(x); }); return () => { live = false; }; }, [title]);
+  return (
+    <div class="np-hist">
+      <h2 class="np-hist-h">{heading}</h2>
+      {s === undefined && <p class="np-pencil">Opening…</p>}
+      {s === null && <p class="np-pencil">This needs the internet. Try again when you are online.</p>}
+      {s && (
+        <>
+          <div class="np-cut">{s.paras.map((x) => <p>{x}</p>)}</div>
+          <a class="np-credit np-hist-credit" data-tap="control" href={s.url} target="_blank" rel="noopener noreferrer">From Wikipedia, "{s.title}". CC BY-SA 4.0</a>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The church's history on the left page, its town or village on the right. */
+export function NotebookHistory() {
+  const id = hashQuery('id') || HORTON_ID;
+  const h = useHistory(id);
+  const rows = useTowers();
+  const mine = towerById(id);
+  const row = rows?.find((x) => x[0] === id);
+  const place = id === HORTON_ID ? 'Horton' : mine?.place ?? row?.[1] ?? '';
+  const back = { to: `#/notebook-church?id=${id}`, label: 'The church' };
+  if (h === null) { location.hash = back.to; return null; }
+  return (
+    <Page>
+      <section class="nb-left">
+        <TopNav to={back.to} label={back.label} />
+        {h === undefined ? <p class="np-pencil">Opening…</p>
+          : h[0] ? <Cutting key={h[0]} title={h[0]} heading="The church" />
+          : <p class="np-pencil np-hist-none">No history of this church has been found yet. Only checked history goes in.</p>}
+      </section>
+      <section class="nb-right">
+        {h && h[1] && <Cutting key={h[1]} title={h[1]} heading={place || 'The place'} />}
+      </section>
+    </Page>
+  );
+}
+
 export function NotebookChurch() {
   const other = hashQuery('id');
   if (other && other !== HORTON_ID) return <ChurchOf key={other} />;
@@ -430,6 +513,7 @@ export function NotebookChurch() {
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
+        <HistoryRow id={HORTON_ID} />
         <p class="np-pencil np-note">Only real photographs and sourced history go on this page.</p>
       </section>
       <section class="nb-right">
