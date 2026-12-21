@@ -685,3 +685,28 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
   .nb.np:has(.np-index){background-image:none !important;background-color:#f2e4d9}
 }
+
+/* ---- Find a church: a name box and a board of letters ---- */
+.np-find{display:flex;align-items:center;gap:14px;margin-top:14px;font-size:34px}
+.nb .np-find input{flex:1;min-width:0;height:64px;padding:0 14px;box-sizing:border-box;font:inherit;font-size:36px;color:#1d1916;background:rgba(255,252,243,.7);border:2px solid #3f3a35;border-radius:4px}
+.np-letters{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:18px}
+.nb .np-letter{min-height:60px;font-size:36px;color:#1d1916;border:2px solid #6b625b !important;border-radius:4px;background:rgba(255,252,243,.45)}
+.nb .np-letter.is-on{background:#1d1916;color:#fff6e0}
+.np-found{margin-bottom:6px !important}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .np-find{font-size:24px}
+  .nb .np-find input{font-size:24px;height:60px}
+  .nb .np-letter{font-size:26px}
+  .np-letters{grid-template-columns:repeat(5,1fr)}
+}
+
+/* ---- "I rang here": his own mark on a church. Gold means his, with a tick and words. ---- */
+.nb .np-rang{display:inline-flex;align-items:center;gap:.3em;align-self:flex-start;min-height:64px;margin-top:14px;padding:0 .7em;font-size:34px;color:#1d1916;border:2px solid #3f3a35 !important;border-radius:4px;background:rgba(255,252,243,.5)}
+.nb .np-rang.is-on{color:#523a09;border-color:#8a6a1a !important;background:rgba(244,227,176,.55)}
+.nb .np-rang small{font-size:22px;color:#3f3a35;margin-left:.4em}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nb .np-rang{font-size:24px;min-height:60px}
+  .nb .np-rang small{font-size:18px}
+}
+
+.nb .np-head{margin:18px 0 4px !important;font-size:26px;color:#433c36}

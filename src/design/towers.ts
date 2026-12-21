@@ -11,13 +11,16 @@ export const STAFFS: Tower[] = [
   { id: '16315', place: 'Mayfield', dedication: 'St John the Baptist', bells: 6 },
   { id: '11221', place: 'Norton in the Moors', dedication: 'St Bartholomew', bells: 8 },
   { id: '12603', place: 'Sheen', dedication: 'St Luke', bells: 6 },
+  // Named by him as "Stoke" and "Stone": Dove lists one tower in each place.
+  { id: '15103', place: 'Stoke on Trent', dedication: 'Minster Church of St Peter ad Vincula', bells: 10 },
+  { id: '12438', place: 'Stone', dedication: 'St Michael and St Wulfad', bells: 10 },
 ];
-// Named by him, but the list has two churches in the place, or none, so no page until he says which.
-export const STAFFS_TO_COME = ['Cheadle', 'Hanley', 'Keele', 'Stoke', 'Stone'];
+// Named by him, but Dove has two towers in the place (Cheadle, Keele) or none (Hanley), so no page until he says which.
+export const STAFFS_TO_COME = ['Cheadle', 'Hanley', 'Keele'];
 export const towerById = (id: string) => STAFFS.find((t) => t.id === id);
 
-/** One row of public/towers.json: id, place, dedication, bells, county, and 1 if he rang there. */
-export type TowerRow = [id: string, place: string, dedication: string, bells: number, county: string, rang: 0 | 1];
+/** One row of public/towers.json: id, place, dedication, bells, county, 1 if he rang there, and 1 if outside England (the "county" is then the country). */
+export type TowerRow = [id: string, place: string, dedication: string, bells: number, county: string, rang: 0 | 1, beyond?: 1];
 let list: Promise<TowerRow[]> | null = null;
 /** The full list is fetched once, only by the pages that need it. */
 export const loadTowers = (): Promise<TowerRow[]> =>
@@ -27,6 +30,7 @@ export const loadTowers = (): Promise<TowerRow[]> =>
 export function fullDedication(d: string): string {
   return d
     .replace(/\bK&M\b/g, 'King and Martyr')
+    .replace(/\bCh of\b/g, 'Church of')
     .replace(/\s*&\s*/g, ' and ')
     .replace(/\bS (?=[A-Z])/g, 'St ')
     .replace(/\bMary V\b/g, 'Mary the Virgin')
@@ -36,4 +40,18 @@ export function fullDedication(d: string): string {
     .replace(/\bConf\b/g, 'the Confessor')
     .replace(/\bMagd\b/g, 'Magdalene')
     .replace(/\bGt\b/g, 'the Great');
+}
+
+// Churches he marks himself with "I rang here". Kept on this device only; the app works the same without it.
+const RANG_KEY = 'ringers-guide.rang';
+export function rangIds(): Set<string> {
+  try { const v: unknown = JSON.parse(localStorage.getItem(RANG_KEY) ?? '[]'); return new Set(Array.isArray(v) ? v.map(String) : []); } catch { return new Set(); }
+}
+/** Marks or unmarks a church, and returns whether it is now marked. */
+export function toggleRang(id: string): boolean {
+  const ids = rangIds();
+  const on = !ids.has(id);
+  if (on) ids.add(id); else ids.delete(id);
+  try { localStorage.setItem(RANG_KEY, JSON.stringify([...ids])); } catch { /* private browsing: the mark lasts for this visit only */ }
+  return on;
 }
