@@ -121,3 +121,22 @@ export async function somewhereNew(): Promise<string> {
   if (pick) been.add(pick[0]);
   return pick?.[0] ?? '';
 }
+
+/** Miles between two points on the outline maps, as the crow flies. The maps are plain longitude and latitude, scaled
+ *  (57.75 units a degree across, 100 a degree down, Horton at 383.3, 788.3: scripts/build-photos.mjs), so they turn back. */
+export function milesBetween(a: [number, number], b: [number, number]): number {
+  const rad = Math.PI / 180;
+  const at = (p: [number, number]) => [(53.11354 - (p[1] - 788.3) / 100) * rad, ((p[0] - 383.3) / 57.75 - 2.08802) * rad];
+  const [la, lo] = at(a), [lb, lob] = at(b);
+  const h = Math.sin((lb - la) / 2) ** 2 + Math.cos(la) * Math.cos(lb) * Math.sin((lob - lo) / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+}
+/** The towers nearest one tower, nearest first, with the miles to each. Empty when the tower is not on the maps. */
+export function nearest(where: Record<string, [number, number]>, id: string, count: number): { id: string; miles: number }[] {
+  const here = where[id];
+  if (!here) return [];
+  return Object.entries(where).filter(([k]) => k !== id).map(([k, at]) => ({ id: k, miles: milesBetween(here, at) }))
+    .sort((a, b) => a.miles - b.miles).slice(0, count);
+}
+/** Miles in words. Positions are good to a tenth of a mile or so, so nothing finer is claimed. */
+export const milesWords = (m: number) => (m < 0.75 ? 'under a mile' : m < 1.5 ? 'about a mile' : `about ${Math.round(m)} miles`);
