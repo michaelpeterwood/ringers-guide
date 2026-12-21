@@ -779,3 +779,15 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb:not(.nc) .nb-right .np-hist{margin-top:30px}
 }
 .np-cut p:last-child{margin-bottom:0}
+/* More than six bells: the bell picker goes onto two even rows, and the chamber's own boards sit above the ropes. */
+.rl-bells.is-many{flex-wrap:wrap;row-gap:4px}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nb .rl-bells.is-many .rl-bell{flex:0 0 calc(100% / var(--per) - 4px);min-width:0;max-width:none}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .nb .rl-bells.is-many .rl-bell{min-height:46px;padding:2px 0 4px}
+  .rl-bells.is-many .rl-bell-g{width:calc(22px * var(--k));height:calc(24px * var(--k))}
+  .rl-bells.is-many{row-gap:2px}
+  .rl-bells.is-many .rl-pips{display:none}
+}
+.nb.nc>.nc-ctl{z-index:2}

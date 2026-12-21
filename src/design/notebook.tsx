@@ -1,8 +1,8 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_HUNT_MINOR, LEAD_IN, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
-import { MINOR } from './methods';
+import { LEAD_IN, bellMark, plainHunt, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { methodsFor } from './methods';
 import { fullDedication, isPeal, isRang, loadRecords, loadTowers, onRecord, rangIds, towerById, type Rec, type TowerRow } from './towers';
 import './notebook.css';
 
@@ -113,7 +113,7 @@ export function Notebook({ id = '' }: { id?: string }) {
   const peals = recs.some(isPeal);
   const q = home ? '' : `?id=${id}`;
   const back = home || towerById(id) ? { to: '#/notebook-county', label: 'Staffordshire' } : { to: `#/notebook-churches?county=${encodeURIComponent(county)}`, label: county.length > 14 ? 'The county' : county };
-  const enter = bells === 6 ? (home ? '#/notebook-chamber' : `#/notebook-chamber?tower=${id}`) : '';
+  const enter = bells >= 3 && bells <= 12 ? (home ? '#/notebook-chamber' : `#/notebook-chamber?tower=${id}`) : '';
   return (
     <div class="nb" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
@@ -168,7 +168,24 @@ export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(m
 const isShort = () => typeof matchMedia !== 'undefined' && matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
 // Sideways phone: the six ropes spread across the left two thirds, clear of the line board on the right.
 const ROPES_SHORT = [{n:1,x:8,top:13,s:1},{n:2,x:19,top:16,s:.85},{n:3,x:30,top:18,s:.78},{n:4,x:41,top:18,s:.78},{n:5,x:52,top:16,s:.85},{n:6,x:63,top:13,s:1}];
-const ROPES = isShort() ? ROPES_SHORT : isPhone() ? ROPES_PHONE : ROPES_WIDE;
+type Rope = { n: number; x: number; top: number; s: number };
+/** Where each rope hangs. Six keeps the hand-set ring above; other numbers are spread on the same arc, drawn smaller as they grow. */
+/** Width of one column on the line board, by number of bells. */
+const cellW = (bells: number) => (isPhone() ? (bells > 10 ? 20 : 22) : bells > 8 ? 26 : 30);
+function ropesFor(bells: number): Rope[] {
+  const six = isShort() ? ROPES_SHORT : isPhone() ? ROPES_PHONE : ROPES_WIDE;
+  if (bells === 6) return six;
+  const down = isPhone() && !isShort() ? 4 : 0; // an upright phone: clear of the words above
+  const [x0, x1] = [six[0].x, six[5].x], [t0, t1] = [six[0].top + down, six[2].top + down], sMid = six[2].s;
+  const grow = Math.max(0, bells - 6), k = Math.min(1.15, (6 / bells) ** 0.62);
+  // The line board hangs on the right (not on an upright phone): the last rope must stay clear of it.
+  const board = cellW(bells) * bells + 70, clear = isShort() ? 100 - (board / 844) * 100 - 3 : 100 - (board / 1180) * 100 - 6;
+  const left = Math.max(isPhone() ? 5 : 6, x0 - grow * 2.2), right = isPhone() && !isShort() ? Math.min(93, x1 + grow * 0.6) : Math.min(clear, x1 + grow * 0.6);
+  return Array.from({ length: bells }, (_, i) => {
+    const u = bells === 1 ? 0.5 : i / (bells - 1), d = Math.sin(Math.PI * u) ** 0.8;
+    return { n: i + 1, x: Math.round((left + (right - left) * u) * 10) / 10, top: Math.round((t0 + (t1 - t0) * d) * 10) / 10, s: Math.round((1 - (1 - sMid) * d) * k * 100) / 100 };
+  });
+}
 const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
 // Three ways to dress the chamber's controls, chosen with ?ui=
@@ -177,7 +194,7 @@ export function NotebookChamber() {
   document.documentElement.dataset.skin = 'notebook';
   const [mine, setMine] = useState(0);
   const [ring, setRing] = useState<AudioContext | null>(null);
-  const [piece, setPiece] = useState(2);
+  const [pieceI, setPiece] = useState(2);
   const [picking, setPicking] = useState(false);
   const [tailOnly, setTailOnly] = useState(false);
   const [prompts, setPrompts] = useState(true);
@@ -187,18 +204,21 @@ export function NotebookChamber() {
   const [speed, setSpeed] = useState(1);
   const [tries, setTries] = useState(0);
   const where = useWhere();
+  const bells = where?.bells ?? 6;
+  const PIECES = piecesFor(bells), ROPES = ropesFor(bells);
+  const piece = Math.min(pieceI, PIECES.length - 1);
   const [launch, setLaunch] = useState<AudioContext | null>(null);
   const launchRef = useRef<AudioContext | null>(null);
   launchRef.current = launch;
   useEffect(() => () => { if (launchRef.current && launchRef.current.state !== 'closed') void launchRef.current.close(); }, []);
-  if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
+  if (ring) return <NotebookRinging key={tries} bells={bells} own={!!where?.own} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
   return (
     <div class="nb nc nc-ui-h nc-num-2 nc-col-3">
       <Defs />
       <div class="nc-stage">
-        <img class="nc-room" src={B + 'room-6.jpg'} alt={where?.own ? 'The ringing chamber at Horton' : 'A painted ringing chamber'} />
+        <img class="nc-room" src={B + roomFor(bells)} alt={where?.own ? 'The ringing chamber at Horton' : 'A painted ringing chamber'} />
         {ROPES.map((r) => (
-          <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === 6 ? ', the tenor' : ''}`}>
+          <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === bells ? ', the tenor' : ''}`}>
             <span class="nc-clip"><span class="nc-cord"><span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" /></span></span>
             <span class="nc-num">{r.n}</span>
           </button>
@@ -252,8 +272,8 @@ function useWhere(): Where | null {
     void loadTowers().then((rows) => {
       if (!live) return;
       const r = rows.find((x) => x[0] === id);
-      if (!r || r[3] !== 6) { location.hash = r ? `#/notebook-tower?id=${id}` : '#/notebook-counties'; return; }
-      setW({ id, place: r[1], county: r[4], dedication: fullDedication(r[2]), bells: 6, mine: isRang(rangIds(), id, onRecord(id, r)) ? 'You rang here' : '', own: false });
+      if (!r || r[3] < 3 || r[3] > 12) { location.hash = r ? `#/notebook-tower?id=${id}` : '#/notebook-counties'; return; }
+      setW({ id, place: r[1], county: r[4], dedication: fullDedication(r[2]), bells: r[3], mine: isRang(rangIds(), id, onRecord(id, r)) ? 'You rang here' : '', own: false });
     });
     return () => { live = false; };
   }, []);
@@ -276,7 +296,8 @@ const greeted = new WeakSet<AudioContext>();
 function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; mine: number; setMine: (n: number) => void; onMethod: () => void; onGo: () => void; onClose: () => void }) {
   const { ctx, piece, mine } = props;
   const TOWER = props.where;
-  const p = PIECES[piece];
+  const { tenorHz: TENOR_HZ, hum: HUM } = ringOf(TOWER.bells, TOWER.own);
+  const p = pieceAt(TOWER.bells, piece);
   const course = p.method ? plainCourse(p.method) : null;
   const bells = TOWER.bells;
   // The band greets him with one quick round as the board comes down (started by his tap, so the sound is allowed).
@@ -300,7 +321,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; min
         <p class="rl-kicker">{TOWER.place}, {TOWER.county}</p>
         <h2 id="rl-h" class="rl-h">{TOWER.dedication}</h2>
         {TOWER.mine && <p class="rl-mine"><span class="nb-tick" aria-hidden="true">✓</span> {TOWER.mine}</p>}
-        {!TOWER.own && <p class="rl-kicker rl-plain">A painted room and a general ring of six, not this tower's own.</p>}
+        {!TOWER.own && <p class="rl-kicker rl-plain">A painted room and a general ring of {TOWER.bells}, not this tower's own.</p>}
         <div class="rl-rule" aria-hidden="true"><i /><b /><i /></div>
         <div class="rl-row">
           <span class="rl-label">Ringing</span>
@@ -308,7 +329,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; min
         </div>
         <div class="rl-row rl-row-bells">
           <span class="rl-label">Your bell</span>
-          <div class="rl-bells" role="radiogroup" aria-label="Choose your bell">
+          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
             {Array.from({ length: bells }, (_, i) => i + 1).map((b, i) => {
               const e = eff(b);
               return (
@@ -344,16 +365,29 @@ export function unlockedContext(): AudioContext {
   return c;
 }
 
-const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place'];
+const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place', '7ths place', '8ths place', '9ths place', '10ths place', '11ths place', '12ths place'];
 // Horton's ring, set from its tenor as recorded: 8-0-23 in G sharp.
 export const HORTON = ringFor(6, 'G#', '8-0-23');
-const TENOR_HZ = HORTON.tenorHz, HUM = HORTON.hum;
+/** The ring sounded for a room: Horton's own tenor at Horton, and a general ring elsewhere, lower and longer-humming as the bells grow in number. */
+function ringOf(bells: number, own: boolean): { tenorHz: number; hum: number } {
+  if (own && bells === 6) return HORTON;
+  const note = bells <= 6 ? 'G#' : bells <= 8 ? 'F' : bells <= 10 ? 'D' : 'C';
+  return { tenorHz: ringFor(bells, note, '8-0-0').tenorHz, hum: bells <= 6 ? 1 : bells <= 8 ? 1.15 : bells <= 10 ? 1.3 : 1.4 };
+}
 // What can be rung. Rounds and Plain Hunt come first, then the methods.
-const PIECES: { name: string; method: Method | null; times: number }[] = [
-  { name: 'Rounds', method: null, times: 0 },
-  { name: 'Plain Hunt', method: PLAIN_HUNT_MINOR, times: 3 },
-  ...MINOR.map((x) => ({ name: x.method.name, method: x.method, times: 1 })),
-];
+type Piece = { name: string; method: Method | null; times: number };
+const pieceCache = new Map<number, Piece[]>();
+function piecesFor(bells: number): Piece[] {
+  let p = pieceCache.get(bells);
+  if (!p) pieceCache.set(bells, p = [
+    { name: 'Rounds', method: null, times: 0 },
+    { name: 'Plain Hunt', method: plainHunt(bells), times: bells <= 6 ? 3 : bells <= 8 ? 2 : 1 },
+    ...methodsFor(bells).map((m) => ({ name: m.name, method: m, times: 1 })),
+  ]);
+  return p;
+}
+/** The piece chosen, kept inside the list: a tower with few bells has a shorter list. */
+const pieceAt = (bells: number, i: number) => { const p = piecesFor(bells); return p[Math.min(Math.max(0, i), p.length - 1)]; };
 const SPEEDS = [{ name: 'Slow', beat: 0.8 }, { name: 'Steady', beat: 0.6 }, { name: 'Brisk', beat: 0.45 }];
 const ROPE_LEAD_S = 0.7;   // seconds between a rope being pulled and its bell striking, whatever the pace
 /** Timing colour from how far off the blow was, in beats: sage (true) through ochre to muted russet. */
@@ -377,14 +411,16 @@ interface Eng {
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; practice?: boolean; lesson?: boolean; onStop?: () => void; onRetry?: () => void }) {
+export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; practice?: boolean; lesson?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   // The first lesson is rounds, slowly, in practice (the stay cannot break), with a coach board that explains each step.
   const lesson = props.lesson ?? q('lesson', '0') === '1';
-  const piece = PIECES[lesson ? 0 : props.piece ?? +q('piece', '2')];
+  const bells = props.bells ?? +q('bells', '6');
+  const piece = pieceAt(bells, lesson ? 0 : props.piece ?? +q('piece', '2'));
+  const ROPES = ropesFor(bells);
+  const { tenorHz: TENOR_HZ, hum: HUM } = ringOf(bells, props.own ?? bells === 6);
   const BEAT = SPEEDS[lesson ? 0 : props.speed ?? +q('speed', '1')].beat;
   const m = piece.method;
-  const bells = 6;
   const mine = props.rope ?? +q('rope', '3');
   const prompts = props.prompts ?? q('prompts', '1') !== '0';
   const followOn = props.follow ?? q('follow', '1') !== '0';
@@ -579,7 +615,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
   const lead = block ? Math.min(Math.floor(Math.max(0, inCourse - 1) / block), per / block - 1) : 0;
   const grid = block ? e.course.slice(lead * block, lead * block + block + 1) : [];
   const at = inCourse - lead * block;
-  const cw = isPhone() ? 22 : 30, rh = isShort() ? 18 : isPhone() ? 19 : 33;
+  const cw = cellW(bells), rh = isShort() ? 18 : isPhone() ? 19 : 33;
   const path = (b: number) => grid.map((r, i) => `${r.indexOf(b) * cw + cw / 2},${i * rh + rh / 2}`).join(' ');
   const pullNow = e.started && !e.done && !e.auto && e.nowFor >= 0;
   // Which end he pulls next: the sally at handstroke (even rows), the tail end at backstroke.
@@ -589,7 +625,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr nr-fol-a${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }} onClickCapture={(ev) => { setTimeout(() => (ev.target as Element).closest<HTMLElement>('button')?.blur(), 0); }}>
       <Defs />
       <div class="nc-stage">
-        <img class="nc-room nr-soft" src={B + 'room-6.jpg'} alt="" />
+        <img class="nc-room nr-soft" src={B + roomFor(bells)} alt="" />
         <div class="nr-wash" />
         {ROPES.map((r) => (
           <div class={`nc-rope${mine === r.n ? ' is-mine' : ''}${e.started && !e.done ? (e.up[r.n] ? ' is-up' : e.vis > 0 ? ' is-down' : '') : ''}${e.struck === r.n && e.started && !e.done ? ' is-struck' : ''}${e.broke && mine === r.n ? ' is-broken' : ''}${followOn && follow === r.n && e.started && !e.done ? ' is-follow' : ''}${mine === r.n && e.tug ? ` is-tug${e.tug % 2}` : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s};--beat:${BEAT}s`}>
@@ -617,13 +653,13 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
       {block > 0 && (
         <div class="nr-line" role="img" aria-label={`Your line in ${piece.name}, rope ${mine}`}>
           <b>Your line</b>
-          <div class="nr-grid" style={`width:${cw * 6}px;height:${rh * grid.length}px`}>
+          <div class="nr-grid" style={`width:${cw * bells}px;height:${rh * grid.length}px`}>
             <i style={`top:${at * rh}px;height:${rh}px`} />
-            <svg viewBox={`0 0 ${cw * 6} ${rh * grid.length}`}>
+            <svg viewBox={`0 0 ${cw * bells} ${rh * grid.length}`}>
               <polyline points={path(1)} fill="none" stroke="#a5382f" stroke-width="3" stroke-linejoin="round" />
               <polyline points={path(mine)} fill="none" stroke="#2a4778" stroke-width="5" stroke-linejoin="round" />
             </svg>
-            {grid.map((r, i) => r.map((b, j) => <span class={b === mine ? 'me' : ''} style={`left:${j * cw}px;top:${i * rh}px;width:${cw}px;height:${rh}px`}>{b}</span>))}
+            {grid.map((r, i) => r.map((b, j) => <span class={b === mine ? 'me' : ''} style={`left:${j * cw}px;top:${i * rh}px;width:${cw}px;height:${rh}px`}>{bellMark(b)}</span>))}
           </div>
         </div>
       )}

@@ -190,3 +190,43 @@ describe('dedications', () => {
     expect(fullDedication('All Saints')).toBe('All Saints');
   });
 });
+
+import { LIBRARY, methodsFor } from './methods';
+import { PLACES, plainHunt, withCover } from './ringing';
+describe('Central Council methods on every number of bells', () => {
+  const mark = (row: number[]) => row.map((b) => PLACES[b - 1]).join('');
+  for (const { method, leadLength, leadHead } of LIBRARY) {
+    it(`${method.name}: the library's lead length and lead head, and a true plain course`, () => {
+      const n = method.bells;
+      expect(method.pn.length).toBe(leadLength);
+      let row = rounds(n);
+      for (const c of method.pn) row = nextRow(row, c);
+      expect(mark(row)).toBe(leadHead);
+      const rows = plainCourse(method);
+      expect(mark(rows[rows.length - 1])).toBe(PLACES.slice(0, n));
+      const body = rows.slice(0, -1).map(mark);
+      expect(new Set(body).size).toBe(body.length);
+      for (let i = 1; i < rows.length; i++) for (let p = 0; p < n; p++) expect(Math.abs(rows[i].indexOf(rows[i - 1][p]) - p)).toBeLessThanOrEqual(1);
+    });
+  }
+  it('plain hunt comes round on every number of bells, each bell moving one place at most', () => {
+    for (let n = 3; n <= 12; n++) {
+      const rows = plainCourse(plainHunt(n));
+      expect(rows.length - 1).toBe(2 * n);
+      expect(rows[rows.length - 1]).toEqual(rounds(n));
+      for (let i = 1; i < rows.length; i++) for (let p = 0; p < n; p++) expect(Math.abs(rows[i].indexOf(rows[i - 1][p]) - p)).toBeLessThanOrEqual(1);
+    }
+  });
+  it('a covering tenor strikes last in every row and the method below it is unchanged', () => {
+    for (const { method } of LIBRARY.filter((x) => x.method.bells % 2 === 1)) {
+      const plain = plainCourse(method), covered = plainCourse(withCover(method));
+      expect(covered.length).toBe(plain.length);
+      covered.forEach((r, i) => { expect(r[r.length - 1]).toBe(method.bells + 1); expect(r.slice(0, -1)).toEqual(plain[i]); });
+      expect(effortFor(withCover(method), method.bells + 1).words).toMatch(/Covering/);
+    }
+  });
+  it('every tower from four to twelve bells has methods, all on its own number of bells', () => {
+    for (let n = 4; n <= 12; n++) { const ms = methodsFor(n); expect(ms.length).toBeGreaterThan(0); for (const m of ms) expect(m.bells).toBe(n); }
+    expect(methodsFor(6)[0].name).toBe('Plain Bob Minor');
+  });
+});
