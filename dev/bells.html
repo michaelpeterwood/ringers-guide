@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  Developer listening page for the bell engine. Not part of the app and not in
+  the built site: open it with `npm run dev`, then /ringers-guide/dev/bells.html.
+  Plain controls only; the app's screens come from the design work.
+-->
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bell engine check</title>
+  </head>
+  <body>
+    <h1>Bell engine check</h1>
+    <p>Generic synthesised ring of six, tenor on G sharp. Not Horton's bells.</p>
+    <p>
+      <label>Method
+        <select id="method">
+          <option value="rounds">Rounds</option>
+          <option value="hunt">Plain Hunt on 6</option>
+        </select>
+      </label>
+      <label>Speed
+        <select id="speed">
+          <option value="steady">Steady</option>
+          <option value="tower" selected>Tower pace</option>
+          <option value="brisk">Brisk</option>
+        </select>
+      </label>
+    </p>
+    <p><button id="ring">Ring</button> <button id="stand">Stand</button></p>
+    <pre id="log"></pre>
+    <script type="module" src="./bells.ts"></script>
+  </body>
+</html>
