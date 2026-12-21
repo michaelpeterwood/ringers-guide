@@ -19,14 +19,14 @@ export function NotebookRecords() {
   const mine = [...newest.filter(isPeal), ...newest.filter((r) => !isPeal(r))];
   const place = id ? placeOf(towers, id) : '';
   const first = firstPeal(recs);
-  const title = id ? 'Record boards' : 'Your ringing';
+  const title = 'Record boards';
   usePlace(!!recs);
   return (
     <Page name={title}>
       <section class="nb-left">
         <TopNav parent={id && place ? { to: towerHash(id), label: place } : HOME} />
         <h1 class="np-title np-title-s np-title-xs" tabIndex={-1}>{title}</h1>
-        {place && <p class="np-sub np-wrap">{place}</p>}
+        {place ? <p class="np-sub np-wrap">{place}</p> : <p class="np-sub np-wrap">All your record boards</p>}
         {recs && <p class="np-pencil np-count">{mine.length ? `${kinds(mine)} on record. Tap a board to read it.` : 'No ringing of yours is on record here yet.'}</p>}
         {first && (!id || id === first.tower) && (
           <button type="button" class="np-first" data-tap="control" data-row={`first-${first.id}`} onClick={go(boardHash(first, id))}>
@@ -35,7 +35,7 @@ export function NotebookRecords() {
             <span class="np-first-go">See the board <span aria-hidden="true">→</span></span>
           </button>
         )}
-        {id && <div class="np-links"><Entry to="#/notebook-records">All your ringing</Entry></div>}
+        {id && <div class="np-links"><Entry to="#/notebook-records">All your record boards</Entry></div>}
         <p class="np-pencil np-note">Copied from BellBoard, the Ringing World's record of performances.</p>
       </section>
       <section class="nb-right">
@@ -81,13 +81,16 @@ export function NotebookBoards() {
   return (
     <Page name="Record board">
       <section class="nb-left">
-        <TopNav parent={r ? { to: `#/notebook-records${from ? `?id=${from}` : ''}`, label: from ? 'Record boards' : 'Your ringing' } : HOME} />
+        <TopNav parent={r ? { to: `#/notebook-records${from ? `?id=${from}` : ''}`, label: from ? 'Record boards' : 'All your boards' } : HOME} />
         <h1 class="np-title np-title-s" tabIndex={-1}>Record board</h1>
         <p class="np-sub np-wrap">Lettered from the BellBoard record.</p>
         {r && i >= 0 && (
           <div class="np-step">
-            {i > 0 && step(wall[i - 1], 'Earlier', true)}
-            {i < wall.length - 1 && step(wall[i + 1], 'Later', false)}
+            <div class="np-pair">
+              {i > 0 ? step(wall[i - 1], 'Earlier', true) : <span />}
+              {i < wall.length - 1 ? step(wall[i + 1], 'Later', false) : <span />}
+            </div>
+            <Entry to="#/notebook-records">All your record boards</Entry>
             {t && <Entry to={towerHash(r.tower)}>{t[1]}</Entry>}
           </div>
         )}

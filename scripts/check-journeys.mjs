@@ -66,7 +66,7 @@ const JOURNEYS = {
   'The same, turning the device before Back': async (me) => cornwall(me, true),
   'The board for his first peal': async (me) => {
     await me.tap('.nb-link', 'Contents');
-    await me.tap('.np-entry', 'Your records');
+    await me.tap('.np-entry', 'All your record boards');
     await me.tap('.np-first');
     await me.page.waitForSelector('.np-board');
     if (!/1959/.test(await me.page.textContent('.np-board'))) throw new Error('not the 1959 board');
@@ -163,13 +163,13 @@ const JOURNEYS = {
   },
   'Stepping along the boards does not lengthen the way back': async (me) => {
     await me.tap('.nb-link', 'Contents');
-    await me.tap('.np-entry', 'Your records');
+    await me.tap('.np-entry', 'All your record boards');
     await me.tap('.np-first');
     await me.tap('button', 'Later');
     await me.tap('button', 'Later');
     if (/1959/.test(await me.page.textContent('.np-board'))) throw new Error('Later did not move on');
     await me.back();
-    me.is(await me.title(), 'Your ringing', 'Back leads to');
+    me.is(await me.title(), 'Record boards', 'Back leads to');
     return 'yes';
   },
   'Somewhere new, and a page opened with no earlier page': async (me) => {
