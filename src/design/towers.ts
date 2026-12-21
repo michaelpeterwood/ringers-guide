@@ -78,3 +78,10 @@ export function hisBell(r: Rec): string {
   return !b ? '' : b === '1' ? 'the treble' : Number(b) === top ? 'the tenor' : `the ${b}`;
 }
 export const longDate = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// Church photographs, keyed by Dove id (public/photos.json).
+export type Photo = { thumb: string; page: string; artist: string; licence: string; w: number; h: number };
+let photoList: Promise<Record<string, Photo>> | null = null;
+/** The photo list is large, so it is fetched once, after the page has drawn, and only by pages that show a photograph. */
+export const loadPhotos = (): Promise<Record<string, Photo>> => (photoList ??= fetch(import.meta.env.BASE_URL + 'photos.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, Photo>>) : {})).catch(() => { photoList = null; return {}; }));
+export const photoSrc = (p: Photo) => (/^https:\/\//.test(p.thumb) ? p.thumb : import.meta.env.BASE_URL + p.thumb);

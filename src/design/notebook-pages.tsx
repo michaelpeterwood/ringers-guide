@@ -1,6 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { RINGER, STAFFS, STAFFS_TO_COME, fullDedication, hisBell, isPeal, isRang, lengthName, loadRecords, loadTowers, longDate, onRecord, rangIds, toggleRang, towerById, type Rec, type TowerRow } from './towers';
+import { RINGER, STAFFS, STAFFS_TO_COME, fullDedication, hisBell, isPeal, isRang, lengthName, loadRecords, loadTowers, longDate, onRecord, rangIds, toggleRang, towerById, loadPhotos, photoSrc, type Photo, type Rec, type TowerRow } from './towers';
 import { B, Defs, HORTON, House, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
@@ -373,17 +373,12 @@ export function NotebookBoards() {
 }
 
 // Real photographs of churches, keyed by Dove tower id (public/photos.json, built by scripts/build-photos.mjs).
-type Photo = { thumb: string; page: string; artist: string; licence: string; w: number; h: number };
-const HORTON_ID = '13635';
-let photoList: Promise<Record<string, Photo>> | null = null;
-/** The photo list is large, so it is fetched once, after the page has drawn, and only by pages that show a photograph. */
-const loadPhotos = (): Promise<Record<string, Photo>> => (photoList ??= fetch(import.meta.env.BASE_URL + 'photos.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, Photo>>) : {})).catch(() => { photoList = null; return {}; }));
-const photoSrc = (p: Photo) => (/^https:\/\//.test(p.thumb) ? p.thumb : import.meta.env.BASE_URL + p.thumb);
 
 /**
  * The church's plate. With a photograph on the list it shows the photograph and its credit; with none, or if the
  * picture will not load, it shows the plain plate exactly as before. Never a broken picture or an empty box.
  */
+const HORTON_ID = '13635';
 export function ChurchPlate({ id, alt }: { id: string; alt: string }) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [shown, setShown] = useState(false);

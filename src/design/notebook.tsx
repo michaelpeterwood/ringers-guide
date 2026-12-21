@@ -2,8 +2,8 @@
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LEAD_IN, bellMark, plainHunt, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
-import { methodsFor } from './methods';
-import { fullDedication, isPeal, isRang, loadRecords, loadTowers, onRecord, rangIds, towerById, type Rec, type TowerRow } from './towers';
+import { methodsFor, touchFor, type Touch } from './methods';
+import { fullDedication, isPeal, isRang, loadRecords, loadTowers, onRecord, rangIds, towerById, loadPhotos, photoSrc, type Photo, type Rec, type TowerRow } from './towers';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -98,8 +98,10 @@ export function Notebook({ id = '' }: { id?: string }) {
   const [recs, setRecs] = useState<Rec[]>([]);
   const home = !id || id === '13635';
   const tid = home ? '13635' : id;
+  const [photo, setPhoto] = useState<Photo | null>(null);
   useEffect(() => {
     let live = true;
+    void loadPhotos().then((all) => { if (live) setPhoto(all[tid] ?? null); });
     if (!home) void loadTowers().then((t) => { if (live) setRow(t.find((x) => x[0] === id) ?? null); });
     void loadRecords().then((r) => { if (live) setRecs(r.filter((x) => x.tower === tid)); });
     return () => { live = false; };
@@ -141,9 +143,12 @@ export function Notebook({ id = '' }: { id?: string }) {
       </section>
       <section class="nb-right">
         {home && <p class="nb-mark"><House /> Home tower</p>}
-        <figure class="nb-plate">
-          <img src={B + roomFor(bells || 6)} alt={home ? 'The ringing chamber' : 'A painted ringing chamber'} />
+        <figure class={`nb-plate${photo ? ' has-photo' : ''}`}>
+          {photo
+            ? <img src={photoSrc(photo)} alt={`${dedication}, ${place}`} onError={() => setPhoto(null)} />
+            : <img src={B + roomFor(bells || 6)} alt={home ? 'The ringing chamber' : 'A painted ringing chamber'} />}
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
+          {photo && <a class="nb-plate-credit" data-tap="control" href={photo.page} target="_blank" rel="noopener noreferrer">Photo: {photo.artist}, {photo.licence}</a>}
         </figure>
         {enter
           ? (
@@ -202,6 +207,7 @@ export function NotebookChamber() {
   const [practice, setPractice] = useState(false);
   const [lesson, setLesson] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [calls, setCalls] = useState(0);
   const [tries, setTries] = useState(0);
   const where = useWhere();
   const bells = where?.bells ?? 6;
@@ -211,7 +217,7 @@ export function NotebookChamber() {
   const launchRef = useRef<AudioContext | null>(null);
   launchRef.current = launch;
   useEffect(() => () => { if (launchRef.current && launchRef.current.state !== 'closed') void launchRef.current.close(); }, []);
-  if (ring) return <NotebookRinging key={tries} bells={bells} own={!!where?.own} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
+  if (ring) return <NotebookRinging key={tries} bells={bells} own={!!where?.own} rope={mine} ctx={ring} piece={piece} calls={calls} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
   return (
     <div class="nb nc nc-ui-h nc-num-2 nc-col-3">
       <Defs />
@@ -234,11 +240,19 @@ export function NotebookChamber() {
           {PIECES.map((p, i) => (
             <button type="button" class={`nc-pick-i${i === piece ? ' is-on' : ''}`} data-tap="control" aria-pressed={i === piece} onClick={() => { setPiece(i); setPicking(false); }}>{p.name}</button>
           ))}
+          <div class="nc-pick-calls" role="radiogroup" aria-label="Calls">
+            <span class="nc-pick-sub">Calls</span>
+            {CALLS.map((c, i) => (
+              <button type="button" class={`nc-pick-i${i === calls ? ' is-on' : ''}`} data-tap="control" role="radio" aria-checked={i === calls} onClick={() => setCalls(i)}>{c}</button>
+            ))}
+          </div>
+          <p class="nc-pick-note">{calls === 0 ? 'A plain course: no calls.' : !PIECES[piece].method || PIECES[piece].name === 'Plain Hunt' ? `${PIECES[piece].name} has no calls.` : touchOf(PIECES[piece], calls) ? `A short touch: the conductor calls ${calls === 1 ? 'the bobs' : 'the bobs and singles'}.` : `No short touch of ${PIECES[piece].name} like that: the plain course is rung.`}</p>
+          <button type="button" class="nc-pick-i nc-pick-done" data-tap="control" onClick={() => setPicking(false)}>Done</button>
         </div>
       )}
       <div class="nc-bar">
         <div class="nc-opts">
-        <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}</button>
+        <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}{touchOf(PIECES[piece], calls) ? CALL_TAIL[calls] : ''}</button>
         <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
         <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
         <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
@@ -248,7 +262,7 @@ export function NotebookChamber() {
         <button type="button" class="nc-ctl nc-ring" data-tap="control" onClick={() => setLaunch(unlockedContext())}>Ring with the band <span aria-hidden="true">→</span></button>
       </div>
       {launch && where && (
-        <RingLaunch where={where} ctx={launch} piece={piece} mine={mine} setMine={setMine} onMethod={() => setPicking(true)}
+        <RingLaunch where={where} ctx={launch} piece={piece} calls={calls} mine={mine} setMine={setMine} onMethod={() => setPicking(true)}
           onGo={() => { if (mine === 1) sayBritish('Look to'); setRing(launch); setLaunch(null); }}
           onClose={() => { void launch.close(); setLaunch(null); }} />
       )}
@@ -293,7 +307,7 @@ const BellGlyph = ({ n, of }: { n: number; of: number }) => {
 
 const greeted = new WeakSet<AudioContext>();
 /** The opening board: a moment of ceremony before ringing. Tower, method, and which bell he takes, with how busy that bell is. */
-function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; mine: number; setMine: (n: number) => void; onMethod: () => void; onGo: () => void; onClose: () => void }) {
+function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; calls: number; mine: number; setMine: (n: number) => void; onMethod: () => void; onGo: () => void; onClose: () => void }) {
   const { ctx, piece, mine } = props;
   const TOWER = props.where;
   const { tenorHz: TENOR_HZ, hum: HUM } = ringOf(TOWER.bells, TOWER.own);
@@ -325,7 +339,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; min
         <div class="rl-rule" aria-hidden="true"><i /><b /><i /></div>
         <div class="rl-row">
           <span class="rl-label">Ringing</span>
-          <button type="button" class="rl-method" data-tap="control" onClick={props.onMethod}>{p.name} <small>Change</small></button>
+          <button type="button" class="rl-method" data-tap="control" onClick={props.onMethod}>{p.name}{touchOf(p, props.calls) ? CALL_TAIL[props.calls] : ''} <small>Change</small></button>
         </div>
         <div class="rl-row rl-row-bells">
           <span class="rl-label">Your bell</span>
@@ -387,6 +401,9 @@ function piecesFor(bells: number): Piece[] {
   return p;
 }
 /** The piece chosen, kept inside the list: a tower with few bells has a shorter list. */
+/** Calls: none (the plain course), bobs, or bobs and singles. A touch is rung only where a short true one exists. */
+const CALLS = ['Plain course', 'Bobs', 'Bobs and singles'], CALL_TAIL = ['', ', bobs', ', bobs and singles'];
+const touchOf = (p: Piece, calls: number): Touch | null => (p.method && p.name !== 'Plain Hunt' && (calls === 1 || calls === 2) ? touchFor(p.method, calls) : null);
 const pieceAt = (bells: number, i: number) => { const p = piecesFor(bells); return p[Math.min(Math.max(0, i), p.length - 1)]; };
 const SPEEDS = [{ name: 'Slow', beat: 0.8 }, { name: 'Steady', beat: 0.6 }, { name: 'Brisk', beat: 0.45 }];
 const ROPE_LEAD_S = 0.7;   // seconds between a rope being pulled and its bell striking, whatever the pace
@@ -401,7 +418,7 @@ export function timingColour(off: number): string {
 }
 
 interface Eng {
-  rows: number[][]; course: number[][]; strikes: Strike[];
+  rows: number[][]; course: number[][]; touch: Touch | null; strikes: Strike[];
   first: number; last: number; total: number;
   started: boolean; t0: number; ctx: AudioContext | null;
   next: number; sched: number; row: number; cueRow: number;
@@ -411,7 +428,7 @@ interface Eng {
   nowFor: number; // the row he should pull for now (the bell before him has just struck), else -1
 }
 
-export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: number; ctx?: AudioContext; piece?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; practice?: boolean; lesson?: boolean; onStop?: () => void; onRetry?: () => void }) {
+export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: number; ctx?: AudioContext; piece?: number; calls?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; practice?: boolean; lesson?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   // The first lesson is rounds, slowly, in practice (the stay cannot break), with a coach board that explains each step.
   const lesson = props.lesson ?? q('lesson', '0') === '1';
@@ -428,11 +445,12 @@ export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: n
   const ref = useRef<Eng | null>(null);
   const pullRef = useRef<() => void>(() => {});
   if (!ref.current) {
-    const course = m ? plainCourse(m) : [rounds(bells)];
+    const touch = lesson ? null : touchOf(piece, props.calls ?? +q('calls', '0'));
+    const course = touch ? touch.rows : m ? plainCourse(m) : [rounds(bells)];
     const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: lesson ? LESSON_ROWS : 6 }, () => rounds(bells));
     const rows = ringRows(bells, body);
     ref.current = {
-      rows, course, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
+      rows, course, touch, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
       up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false, setRow: rows.length - 1, standing: false, vis: 0, at0: 0, away: false, warnAt: -99, standAt: -1, practice: lesson || (props.practice ?? q('practice', '0') === '1'),
     };
@@ -499,6 +517,12 @@ export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: n
           else if (s.row === e.last + 3 && e.standAt < 0) { e.call = 'Stand'; say('Stand'); }
           else if (s.row === e.standAt) { e.call = 'Stand'; say('Stand'); }   // his own Stand, held to the handstroke   // called at handstroke: one more backstroke, then set at the next handstroke
           else if (s.row === e.first) e.call = '';
+          else {
+            // The conductor calls a bob or single a whole pull before it takes effect.
+            const k = s.row - (e.first - 1);
+            const c = e.touch?.calls.find((x) => x.at - 1 === k);
+            if (c) { e.call = c.name; say(c.name); } else if ((e.call === 'Bob' || e.call === 'Single') && e.touch?.calls.some((x) => x.at + 2 === k)) e.call = '';
+          }
         }
         changed = true;
       }
@@ -664,7 +688,7 @@ export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: n
         </div>
       )}
       <div class="nr-bar">
-      <p class="nr-status">{piece.name} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
+      <p class="nr-status">{piece.name}{e.touch ? ' touch' : ''} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
       {!e.broke && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
       {e.broke && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>Try again</button>}
       <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stand}>{e.done || !e.started || e.standing ? 'Back to the ropes' : 'Stand'}</button>
