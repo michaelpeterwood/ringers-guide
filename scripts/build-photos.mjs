@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 
 const SOURCE = 'data/photos_progress.jsonl';
 const OUT = 'public/photos.json';
+// Photographs chosen by eye where the collector's pick was wrong: keyed by Dove tower id, with the reason.
+const FIXES = 'data/photo-fixes.json';
 const LOCAL_DIR = 'public/photos';
 const USER_AGENT = 'RingersGuidePhotoBuild/1.0 (build script for a private, non-commercial bell tower guide; fetches a handful of Commons thumbnails, one a second)';
 const download = process.argv.includes('--download');
@@ -27,6 +29,8 @@ for (const r of rows) {
   photos[id] = { thumb: noQuery(p.thumb), page: noQuery(p.page), artist: text(p.artist) || 'Unknown author', licence: text(p.licence), w: p.w, h: p.h };
   if (r.his === true) his.push({ id, place: r.place });
 }
+
+for (const [id, { why: _, ...photo }] of Object.entries(JSON.parse(readFileSync(FIXES, 'utf8')))) photos[id] = photo;
 
 const failed = [];
 let stored = 0, bytes = 0;
