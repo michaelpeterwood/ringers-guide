@@ -341,30 +341,51 @@ export function ChurchPlate({ id, alt }: { id: string; alt: string }) {
 
 // History of each church and its place, from English Wikipedia. public/history.json (built by tools/match-history.py)
 // names, for each Dove tower, the article on its church and the article on its place, only where both the name and the
-// location agree. The opening paragraph is fetched from Wikipedia when the page opens, so it is Wikipedia's own words,
-// shown with its title, a link and the licence. Nothing is written by us.
+// location agree. The opening section is Wikipedia's own words, shown with its title, a link and the licence. Nothing is
+// written by us. The words are held in the app (public/stories, from tools/fetch-history.py), so a page does not depend
+// on Wikipedia answering; an article not collected yet is asked for when the page opens.
 type Story = { title: string; paras: string[]; url: string };
-const stories = new Map<string, Promise<Story | null>>();
-const told = new Map<string, Story | null>();   // the ones that have arrived
+type Held = [title: string, url: string, text: string] | 0;
+const told = new Map<string, Story>();   // the ones that have arrived
 /** Wikipedia's plain text drops the pronunciations but leaves their brackets: "Truro ( ; Cornish: Truru)". */
 export const tidy = (s: string) => s.replace(/\(\s*[;,]\s*/g, '(').replace(/\s*\(\s*\)/g, '');
-/** An article's opening section, as Wikipedia's own plain text. No referrer or cookies are sent. */
-function story(title: string): Promise<Story | null> {
-  let p = stories.get(title);
-  if (!p) {
-    const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1', prop: 'extracts|info', inprop: 'url', exintro: '1', explaintext: '1', titles: title });
-    p = fetch('https://en.wikipedia.org/w/api.php?' + q, { referrerPolicy: 'no-referrer', credentials: 'omit' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { query?: { pages?: { title: string; extract?: string; fullurl?: string; missing?: boolean }[] } } | null) => {
-        const pg = j?.query?.pages?.[0];
-        const paras = tidy(pg?.extract ?? '').split('\n').map((x) => x.trim()).filter((x) => x.length > 30);
-        return pg && !pg.missing && paras.length ? { title: pg.title, paras, url: pg.fullurl ?? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(pg.title.replace(/ /g, '_')) } : null;
-      })
-      .then((s) => { told.set(title, s); return s; })
-      .catch(() => { stories.delete(title); return null; });
-    stories.set(title, p);
+const asStory = (title: string, url: string, text: string): Story | null => {
+  const paras = tidy(text).split('\n').map((x) => x.trim()).filter((x) => x.length > 30);
+  return paras.length ? { title, paras, url: url || 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_')) } : null;
+};
+/** Asks Wikipedia. No referrer or cookies are sent. Throws if it does not answer, or refuses. */
+async function ask<T>(path: string): Promise<T> {
+  const r = await fetch('https://en.wikipedia.org/' + path, { referrerPolicy: 'no-referrer', credentials: 'omit', signal: AbortSignal.timeout?.(10000) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json() as Promise<T>;
+}
+/** An article's opening section, or its first paragraph when Wikipedia is too busy to give the whole of it. */
+async function story(title: string): Promise<Story | null> {
+  const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1', prop: 'extracts|info', inprop: 'url', exintro: '1', explaintext: '1', titles: title });
+  try {
+    const pg = (await ask<{ query?: { pages?: { title: string; extract?: string; fullurl?: string }[] } }>('w/api.php?' + q)).query?.pages?.[0];
+    return pg ? asStory(pg.title, pg.fullurl ?? '', pg.extract ?? '') : null;
+  } catch {
+    const s = await ask<{ title: string; extract?: string }>('api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
+    return asStory(s.title, '', s.extract ?? '');
   }
-  return p;
+}
+/** What is known of a church and its place. failed: something is written about them, but it could not be had just now. */
+async function tell(id: string, titles: [string, string]): Promise<{ found: (Story | null)[]; failed: boolean }> {
+  let failed = false;
+  const held = await fetch(`${import.meta.env.BASE_URL}stories/${id.slice(-2)}.json`).then((r) => (r.ok ? r.json() as Promise<Record<string, [Held, Held]>> : {} as Record<string, [Held, Held]>)).catch(() => ({} as Record<string, [Held, Held]>));
+  const found = await Promise.all(titles.map(async (title, i) => {
+    if (!title) return null;
+    const had = told.get(title);
+    if (had) return had;
+    const h = held[id]?.[i];
+    try {
+      const s = h ? asStory(...h) : await story(title);
+      if (s) told.set(title, s);
+      return s;
+    } catch { failed = true; return null; }
+  }));
+  return { found, failed };
 }
 type Block = { k: 'h' | 'p'; t: string } | { k: 'c'; t: string; url: string };
 /** The history as blocks: the church's paragraphs, then the place's under its name, each ending in its credit. */
@@ -379,17 +400,20 @@ function blocksOf(c: Story | null, t: Story | null, place: string): Block[] | nu
   if (t) add(t, place);
   return out.length ? out : null;
 }
-function useBlocks(id: string, place: string): Block[] | null {
+type Telling = { blocks: Block[] | null; state: 'wait' | 'done' | 'failed'; again: () => void };
+function useBlocks(id: string, place: string): Telling {
   const h = useOnce(loadHistory)?.[id];
-  const ready = h?.every((x) => !x || told.has(x));
-  const [blocks, setBlocks] = useState<Block[] | null>(() => (h && ready ? blocksOf(told.get(h[0]) ?? null, told.get(h[1]) ?? null, place) : null));
+  const [blocks, setBlocks] = useState<Block[] | null>(() => (h?.every((x) => !x || told.has(x)) ? blocksOf(told.get(h[0]) ?? null, told.get(h[1]) ?? null, place) : null));
+  const [state, setState] = useState<Telling['state']>(blocks ? 'done' : 'wait');
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!h || blocks) return;
     let live = true;
-    void Promise.all([h[0] ? story(h[0]) : null, h[1] ? story(h[1]) : null]).then(([c, t]) => { if (live) setBlocks(blocksOf(c, t, place)); });
+    setState('wait');
+    void tell(id, h).then(({ found: [c, t], failed }) => { if (live) { const b = blocksOf(c, t, place); setBlocks(b); setState(failed && !b ? 'failed' : 'done'); } });
     return () => { live = false; };
-  }, [h, place]);
-  return blocks;
+  }, [h, place, tries]);
+  return { blocks, state, again: () => setTries(tries + 1) };
 }
 
 const Blocks = ({ list }: { list: Block[] }) => (
@@ -456,7 +480,7 @@ const cutPages = new Map<string, Block[][]>();   // pages already measured, so a
 function ChurchBook({ id, place, parent, left, right }: { id: string; place: string; parent: Parent; left: preact.ComponentChildren; right: preact.ComponentChildren }) {
   document.documentElement.dataset.skin = 'notebook';
   namePage(place);
-  const blocks = useBlocks(id, place);
+  const { blocks, state, again } = useBlocks(id, place);
   const phone = isPhone();
   const startRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
@@ -505,6 +529,12 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
         {blocks && (phone
           ? <div class="np-text np-text-all"><Blocks list={blocks} /></div>
           : <div class="np-text np-text-start" ref={startRef}>{pages && <Blocks list={pages[0]} />}</div>)}
+        {state === 'failed' && (
+          <div class="np-untold" role="status">
+            <p>The history of {place} could not be fetched just now.</p>
+            <button type="button" class="np-turn is-prev" data-tap="control" onClick={again}>Try again</button>
+          </div>
+        )}
         {/* The button's room is always kept, so the space under the photo never changes size as pages come and go. */}
         {!phone && blocks && (pages && pages.length > 1 && spread === 0 ? turnBtn(1) : <span class="np-turn-gap" />)}
       </section>

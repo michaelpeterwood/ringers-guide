@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 
@@ -13,7 +13,12 @@ function offline(): Plugin {
       // photos/ holds the photographs of his own towers, so those work offline.
       const pub = ['nb', 'icons', 'photos'].filter((d) => existsSync(`public/${d}`)).flatMap((d) => readdirSync(`public/${d}`).map((f) => `${d}/${f}`));
       const files = ['./', 'manifest.webmanifest', ...pub, ...built];
-      const version = createHash('sha1').update(files.join('|')).digest('hex').slice(0, 10);
+      // The records, towers and histories keep their names when their contents change, so their contents count too:
+      // otherwise a device that has seen the app would go on showing the old ones.
+      const data = ['.', 'stories'].flatMap((d) => (existsSync(`public/${d}`) ? readdirSync(`public/${d}`).filter((f) => f.endsWith('.json')).sort().map((f) => `public/${d}/${f}`) : []));
+      const hash = createHash('sha1').update(files.join('|'));
+      for (const f of data) hash.update(readFileSync(f));
+      const version = hash.digest('hex').slice(0, 10);
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: `// Generated at build. Keeps the app usable offline.
 const CACHE = 'ringers-guide-${version}';
 const FILES = ${JSON.stringify(files)};

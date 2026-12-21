@@ -48,6 +48,31 @@ async function start(shape, hash = 'notebook') {
 
 const row = (name) => [`[data-row]`, new RegExp(`^\\W*${name}\\b`)];
 const JOURNEYS = {
+  "Leek's history shows without asking Wikipedia": async (me) => {
+    await me.tap('.nb-link', 'Contents');
+    await me.tap('.np-entry', 'Find a church');
+    await me.page.fill('.np-find input', 'Leek');
+    await me.tap(...row('Leek'));
+    await me.tap('.nb-row', 'See the church');
+    const text = me.page.locator('.np-flow .np-text p').first();
+    await text.waitFor({ timeout: 5000 });
+    if (!(await text.textContent()).startsWith('St Edward the Confessor')) throw new Error(`the wrong words: ${await text.textContent()}`);
+    // The town's part follows the church's, over the page on an iPad and further down on a phone.
+    const town = me.page.locator('.np-spread:not(.is-ghost) .np-text, .np-text-all, .np-text-start').filter({ hasText: 'market town' });
+    for (let n = 0; n < 6 && !(await town.count()); n++) { await me.tap('.np-turn.is-next'); await me.page.waitForTimeout(900); }
+    me.is(await town.count() > 0, true, "the town's history");
+    return 'yes';
+  },
+  'A history that cannot be had says so, and can be tried again': async (me) => {
+    await me.page.route(/\/stories\//, (r) => r.fulfill({ status: 404 }));
+    await me.page.goto(`${base}#/notebook-church?id=15151`);
+    await me.page.locator('.np-untold').waitFor({ timeout: 5000 });
+    await me.page.unroute(/\/stories\//);
+    await me.page.route(/wikipedia\.org\/api\/rest_v1/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { title: 'Truro', extract: 'Stand-in words, long enough to be shown on the page.' } }));
+    await me.tap('.np-untold button');
+    await me.page.locator('.np-flow .np-text p').first().waitFor({ timeout: 5000 });
+    return 'yes';
+  },
   'Find Truro, open it, go back': async (me) => {
     await me.tap('.nb-link', 'Contents');
     await me.tap('.np-entry', 'Find a church');
