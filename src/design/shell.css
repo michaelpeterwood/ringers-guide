@@ -14,3 +14,27 @@ html.nb-shell #fit .nb{width:1180px;height:820px}
   html.nb-shell #fit .nb{zoom:1.5;width:calc(100vw / 1.5);height:calc(100dvh / 1.5)}
   html.nb-shell #fit .nb:not(.nc){zoom:calc(1.5 * var(--tz,1));width:calc(100vw / 1.5 / var(--tz,1));height:auto;min-height:calc(100dvh / 1.5 / var(--tz,1))}
 }
+
+/* ---- How pages come in. Going deeper slides in a little from the right, going back from the left; the paper itself stays put. ---- */
+.nb h1:focus{outline:none}
+#fit[data-move="in"] #app>.nb:not(.nc)>section{animation:pg-in .18s cubic-bezier(.23,1,.32,1) both}
+#fit[data-move="back"] #app>.nb:not(.nc)>section{animation:pg-back .18s cubic-bezier(.23,1,.32,1) both}
+#fit[data-move="in"] #app>.nc,#fit[data-move="back"] #app>.nc{animation:pg-fade .18s ease-out both}
+@keyframes pg-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes pg-back{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+@keyframes pg-fade{from{opacity:0}to{opacity:1}}
+/* "Look to": the sally pulls on the page he is leaving while the room opens over it. Taps wait only until it is open,
+   so a double tap on "Look to" cannot also take a rope. */
+#fit[data-move="room"] #app{position:relative;z-index:1}
+#fit[data-move="room"] #app>.nc{animation:pg-room .4s cubic-bezier(.32,.72,0,1) both;transform-origin:72% 62%}
+@keyframes pg-room{0%,22%{opacity:0;transform:scale(.9);pointer-events:none}70%{opacity:1}99%{pointer-events:none}100%{opacity:1;transform:none}}
+.nb-gone{position:absolute !important;left:0;top:0;pointer-events:none;z-index:0}
+.nb-gone.nb .nb-go.is-pull .nb-sally{animation-duration:.45s}
+@media (prefers-reduced-motion:reduce){
+  #fit[data-move] #app>.nb.nb>section,#fit[data-move] #app>.nb.nc.nc{animation:pg-fade .12s linear both}
+}
+
+/* ---- The thing tapped answers at once, before the page changes. ---- */
+.nb .nb-link:active,.nb .nb-row:active,.nb .np-entry:active,.nb button.np-tower:active,.nb .np-turn:active,.nb .nb-foot:active,.nb .np-rang:active,.nb .np-letter:active{background-color:rgba(74,47,24,.16)}
+.nb .nb-go:active .nb-go-t{transform:translateY(2px)}
+.nb .nc-ctl:active,.nb .rl-go:active,.nb .rl-method:active,.nb .nc-pick-i:active{transform:translateY(2px)}
