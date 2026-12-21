@@ -129,6 +129,49 @@ export function NotebookBoards() {
   );
 }
 
+// Real photographs of churches, keyed by Dove tower id (public/photos.json, built by scripts/build-photos.mjs).
+type Photo = { thumb: string; page: string; artist: string; licence: string; w: number; h: number };
+const HORTON_ID = '13635';
+let photoList: Promise<Record<string, Photo>> | null = null;
+/** The photo list is large, so it is fetched once, after the page has drawn, and only by pages that show a photograph. */
+const loadPhotos = (): Promise<Record<string, Photo>> => (photoList ??= fetch(import.meta.env.BASE_URL + 'photos.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, Photo>>) : {})).catch(() => { photoList = null; return {}; }));
+const photoSrc = (p: Photo) => (/^https:\/\//.test(p.thumb) ? p.thumb : import.meta.env.BASE_URL + p.thumb);
+
+/**
+ * The church's plate. With a photograph on the list it shows the photograph and its credit; with none, or if the
+ * picture will not load, it shows the plain plate exactly as before. Never a broken picture or an empty box.
+ */
+export function ChurchPlate({ id, alt }: { id: string; alt: string }) {
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadPhotos().then((all) => { if (live && all[id]) setPhoto(all[id]); });
+    return () => { live = false; };
+  }, [id]);
+  if (!photo) {
+    return (
+      <figure class="nb-plate np-empty">
+        <div><span>Photograph to come</span></div>
+        <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
+      </figure>
+    );
+  }
+  // The space is kept from the photograph's own width and height, so nothing moves when it arrives.
+  const ratio = Math.min(1.6, Math.max(1.15, photo.w / photo.h));
+  return (
+    <div class="np-photo">
+      <figure class="nb-plate">
+        <div class="np-photo-box" style={`aspect-ratio:${ratio}`}>
+          <img src={photoSrc(photo)} alt={alt} width={photo.w} height={photo.h} loading="lazy" decoding="async" class={shown ? 'is-in' : ''} onLoad={() => setShown(true)} onError={() => setPhoto(null)} />
+        </div>
+        <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
+      </figure>
+      <a class="np-credit" data-tap="control" href={photo.page} target="_blank" rel="noopener noreferrer">Photo: {photo.artist}, {photo.licence}</a>
+    </div>
+  );
+}
+
 export function NotebookChurch() {
   return (
     <Page>
@@ -145,10 +188,7 @@ export function NotebookChurch() {
         <p class="np-pencil np-note">Only real photographs and sourced history go on this page.</p>
       </section>
       <section class="nb-right">
-        <figure class="nb-plate np-empty">
-          <div><span>Photograph to come</span></div>
-          <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
-        </figure>
+        <ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />
       </section>
     </Page>
   );

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:screens": "node scripts/check-screens.mjs"
+    "check:screens": "node scripts/check-screens.mjs",
+    "photos": "node scripts/build-photos.mjs"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",

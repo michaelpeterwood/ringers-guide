@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 
@@ -10,7 +10,8 @@ function offline(): Plugin {
     apply: 'build',
     generateBundle(_, bundle) {
       const built = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f) || /-latin-[^/]*\.woff2$/.test(f) && !/latin-ext/.test(f));
-      const pub = ['nb', 'icons'].flatMap((d) => readdirSync(`public/${d}`).map((f) => `${d}/${f}`));
+      // photos/ holds the photographs of his own towers, so those work offline.
+      const pub = ['nb', 'icons', 'photos'].filter((d) => existsSync(`public/${d}`)).flatMap((d) => readdirSync(`public/${d}`).map((f) => `${d}/${f}`));
       const files = ['./', 'manifest.webmanifest', ...pub, ...built];
       const version = createHash('sha1').update(files.join('|')).digest('hex').slice(0, 10);
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: `// Generated at build. Keeps the app usable offline.
