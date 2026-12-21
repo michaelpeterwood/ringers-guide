@@ -605,7 +605,7 @@ export function NotebookContents() {
           <Entry to="#/notebook" home>Horton <small>your home tower</small></Entry>
           <Entry tap={() => { handOver(unlockedContext()); location.hash = '#/notebook-chamber?lesson=1'; }}>First lesson <small>new to ringing</small></Entry>
           <h2 class="np-head">Your ringing</h2>
-          <Entry to="#/notebook-records">Your records</Entry>
+          <Entry to="#/notebook-records">All your record boards</Entry>
           <Entry to="#/notebook-rang">Towers you rang at</Entry>
           </div>
           <div>
