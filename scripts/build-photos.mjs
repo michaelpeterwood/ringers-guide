@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 
 const SOURCE = 'data/photos_progress.jsonl';
 const OUT = 'public/photos.json';
+// Photographs chosen by eye where the collector's pick was wrong: keyed by Dove tower id, with the reason.
+const FIXES = 'data/photo-fixes.json';
 const LOCAL_DIR = 'public/photos';
 const USER_AGENT = 'RingersGuidePhotoBuild/1.0 (build script for a private, non-commercial bell tower guide; fetches a handful of Commons thumbnails, one a second)';
 const download = process.argv.includes('--download');
@@ -27,6 +29,8 @@ for (const r of rows) {
   photos[id] = { thumb: noQuery(p.thumb), page: noQuery(p.page), artist: text(p.artist) || 'Unknown author', licence: text(p.licence), w: p.w, h: p.h };
   if (r.his === true) his.push({ id, place: r.place });
 }
+
+for (const [id, { why: _, ...photo }] of Object.entries(JSON.parse(readFileSync(FIXES, 'utf8')))) photos[id] = photo;
 
 const failed = [];
 let stored = 0, bytes = 0;
@@ -63,6 +67,14 @@ const towers = JSON.parse(readFileSync('data/dove_towers.json', 'utf8'))
   .map((t) => { const row = [String(t[0]), text(t[1]), text(t[2]), t[5], text(t[6]), rang.has(String(t[0])) ? 1 : 0]; if (t[7] !== 'England') row.push(1); return row; })
   .sort((a, b) => a[4].localeCompare(b[4]) || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
 writeFileSync('public/towers.json', JSON.stringify(towers));
+// Where each tower sits on the app's outline maps (src/design/ukmap.ts and staffs.ts). Those outlines are plain longitude
+// and latitude, scaled: 57.75 units a degree across and 100 a degree down, with Horton at (383.3, 788.3).
+const where = {};
+for (const t of JSON.parse(readFileSync('data/dove_towers.json', 'utf8'))) if (Number.isFinite(t[3]) && Number.isFinite(t[4]) && t[7] && !(String(t[0]) in where)) {
+  const x = 383.3 + 57.75 * (t[4] + 2.08802), y = 788.3 - 100 * (t[3] - 53.11354);
+  if (x > 60 && x < 615 && y > 10 && y < 1110) where[String(t[0])] = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+}
+writeFileSync('public/where.json', JSON.stringify(where));
 console.log(`${rows.length} towers read. ${Object.keys(photos).length} have a photograph (confident only); ${skipped} left out.`);
 console.log(`His towers: ${his.length}. Stored locally: ${stored} (${(bytes / 1024).toFixed(0)} KB).${download ? '' : ' Run with --download to fetch the rest.'}`);
 if (failed.length) console.log(`Downloads that failed (left on the Wikimedia address):\n  ${failed.join('\n  ')}`);

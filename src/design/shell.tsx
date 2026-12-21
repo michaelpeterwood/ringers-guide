@@ -3,13 +3,16 @@ import { render } from 'preact';
 import type { JSX } from 'preact';
 import { Notebook, NotebookChamber, NotebookRinging } from './notebook';
 import { NotebookBoards, NotebookRecords } from './notebook-boards';
-import { NotebookChurch, NotebookContents, NotebookChurches, NotebookCounties, NotebookCounty, NotebookFind, NotebookListen, NotebookRang } from './notebook-pages';
+import { NotebookChurch, NotebookContents, NotebookChurches, NotebookCounties, NotebookFind, NotebookListen, NotebookRang } from './notebook-pages';
+import { arrive, keepPlace, lastRow, onArrive, restorePlace, watchPlace, type Move } from './nav';
+import { loadPhotos, loadRecords, loadTowers } from './towers';
 import './shell.css';
 
 export const PHONE = '(max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)';
+const param = (k: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? '';
 const PAGES: Record<string, () => JSX.Element> = {
   '#/notebook-contents': () => <NotebookContents />,
-  '#/notebook-county': () => <NotebookCounty />,
+  '#/notebook-county': () => <NotebookChurches county="Staffordshire" />,   // an old address, kept working
   '#/notebook-listen': () => <NotebookListen />,
   '#/notebook-boards': () => <NotebookBoards />,
   '#/notebook-church': () => <NotebookChurch />,
@@ -18,12 +21,11 @@ const PAGES: Record<string, () => JSX.Element> = {
   '#/notebook-records': () => <NotebookRecords />,
   '#/notebook-find': () => <NotebookFind />,
   '#/notebook-counties': () => <NotebookCounties />,
-  '#/notebook-churches': () => <NotebookChurches />,
-  '#/notebook-tower': () => { const id = new URLSearchParams(location.hash.split('?')[1] ?? '').get('id') ?? ''; return <Notebook key={id} id={id} />; },
+  '#/notebook-churches': () => <NotebookChurches county={param('county')} />,
+  '#/notebook-tower': () => <Notebook key={param('id')} id={param('id')} />,
   '#/notebook-ringing': () => <NotebookRinging />,
   '#/notebook': () => <Notebook />,
 };
-export const isNotebook = (hash: string) => hash.split('?')[0] in PAGES;
 
 /**
  * The device's Larger Text setting, as a factor from 1 to 1.3. Safari on iPhone and iPad reports it through the
@@ -32,7 +34,7 @@ export const isNotebook = (hash: string) => hash.split('?')[0] in PAGES;
  * screen, and the ringing room keeps its own sizes.
  */
 export function textScale(): number {
-  const forced = +(new URLSearchParams(location.hash.split('?')[1] ?? '').get('text') ?? '');
+  const forced = +param('text');
   let k = forced;
   if (!(k > 0)) {
     const probe = document.createElement('span');
@@ -51,6 +53,7 @@ export function startNotebook(app: HTMLElement): void {
   fit.id = 'fit';
   app.replaceWith(fit);
   fit.appendChild(app);
+  app.setAttribute('role', 'main');
   document.documentElement.classList.add('nb-shell');
   document.documentElement.style.setProperty('--tz', String(textScale()));
   const size = () => {
@@ -60,17 +63,48 @@ export function startNotebook(app: HTMLElement): void {
   };
   addEventListener('resize', size);
   size();
-  const show = () => {
-    const page = PAGES[location.hash.split('?')[0]] ?? PAGES['#/notebook'];
+  const page = () => (PAGES[location.hash.split('?')[0]] ?? PAGES['#/notebook'])();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let settled = 0;
+  const show = (move: Move) => {
+    fit.querySelector('.nb-gone')?.remove();
+    if (move === 'room' && !calm.matches) leaveBehind();
     render(null, app);          // unmount the last page so its sound stops
+    fit.dataset.move = move;    // how the new page comes in: see shell.css
+    // Once it is in, nothing drawn later on this page may play the entrance again: the first pull must never wait for it.
+    clearTimeout(settled);
+    settled = window.setTimeout(() => { fit.dataset.move = 'first'; }, 420);
     render(page(), app);
     scrollTo(0, 0);
+    restorePlace();
+    if (move === 'first') return;
+    // VoiceOver and the keyboard start from the new page's title, or from the row he left by.
+    const row = move === 'back' && lastRow() ? app.querySelector<HTMLElement>(`[data-row="${CSS.escape(lastRow())}"]`) : null;
+    (row ?? app.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
   };
-  addEventListener('hashchange', show);
-  show();
-  // The rope layout is chosen when the app loads. If a phone is turned between upright and sideways, load again,
-  // but never in the middle of ringing.
+  // Going into the ringing room, the page he leaves stays underneath with its sally pulling while the room opens over it.
+  const leaveBehind = () => {
+    const last = app.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+    if (!last) return;
+    last.classList.add('nb-gone');
+    last.setAttribute('aria-hidden', 'true');
+    last.inert = true;
+    last.style.top = `${-scrollY}px`;
+    last.querySelector('.nb-go')?.classList.add('is-pull');
+    fit.appendChild(last);
+    setTimeout(() => last.remove(), 460);
+  };
+  onArrive(show);
+  const next = () => { keepPlace(true); show(arrive()); };
+  addEventListener('hashchange', next);
+  watchPlace();
+  show(arrive());
+  addEventListener('pagehide', () => keepPlace());
+  document.addEventListener('touchstart', () => {}, { passive: true });   // lets iOS show the pressed look at once
+  // Fetched early, so later pages open with their rows and pictures already there.
+  void loadTowers(); void loadRecords(); void loadPhotos();
+  // Turning the device draws the page again in its other layout, keeping his place, his rope and anything open.
   const layout = () => `${matchMedia(PHONE).matches}/${matchMedia('(max-height: 500px) and (orientation: landscape)').matches}`;
   let was = layout();
-  addEventListener('resize', () => { const now = layout(); if (now !== was) { was = now; if (!document.querySelector('.nr')) location.reload(); } });
+  addEventListener('resize', () => { const now = layout(); if (now === was) return; was = now; fit.dataset.move = 'first'; render(page(), app); restorePlace(); });
 }

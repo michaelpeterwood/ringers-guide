@@ -15,21 +15,29 @@ export const STAFFS: Tower[] = [
   { id: '15103', place: 'Stoke on Trent', dedication: 'Minster Church of St Peter ad Vincula', bells: 10 },
   { id: '12438', place: 'Stone', dedication: 'St Michael and St Wulfad', bells: 10 },
 ];
-// Named by him, but Dove has two towers in the place (Cheadle, Keele) or none (Hanley), so no page until he says which.
-export const STAFFS_TO_COME = ['Cheadle', 'Hanley', 'Keele'];
 export const towerById = (id: string) => STAFFS.find((t) => t.id === id);
 
 /** One row of public/towers.json: id, place, dedication, bells, county, 1 if he rang there, and 1 if outside England (the "county" is then the country). */
 export type TowerRow = [id: string, place: string, dedication: string, bells: number, county: string, rang: 0 | 1, beyond?: 1];
-let list: Promise<TowerRow[]> | null = null;
-/** The full list is fetched once, only by the pages that need it. */
-export const loadTowers = (): Promise<TowerRow[]> =>
-  (list ??= fetch(import.meta.env.BASE_URL + 'towers.json').then((r) => (r.ok ? (r.json() as Promise<TowerRow[]>) : [])).catch(() => { list = null; return []; }));
+
+/** A list fetched once and then kept. now() is the list if it has already arrived, so a page he goes back to is drawn whole. */
+export type Kept<T> = { (): Promise<T>; now: () => T | null };
+export function fetchOnce<T>(file: string, empty: T): Kept<T> {
+  let wait: Promise<T> | null = null, here: T | null = null;
+  const load = () => (wait ??= fetch(import.meta.env.BASE_URL + file)
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; })
+    .then((v) => (here = v))
+    .catch(() => { wait = null; return empty; }));
+  return Object.assign(load, { now: () => here });
+}
+/** The full list of towers. */
+export const loadTowers = fetchOnce<TowerRow[]>('towers.json', []);
 
 /** Dove's short forms written out in full, so a dedication reads as it would on a notice board. */
 export function fullDedication(d: string): string {
   return d
     .replace(/\bK&M\b/g, 'King and Martyr')
+    .replace(/\bCath\b/g, 'Cathedral')
     .replace(/\bCh of\b/g, 'Church of')
     .replace(/\s*&\s*/g, ' and ')
     .replace(/\bS (?=[A-Z])/g, 'St ')
@@ -65,9 +73,7 @@ export function toggleRang(id: string, record: boolean): boolean {
 export type Rec = { id: string; date: string; tower: string; changes: number; method: string; details: string; mins: number; band: [bell: string, name: string, conductor: 0 | 1][]; note: string; assoc: string };
 /** His name as BellBoard records it, so his line can be picked out of each band. */
 export const RINGER = 'Philip Wood';
-let recs: Promise<Rec[]> | null = null;
-export const loadRecords = (): Promise<Rec[]> =>
-  (recs ??= fetch(import.meta.env.BASE_URL + 'records.json').then((r) => (r.ok ? (r.json() as Promise<Rec[]>) : [])).catch(() => { recs = null; return []; }));
+export const loadRecords = fetchOnce<Rec[]>('records.json', []);
 export const isPeal = (r: Rec) => r.changes >= 5000;
 /** "A peal of", "A quarter peal of", or nothing for general ringing. */
 export const lengthName = (r: Rec) => (r.changes >= 5000 ? 'A peal of' : r.changes >= 1250 ? 'A quarter peal of' : '');
@@ -77,11 +83,41 @@ export function hisBell(r: Rec): string {
   const top = Math.max(0, ...r.band.map((x) => Number(x[0]) || 0));
   return !b ? '' : b === '1' ? 'the treble' : Number(b) === top ? 'the tenor' : `the ${b}`;
 }
+/** What he has on record, by kind, leaving out any there are none of: "1 peal, 2 quarter peals". */
+export function kinds(list: Rec[]): string {
+  const n = [list.filter(isPeal).length, list.filter((r) => !isPeal(r) && lengthName(r)).length, list.filter((r) => !lengthName(r)).length];
+  const words = [['peal', 'peals'], ['quarter peal', 'quarter peals'], ['other performance', 'other performances']];
+  return n.map((k, i) => (k ? `${k} ${words[i][k === 1 ? 0 : 1]}` : '')).filter(Boolean).join(', ');
+}
+/** The record that BellBoard itself marks as his first peal. */
+export const firstPeal = (list: Rec[] | null): Rec | undefined => list?.find((r) => isPeal(r) && /^First peal\b/.test(r.note));
+export const shortDate = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const longDate = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 // Church photographs, keyed by Dove id (public/photos.json).
 export type Photo = { thumb: string; page: string; artist: string; licence: string; w: number; h: number };
-let photoList: Promise<Record<string, Photo>> | null = null;
-/** The photo list is large, so it is fetched once, after the page has drawn, and only by pages that show a photograph. */
-export const loadPhotos = (): Promise<Record<string, Photo>> => (photoList ??= fetch(import.meta.env.BASE_URL + 'photos.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, Photo>>) : {})).catch(() => { photoList = null; return {}; }));
+export const loadPhotos = fetchOnce<Record<string, Photo>>('photos.json', {});
 export const photoSrc = (p: Photo) => (/^https:\/\//.test(p.thumb) ? p.thumb : import.meta.env.BASE_URL + p.thumb);
+
+// Finding a page for a tower.
+export const HORTON_ID = '13635';
+export const towerHash = (id: string) => (id === HORTON_ID ? '#/notebook' : `#/notebook-tower?id=${id}`);
+export const countyHash = (county: string) => `#/notebook-churches?county=${encodeURIComponent(county)}`;
+/** Where each tower sits on the outline maps (public/where.json, worked out from Dove's latitude and longitude). */
+export const loadWhere = fetchOnce<Record<string, [x: number, y: number]>>('where.json', {});
+
+/** The articles on each church and its place (public/history.json): [church, place], either may be ''. */
+export const loadHistory = fetchOnce<Record<string, [church: string, place: string]>>('history.json', {});
+
+const been = new Set<string>();
+/** A church with a photograph that he has not ticked, and that he has not been shown since opening the app. */
+export async function somewhereNew(): Promise<string> {
+  const [rows, photos] = await Promise.all([loadTowers(), loadPhotos()]);
+  const marks = rangIds();
+  const fits = rows.filter((t) => photos[t[0]] && t[0] !== HORTON_ID && t[3] >= 3 && t[3] <= 12 && !isRang(marks, t[0], onRecord(t[0], t)));
+  if (been.size >= fits.length) been.clear();
+  const left = fits.filter((t) => !been.has(t[0]));
+  const pick = left[Math.floor(Math.random() * left.length)];
+  if (pick) been.add(pick[0]);
+  return pick?.[0] ?? '';
+}

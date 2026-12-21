@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:screens": "node scripts/check-screens.mjs",
+    "check:journeys": "node scripts/check-journeys.mjs",
     "photos": "node scripts/build-photos.mjs"
   },
   "dependencies": {

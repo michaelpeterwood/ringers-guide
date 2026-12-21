@@ -1,9 +1,10 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { TopNav, go, goToRoom, namePage, redirect, useBack, useEscape, useLayers } from './nav';
 import { LEAD_IN, bellMark, plainHunt, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { methodsFor, touchFor, type Touch } from './methods';
-import { fullDedication, isPeal, isRang, loadRecords, loadTowers, onRecord, rangIds, towerById, loadPhotos, photoSrc, type Photo, type Rec, type TowerRow } from './towers';
+import { HORTON_ID, countyHash, firstPeal, fullDedication, isPeal, isRang, loadHistory, loadPhotos, loadRecords, loadTowers, onRecord, photoSrc, rangIds, somewhereNew, toggleRang, type TowerRow } from './towers';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -58,12 +59,8 @@ export const House = () => (
     </g>
   </svg>
 );
-export const Scribble = () => (
-  <svg class="nb-ul" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5c30-4 58 3 92-1s70 2 104-1M10 8c40-3 90 1 170-3" fill="none" stroke="#1d1916" stroke-width="2" stroke-linecap="round" /></svg>
-);
-
 const Row = ({ img, w, label, to }: { img: string; w: number; label: string; to: string }) => (
-  <button type="button" class="nb-row" data-tap="control" onClick={() => { location.hash = to; }}>
+  <button type="button" class="nb-row" data-tap="control" onClick={go(to)}>
     <span class="nb-pic"><img src={B + img} alt="" style={`width:${w}%`} /></span>
     <span>{label}</span>
     <span class="nb-go-arrow" aria-hidden="true">→</span>
@@ -93,72 +90,95 @@ export const roomFor = (bells: number) => `room-${bells <= 6 ? 6 : bells <= 8 ? 
  *  Every fact comes from the tower list and his BellBoard records; where there is nothing on record the line is left out. */
 export function Notebook({ id = '' }: { id?: string }) {
   document.documentElement.dataset.skin = 'notebook';
-  const [pull, setPull] = useState(false);
-  const [row, setRow] = useState<TowerRow | null | undefined>(undefined);
-  const [recs, setRecs] = useState<Rec[]>([]);
-  const home = !id || id === '13635';
-  const tid = home ? '13635' : id;
-  const [photo, setPhoto] = useState<Photo | null>(null);
+  const home = !id || id === HORTON_ID;
+  const tid = home ? HORTON_ID : id;
+  // What has already been fetched is there from the first moment; the rest fills in as it comes.
+  const [, redraw] = useState(0);
+  const [bad, setBad] = useState(false);
+  const [looking, setLooking] = useState(false);
   useEffect(() => {
     let live = true;
-    void loadPhotos().then((all) => { if (live) setPhoto(all[tid] ?? null); });
-    if (!home) void loadTowers().then((t) => { if (live) setRow(t.find((x) => x[0] === id) ?? null); });
-    void loadRecords().then((r) => { if (live) setRecs(r.filter((x) => x.tower === tid)); });
+    for (const load of [loadTowers, loadRecords, loadPhotos, loadHistory]) if (!load.now()) void load().then(() => { if (live) redraw((n) => n + 1); });
     return () => { live = false; };
-  }, [id]);
-  if (!home && row === null) { location.hash = '#/notebook-counties'; return null; }
+  }, []);
+  const rows = loadTowers.now(), photos = loadPhotos.now(), all = loadRecords.now(), history = loadHistory.now();
+  const row = home ? undefined : rows?.find((x) => x[0] === id);
+  if (!home && rows && !row) { redirect('#/notebook-counties'); return null; }
+  const photo = (!bad && photos?.[tid]) || null;
   const place = home ? 'Horton' : row?.[1] ?? '';
   const dedication = home ? 'St Michael and All Angels' : row ? fullDedication(row[2]) : '';
   const bells = home ? 6 : row?.[3] ?? 0;
   const county = home ? 'Staffordshire' : row?.[4] ?? '';
-  const rang = home || (!!row && isRang(rangIds(), id, onRecord(id, row)));
+  namePage(place);
+  const record = onRecord(tid, row);
+  const rang = home || (!!row && isRang(rangIds(), id, record));
+  const recs = (all ?? []).filter((x) => x.tower === tid);
   const peals = recs.some(isPeal);
+  const first = firstPeal(all);
   const q = home ? '' : `?id=${id}`;
-  const back = home || towerById(id) ? { to: '#/notebook-county', label: 'Staffordshire' } : { to: `#/notebook-churches?county=${encodeURIComponent(county)}`, label: county.length > 14 ? 'The county' : county };
   const enter = bells >= 3 && bells <= 12 ? (home ? '#/notebook-chamber' : `#/notebook-chamber?tower=${id}`) : '';
+  const another = param('new', '') === '1';
+  const somewhere = () => {
+    if (looking) return;
+    setLooking(true);
+    const here = location.hash;
+    void somewhereNew().then((next) => { setLooking(false); if (next && location.hash === here) location.hash = `#/notebook-tower?id=${next}&new=1`; });
+  };
+  const phone = isPhone();
+  // "Look to" follows his bells and his tick on a phone or an upright iPad, and sits under the picture on the open book.
+  const lookTo = enter
+    ? (
+      <button type="button" class="nb-go" onClick={() => goToRoom(enter)} data-tap="control" aria-label="Look to. Enter the ringing chamber">
+        <img class="nb-ink" src={B + 'shade.svg'} alt="" />
+        <img class="nb-sally" src={B + 'sally.svg'} alt="" />
+        <span class="nb-go-t">Look to</span>
+      </button>
+    )
+    : bells > 0 && <p class="nb-soon">Ringing on {bells} bells is to come.</p>;
   return (
-    <div class="nb" style={`background-image:url(${B}paper.jpg)`}>
+    <div class="nb nt" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
       <section class="nb-left">
-        <nav class="nb-nav">
-          <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = back.to; }}><span aria-hidden="true">←</span> <span class="nb-u">{back.label}<Scribble /></span></button>
-          <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}><span class="nb-u">Contents<Scribble /></span></button>
-        </nav>
+        <TopNav parent={{ to: countyHash(county || 'Staffordshire'), label: county || 'Every county' }} />
         {place.length <= 8
           ? (
-            <h1 class="nb-title">
-              <svg viewBox="0 0 430 134" role="img" aria-label={place}>
+            <h1 class="nb-title" tabIndex={-1} aria-label={place}>
+              <svg viewBox="0 0 430 134" aria-hidden="true">
                 <text x="14" y="112" style="font-feature-settings:&quot;calt&quot; 0" fill="#1d1916">{place}</text>
               </svg>
             </h1>
           )
-          : <h1 class={`nb-title nb-title-long${place.length > 16 ? ' is-xl' : ''}`}>{place}</h1>}
+          : <h1 class={`nb-title nb-title-long${place.length > 16 ? ' is-xl' : ''}`} tabIndex={-1}>{place}</h1>}
         <p class="nb-ded">{dedication}</p>
         {/* Plain facts are pencil notes with a doodle: nothing here looks tappable. */}
         {bells > 0 && <p class="nb-info"><Bells n={bells} /> {bells} bells</p>}
-        {rang && <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> {peals ? "You've rung peals here" : 'You rang here'}</p>}
+        {home && <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You've rung peals here</p>}
+        {!home && row && (
+          <button type="button" class={`np-rang${rang ? ' is-on' : ''}`} data-tap="control" aria-pressed={rang} onClick={() => { toggleRang(id, record); redraw((n) => n + 1); }}>
+            {rang ? <><span class="nb-tick" key="t" aria-hidden="true">✓</span> <span>{peals ? "You've rung peals here" : 'You rang here'} <small>tap to take it off</small></span></> : 'I rang here'}
+          </button>
+        )}
+        {phone && lookTo}
         <Row img="bell.png" w={74} label="Listen to the bells" to={`#/notebook-listen${q}`} />
-        <Row img="board.png" w={78} label="Read the record boards" to={`#/notebook-records?id=${tid}`} />
-        <Row img="church.png" w={100} label="See the church" to={`#/notebook-church${q}`} />
+        {recs.length > 0 && <Row img="board.png" w={78} label="Read the record boards" to={`#/notebook-records?id=${tid}`} />}
+        {(!history || history[tid]) && <Row img="church.png" w={100} label="See the church" to={`#/notebook-church${q}`} />}
+        {another
+          ? <button type="button" class="nb-foot" data-tap="control" onClick={somewhere}>Another church <span aria-hidden="true">→</span></button>
+          : first && first.tower === tid
+            ? <button type="button" class="nb-foot" data-tap="control" onClick={go(`#/notebook-boards?p=${first.id}`)}>Your first peal, {first.date.slice(0, 4)} <span aria-hidden="true">→</span></button>
+            : county && <button type="button" class="nb-foot" data-tap="control" onClick={go(countyHash(county))}>More churches in {county} <span aria-hidden="true">→</span></button>}
       </section>
       <section class="nb-right">
         {home && <p class="nb-mark"><House /> Home tower</p>}
         <figure class={`nb-plate${photo ? ' has-photo' : ''}`}>
+          {/* The church itself where there is a photograph; a painted room where there is none. Blank paper until that is known. */}
           {photo
-            ? <img src={photoSrc(photo)} alt={`${dedication}, ${place}`} onError={() => setPhoto(null)} />
-            : <img src={B + roomFor(bells || 6)} alt={home ? 'The ringing chamber' : 'A painted ringing chamber'} />}
+            ? <img key="photo" class="nb-plate-photo" src={photoSrc(photo)} alt={`${dedication}, ${place}`} onError={() => setBad(true)} />
+            : photos ? <img key="room" src={B + roomFor(bells || 6)} alt={home ? 'The ringing chamber' : 'A painted ringing chamber'} /> : <div class="nb-plate-wait" />}
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
           {photo && <a class="nb-plate-credit" data-tap="control" href={photo.page} target="_blank" rel="noopener noreferrer">Photo: {photo.artist}, {photo.licence}</a>}
         </figure>
-        {enter
-          ? (
-            <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); setTimeout(() => { location.hash = enter; }, 950); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
-              <img class="nb-ink" src={B + 'shade.svg'} alt="" />
-              <img class="nb-sally" src={B + 'sally.svg'} alt="" />
-              <span class="nb-go-t">Look to</span>
-            </button>
-          )
-          : bells > 0 && <p class="nb-soon">Ringing on {bells} bells is to come.</p>}
+        {!phone && lookTo}
       </section>
     </div>
   );
@@ -191,85 +211,151 @@ function ropesFor(bells: number): Rope[] {
     return { n: i + 1, x: Math.round((left + (right - left) * u) * 10) / 10, top: Math.round((t0 + (t1 - t0) * d) * 10) / 10, s: Math.round((1 - (1 - sMid) * d) * k * 100) / 100 };
   });
 }
-const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
+const param = (k: string, d: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? d;
 
 // Three ways to dress the chamber's controls, chosen with ?ui=
 //  a: oak boards hung in the room   b: the room as a plate on the notebook page, notes in the margins   c: bare writing on the painting
+// What the room remembers between visits: how he likes to ring, and the method for each number of bells, by name.
+// Never the rope: he always takes his own.
+type RoomSettings = { speed: number; tailOnly: boolean; prompts: boolean; follow: boolean; practice: boolean; methods: Record<string, [name: string, calls: number]> };
+const ROOM_KEY = 'ringers-guide.room';
+const ROOM: RoomSettings = { speed: 1, tailOnly: false, prompts: true, follow: true, practice: false, methods: {} };
+function roomSettings(): RoomSettings {
+  try {
+    const v = JSON.parse(localStorage.getItem(ROOM_KEY) ?? '{}') as Partial<RoomSettings>;
+    return { ...ROOM, ...v, speed: SPEEDS[v.speed ?? 1] ? v.speed ?? 1 : 1, methods: v.methods && typeof v.methods === 'object' ? v.methods : {} };
+  } catch { return ROOM; }
+}
+
+// Sound may only start from a tap. "First lesson" in Contents is that tap, so it hands its sound on to the room.
+let handed: AudioContext | null = null;
+export const handOver = (ctx: AudioContext): void => { handed = ctx; };
+
 export function NotebookChamber() {
   document.documentElement.dataset.skin = 'notebook';
-  const [mine, setMine] = useState(0);
-  const [ring, setRing] = useState<AudioContext | null>(null);
-  const [pieceI, setPiece] = useState(2);
+  namePage('The ringing room');
+  const [given] = useState(() => { const ctx = param('lesson', '0') === '1' ? handed : null; handed = null; return ctx; });
+  const [mine, setMine] = useState(given ? 2 : 0);
+  const [ring, setRing] = useState<AudioContext | null>(given);
   const [picking, setPicking] = useState(false);
-  const [tailOnly, setTailOnly] = useState(false);
-  const [prompts, setPrompts] = useState(true);
-  const [followOn, setFollowOn] = useState(true);
-  const [practice, setPractice] = useState(false);
-  const [lesson, setLesson] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [calls, setCalls] = useState(0);
+  const [setting, setSetting] = useState(false);
+  const [lesson, setLesson] = useState(!!given);
   const [tries, setTries] = useState(0);
+  const [room, setRoom] = useState(roomSettings);
+  const change = (v: Partial<RoomSettings>) => { const next = { ...room, ...v }; setRoom(next); try { localStorage.setItem(ROOM_KEY, JSON.stringify(next)); } catch { /* private browsing: kept for this visit only */ } };
   const where = useWhere();
   const bells = where?.bells ?? 6;
   const PIECES = piecesFor(bells), ROPES = ropesFor(bells);
-  const piece = Math.min(pieceI, PIECES.length - 1);
+  const [name, calls] = room.methods[bells] ?? ['', 0];
+  const known = PIECES.findIndex((p) => p.name === name);
+  const piece = known < 0 ? Math.min(2, PIECES.length - 1) : known;
+  const choose = (i: number, c: number) => change({ methods: { ...room.methods, [bells]: [PIECES[i].name, c] } });
   const [launch, setLaunch] = useState<AudioContext | null>(null);
   const launchRef = useRef<AudioContext | null>(null);
   launchRef.current = launch;
   useEffect(() => () => { if (launchRef.current && launchRef.current.state !== 'closed') void launchRef.current.close(); }, []);
-  if (ring) return <NotebookRinging key={tries} bells={bells} own={!!where?.own} rope={mine} ctx={ring} piece={piece} calls={calls} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
+  const learn = (ctx: AudioContext) => { setMine(2); setLesson(true); setRing(ctx); };
+  const notYet = () => { if (launch) void launch.close(); setLaunch(null); setMine(0); };
+  const ropes = () => { setRing(null); setLesson(false); setMine(0); };
+  const shut = () => { if (picking) setPicking(false); else if (setting) setSetting(false); else if (launch) notYet(); };
+  // Back closes the top board first, then ringing, and only then leaves the room.
+  useLayers(ring ? 1 : (launch || setting ? 1 : 0) + (picking ? 1 : 0), (to) => { if (picking) setPicking(false); if (to === 0) { if (ring) ropes(); if (launch) notYet(); setSetting(false); } });
+  useEscape(!ring && (picking || setting || !!launch), shut);
+  const { label, back } = useBack(where && !where.own ? { to: `#/notebook-tower?id=${where.id}`, label: where.place } : { to: '#/notebook', label: 'Horton' });
+  // While a board is open, only the top one can be reached by VoiceOver or the keyboard; closing it goes back to what opened it.
+  const depth = ring ? 0 : (launch ? 1 : 0) + (setting ? 1 : 0) + (picking ? 1 : 0);
+  const root = useRef<HTMLDivElement>(null);
+  const openers = useRef<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    const parts = [...(root.current?.children ?? [])] as HTMLElement[];
+    parts.forEach((e, i) => { e.inert = depth > 0 && i < parts.length - 1; });
+    const kept = openers.current;
+    if (depth > kept.length) { kept.push(document.activeElement as HTMLElement); parts[parts.length - 1]?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }
+    else if (depth < kept.length) { const to = kept[depth]; kept.length = depth; if (to?.isConnected) to.focus({ preventScroll: true }); }
+  }, [depth]);
+  if (ring) return <NotebookRinging key={tries} bells={bells} own={!!where?.own} rope={mine} ctx={ring} piece={piece} calls={calls} speed={room.speed} tailOnly={room.tailOnly} prompts={room.prompts} follow={room.follow} practice={room.practice} lesson={lesson} onStop={ropes} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
+  const p = PIECES[piece];
   return (
-    <div class="nb nc nc-ui-h nc-num-2 nc-col-3">
+    <div class="nb nc nc-ui-h nc-num-2 nc-col-3" ref={root}>
       <Defs />
+      <h1 class="nb-sr" tabIndex={-1}>The ringing room{where && `, ${where.place}`}</h1>
       <div class="nc-stage">
         <img class="nc-room" src={B + roomFor(bells)} alt={where?.own ? 'The ringing chamber at Horton' : 'A painted ringing chamber'} />
-        {ROPES.map((r) => (
-          <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => setMine(r.n)} data-tap="control" aria-pressed={mine === r.n} aria-label={`Rope ${r.n}${r.n === 1 ? ', the treble' : r.n === bells ? ', the tenor' : ''}`}>
+        {where && ROPES.map((r) => (
+          <button type="button" class={`nc-rope${mine === r.n ? ' is-mine' : ''}`} style={`left:${r.x}%;top:${r.top}%;--s:${r.s}`} onClick={() => { setMine(r.n); setLaunch(unlockedContext()); }} data-tap="control" aria-label={`Take rope ${r.n}${r.n === 1 ? ', the treble' : r.n === bells ? ', the tenor' : ''}`}>
             <span class="nc-clip"><span class="nc-cord"><span class="nc-line" /><img class="nc-sally" src={B + 'sally-room.svg'} alt="" /></span></span>
             <span class="nc-num">{r.n}</span>
           </button>
         ))}
       </div>
-      <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = where && !where.own ? `#/notebook-tower?id=${where.id}` : '#/notebook'; }}><span aria-hidden="true">←</span> {!where || where.own ? 'Horton' : where.place.length > 12 ? 'The church' : where.place}</button>
-      <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}>Contents</button>
-      <button type="button" class={`nc-ctl nc-learn${q('learn', '0') === '1' ? ' is-called' : ''}`} data-tap="control" onClick={() => { if (!mine) setMine(2); setLesson(true); setRing(unlockedContext()); }}>New to ringing? First lesson <span aria-hidden="true">→</span></button>
-      <p class="nc-ctl nc-prompt">{mine ? `You are on rope ${mine}` : 'Choose your rope'}</p>
-      {picking && (
-        <div class="nc-pick" role="dialog" aria-label="Choose what to ring">
-          <p class="nc-pick-h">What shall we ring?</p>
-          {PIECES.map((p, i) => (
-            <button type="button" class={`nc-pick-i${i === piece ? ' is-on' : ''}`} data-tap="control" aria-pressed={i === piece} onClick={() => { setPiece(i); setPicking(false); }}>{p.name}</button>
-          ))}
-          <div class="nc-pick-calls" role="radiogroup" aria-label="Calls">
-            <span class="nc-pick-sub">Calls</span>
-            {CALLS.map((c, i) => (
-              <button type="button" class={`nc-pick-i${i === calls ? ' is-on' : ''}`} data-tap="control" role="radio" aria-checked={i === calls} onClick={() => setCalls(i)}>{c}</button>
-            ))}
-          </div>
-          <p class="nc-pick-note">{calls === 0 ? 'A plain course: no calls.' : !PIECES[piece].method || PIECES[piece].name === 'Plain Hunt' ? `${PIECES[piece].name} has no calls.` : touchOf(PIECES[piece], calls) ? `A short touch: the conductor calls ${calls === 1 ? 'the bobs' : 'the bobs and singles'}.` : `No short touch of ${PIECES[piece].name} like that: the plain course is rung.`}</p>
-          <button type="button" class="nc-pick-i nc-pick-done" data-tap="control" onClick={() => setPicking(false)}>Done</button>
-        </div>
-      )}
+      <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={back} aria-label={label === 'Back' ? 'Back' : `Back to ${label}`}><span aria-hidden="true">←</span> <span class="nc-back-t">{label}</span></button>
+      <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={go('#/notebook-contents')}>Contents</button>
+      <button type="button" class={`nc-ctl nc-learn${param('lesson', '0') === '1' ? ' is-called' : ''}`} data-tap="control" onClick={() => learn(unlockedContext())}>New to ringing? First lesson <span aria-hidden="true">→</span></button>
+      <p class="nc-ctl nc-prompt">Choose your rope</p>
       <div class="nc-bar">
-        <div class="nc-opts">
-        <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${PIECES[piece].name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {PIECES[piece].name}{touchOf(PIECES[piece], calls) ? CALL_TAIL[calls] : ''}</button>
-        <button type="button" class="nc-ctl nc-speed" data-tap="control" aria-label={`Speed: ${SPEEDS[speed].name}. Tap to change`} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}><small>Speed</small> {SPEEDS[speed].name}</button>
-        <button type="button" class="nc-ctl nc-strokes" data-tap="control" aria-label={`Strokes: ${tailOnly ? 'tail end only, the teacher rings the sally' : 'both'}. Tap to change`} onClick={() => setTailOnly(!tailOnly)}><small>You ring</small> {tailOnly ? 'Tail end only' : 'Both strokes'}</button>
-        <button type="button" class="nc-ctl nc-prompts" data-tap="control" aria-pressed={prompts} aria-label={`Pull prompts ${prompts ? 'on' : 'off'}. Tap to change`} onClick={() => setPrompts(!prompts)}><small>Pull prompts</small> {prompts ? 'On' : 'Off'}</button>
-        <button type="button" class="nc-ctl nc-follow" data-tap="control" aria-pressed={followOn} aria-label={`Follow light ${followOn ? 'on' : 'off'}: it marks the bell you ring after. Tap to change`} onClick={() => setFollowOn(!followOn)}><small>Follow light</small> {followOn ? 'On' : 'Off'}</button>
-        <button type="button" class="nc-ctl nc-practice" data-tap="control" aria-pressed={practice} aria-label={`Practice ${practice ? 'on: the stay never breaks' : 'off: a second missed pull breaks the stay'}. Tap to change`} onClick={() => setPractice(!practice)}><small>Practice</small> {practice ? 'On, stay never breaks' : 'Off'}</button>
-        </div>
-        <button type="button" class="nc-ctl nc-ring" data-tap="control" onClick={() => setLaunch(unlockedContext())}>Ring with the band <span aria-hidden="true">→</span></button>
+        <button type="button" class="nc-ctl nc-method" data-tap="control" aria-label={`Method: ${p.name}. Tap to change`} onClick={() => setPicking(true)}><small>Method</small> {p.name}{touchOf(p, calls) ? CALL_TAIL[calls] : ''}</button>
+        <button type="button" class="nc-ctl nc-set" data-tap="control" onClick={() => setSetting(true)}>Settings</button>
       </div>
       {launch && where && (
         <RingLaunch where={where} ctx={launch} piece={piece} calls={calls} mine={mine} setMine={setMine} onMethod={() => setPicking(true)}
-          onGo={() => { if (mine === 1) sayBritish('Look to'); setRing(launch); setLaunch(null); }}
-          onClose={() => { void launch.close(); setLaunch(null); }} />
+          onGo={() => { if (mine === 1) sayBritish('Look to'); setRing(launch); setLaunch(null); }} onClose={notYet} />
       )}
+      {picking && <MethodBoard pieces={PIECES} piece={piece} calls={calls} choose={choose} close={() => setPicking(false)} />}
+      {setting && <SettingsBoard room={room} change={change} close={() => setSetting(false)} />}
     </div>
   );
 }
 
+/** An ivory board hung over the room. It closes by its own button, a tap outside, Escape or Back. */
+const Board = ({ title, wide, close, foot, children }: { title: string; wide?: boolean; close: () => void; foot?: preact.ComponentChildren; children: preact.ComponentChildren }) => {
+  return (
+    <div class="nc-veil" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div class={`nc-pick${wide ? ' is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+        <h2 class="nc-pick-h" tabIndex={-1}>{title}</h2>
+        {children}
+        <div class="nc-pick-foot">{foot}<button type="button" class="nc-pick-i nc-pick-done" data-tap="control" onClick={close}>Close</button></div>
+      </div>
+    </div>
+  );
+};
+
+/** What to ring, and whether the conductor calls. It stays open while he chooses, so he can see what each choice does. */
+function MethodBoard({ pieces, piece, calls, choose, close }: { pieces: Piece[]; piece: number; calls: number; choose: (i: number, calls: number) => void; close: () => void }) {
+  const p = pieces[piece], plain = !p.method || p.name === 'Plain Hunt';
+  return (
+    <Board title="What shall we ring?" close={close}>
+      <div class="nc-pick-list">
+        {pieces.map((x, i) => <button type="button" class={`nc-pick-i${i === piece ? ' is-on' : ''}`} data-tap="control" aria-pressed={i === piece} onClick={() => choose(i, calls)}>{x.name}</button>)}
+      </div>
+      <div class="nc-pick-calls" role="radiogroup" aria-label="Calls">
+        <span class="nc-pick-sub">Calls</span>
+        {CALLS.map((c, i) => <button type="button" class={`nc-pick-i${i === calls ? ' is-on' : ''}`} data-tap="control" role="radio" aria-checked={i === calls} onClick={() => choose(piece, i)}>{c}</button>)}
+      </div>
+      <p class="nc-pick-note" aria-live="polite">{calls === 0 ? 'A plain course: no calls.' : plain ? `${p.name} has no calls.` : touchOf(p, calls) ? `A short touch: the conductor calls ${calls === 1 ? 'the bobs' : 'the bobs and singles'}.` : `No short touch of ${p.name} like that: the plain course is rung.`}</p>
+    </Board>
+  );
+}
+
+/** How he likes to ring, all in one place, and remembered. */
+function SettingsBoard({ room, change, close }: { room: RoomSettings; change: (v: Partial<RoomSettings>) => void; close: () => void }) {
+  const line = (label: string, note: string, on: number, words: string[], set: (i: number) => void) => (
+    <div class="nc-set-row" role="radiogroup" aria-label={label}>
+      <span class="nc-set-l">{label} <small>{note}</small></span>
+      <span class="nc-set-o">{words.map((w, i) => <button type="button" class={`nc-pick-i${i === on ? ' is-on' : ''}`} data-tap="control" role="radio" aria-checked={i === on} onClick={() => set(i)}>{w}</button>)}</span>
+    </div>
+  );
+  return (
+    <Board title="Settings" wide close={close}>
+      <div class="nc-set-list">
+        {line('Speed', 'how fast the band rings', room.speed, SPEEDS.map((s) => s.name), (i) => change({ speed: i }))}
+        {line('You ring', 'the sally, the tail end', room.tailOnly ? 1 : 0, ['Both strokes', 'Tail end only'], (i) => change({ tailOnly: i === 1 }))}
+        {line('Pull prompts', 'a glow when to pull', room.prompts ? 0 : 1, ['On', 'Off'], (i) => change({ prompts: i === 0 }))}
+        {line('Follow light', 'marks the bell to follow', room.follow ? 0 : 1, ['On', 'Off'], (i) => change({ follow: i === 0 }))}
+        {line('Practice', 'the stay never breaks', room.practice ? 0 : 1, ['On', 'Off'], (i) => change({ practice: i === 0 }))}
+      </div>
+    </Board>
+  );
+}
 
 
 // What we know to be true about the tower he is ringing at. Nothing here is invented: gaps stay out.
@@ -278,16 +364,17 @@ const TOWER: Where = { id: '', place: 'Horton', county: 'Staffordshire', dedicat
 /** The tower whose room this is: Horton, or with ?tower=ID any six-bell tower in the list. null while the list opens.
  *  Another tower borrows the painted room and a general ring of six, and the opening board says so. */
 function useWhere(): Where | null {
-  const id = q('tower', '');
-  const [w, setW] = useState<Where | null>(id ? null : TOWER);
+  const id = param('tower', '');
+  const facts = (r: TowerRow): Where => ({ id, place: r[1], county: r[4], dedication: fullDedication(r[2]), bells: r[3], mine: isRang(rangIds(), id, onRecord(id, r)) ? 'You rang here' : '', own: false });
+  const [w, setW] = useState<Where | null>(() => { if (!id) return TOWER; const r = loadTowers.now()?.find((x) => x[0] === id); return r && r[3] >= 3 && r[3] <= 12 ? facts(r) : null; });
   useEffect(() => {
-    if (!id) return;
+    if (!id || w) return;
     let live = true;
     void loadTowers().then((rows) => {
       if (!live) return;
       const r = rows.find((x) => x[0] === id);
-      if (!r || r[3] < 3 || r[3] > 12) { location.hash = r ? `#/notebook-tower?id=${id}` : '#/notebook-counties'; return; }
-      setW({ id, place: r[1], county: r[4], dedication: fullDedication(r[2]), bells: r[3], mine: isRang(rangIds(), id, onRecord(id, r)) ? 'You rang here' : '', own: false });
+      if (!r || r[3] < 3 || r[3] > 12) { redirect(r ? `#/notebook-tower?id=${id}` : '#/notebook-counties'); return; }
+      setW(facts(r));
     });
     return () => { live = false; };
   }, []);
@@ -333,7 +420,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; cal
       <div class="rl-glow" aria-hidden="true" />
       <div class="rl-board">
         <p class="rl-kicker">{TOWER.place}, {TOWER.county}</p>
-        <h2 id="rl-h" class="rl-h">{TOWER.dedication}</h2>
+        <h2 id="rl-h" class="rl-h" tabIndex={-1}>{TOWER.dedication}</h2>
         {TOWER.mine && <p class="rl-mine"><span class="nb-tick" aria-hidden="true">✓</span> {TOWER.mine}</p>}
         {!TOWER.own && <p class="rl-kicker rl-plain">A painted room and a general ring of {TOWER.bells}, not this tower's own.</p>}
         <div class="rl-rule" aria-hidden="true"><i /><b /><i /></div>
@@ -343,7 +430,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; cal
         </div>
         <div class="rl-row rl-row-bells">
           <span class="rl-label">Your bell</span>
-          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2), '--per-tall': bells > 10 ? 4 : Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
+          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2), '--per-wide': bells === 7 ? 7 : bells === 8 ? 8 : Math.ceil(bells / 2), '--per-tall': bells > 10 ? 4 : Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
             {Array.from({ length: bells }, (_, i) => i + 1).map((b, i) => {
               const e = eff(b);
               return (
@@ -431,28 +518,28 @@ interface Eng {
 export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: number; ctx?: AudioContext; piece?: number; calls?: number; speed?: number; tailOnly?: boolean; prompts?: boolean; follow?: boolean; practice?: boolean; lesson?: boolean; onStop?: () => void; onRetry?: () => void }) {
   document.documentElement.dataset.skin = 'notebook';
   // The first lesson is rounds, slowly, in practice (the stay cannot break), with a coach board that explains each step.
-  const lesson = props.lesson ?? q('lesson', '0') === '1';
-  const bells = props.bells ?? +q('bells', '6');
-  const piece = pieceAt(bells, lesson ? 0 : props.piece ?? +q('piece', '2'));
+  const lesson = props.lesson ?? param('lesson', '0') === '1';
+  const bells = props.bells ?? +param('bells', '6');
+  const piece = pieceAt(bells, lesson ? 0 : props.piece ?? +param('piece', '2'));
   const ROPES = ropesFor(bells);
   const { tenorHz: TENOR_HZ, hum: HUM } = ringOf(bells, props.own ?? bells === 6);
-  const BEAT = SPEEDS[lesson ? 0 : props.speed ?? +q('speed', '1')].beat;
+  const BEAT = SPEEDS[lesson ? 0 : props.speed ?? +param('speed', '1')].beat;
   const m = piece.method;
-  const mine = props.rope ?? +q('rope', '3');
-  const prompts = props.prompts ?? q('prompts', '1') !== '0';
-  const followOn = props.follow ?? q('follow', '1') !== '0';
+  const mine = props.rope ?? +param('rope', '3');
+  const prompts = props.prompts ?? param('prompts', '1') !== '0';
+  const followOn = props.follow ?? param('follow', '1') !== '0';
   const [, redraw] = useState(0);
   const ref = useRef<Eng | null>(null);
   const pullRef = useRef<() => void>(() => {});
   if (!ref.current) {
-    const touch = lesson ? null : touchOf(piece, props.calls ?? +q('calls', '0'));
+    const touch = lesson ? null : touchOf(piece, props.calls ?? +param('calls', '0'));
     const course = touch ? touch.rows : m ? plainCourse(m) : [rounds(bells)];
     const body = m ? Array.from({ length: piece.times }, () => course.slice(1)).flat() : Array.from({ length: lesson ? LESSON_ROWS : 6 }, () => rounds(bells));
     const rows = ringRows(bells, body);
     ref.current = {
       rows, course, touch, strikes: strikeTimes(rows, BEAT), first: LEAD_IN, last: LEAD_IN - 1 + body.length, total: body.length,
       started: false, t0: 0, ctx: props.ctx ?? null, next: 0, sched: 0, row: 0, cueRow: 0,
-      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: q('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? q('tail', '0') === '1', tug: 0, snap: 0, stood: false, setRow: rows.length - 1, standing: false, vis: 0, at0: 0, away: false, warnAt: -99, standAt: -1, practice: lesson || (props.practice ?? q('practice', '0') === '1'),
+      up: Array(bells + 1).fill(false), struck: 0, call: '', fb: '', fbAt: 0, bloom: null, auto: param('auto', '0') === '1', rung: new Set(), done: false, mineAt: 0, mineFrom: 0, nowFor: -1, missed: null, broke: false, warnedAt: -99, tailOnly: props.tailOnly ?? param('tail', '0') === '1', tug: 0, snap: 0, stood: false, setRow: rows.length - 1, standing: false, vis: 0, at0: 0, away: false, warnAt: -99, standAt: -1, practice: lesson || (props.practice ?? param('practice', '0') === '1'),
     };
     const e0 = ref.current;
     e0.mineAt = e0.strikes.find((k) => k.bell === mine)!.t;
@@ -648,6 +735,7 @@ export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: n
   return (
     <div class={`nb nc nc-ui-h nc-col-3 nc-num-2 nr nr-fol-a${e.broke ? ' is-broke' : ''}`} onPointerDown={(ev) => { if (!(ev.target as Element).closest('button, .nc-pick')) pull(); }} onClickCapture={(ev) => { setTimeout(() => (ev.target as Element).closest<HTMLElement>('button')?.blur(), 0); }}>
       <Defs />
+      <h1 class="nb-sr">Ringing {piece.name}</h1>
       <div class="nc-stage">
         <img class="nc-room nr-soft" src={B + roomFor(bells)} alt="" />
         <div class="nr-wash" />
@@ -689,9 +777,9 @@ export function NotebookRinging(props: { bells?: number; own?: boolean; rope?: n
       )}
       <div class="nr-bar">
       <p class="nr-status">{piece.name}{e.touch ? ' touch' : ''} {m && <small>{e.row >= e.first && e.row <= e.last ? `change ${change} of ${e.total}` : 'rounds'}</small>}</p>
-      {!e.broke && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
-      {e.broke && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>Try again</button>}
-      <button type="button" class={`nc-ctl ${e.broke ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stand}>{e.done || !e.started || e.standing ? 'Back to the ropes' : 'Stand'}</button>
+      {!e.done && <button type="button" class="nc-ctl nr-auto" data-tap="control" aria-pressed={e.auto} onClick={() => { e.auto = !e.auto; redraw((n) => n + 1); }}>{e.auto ? 'I will ring it myself' : 'Ring my bell for me'}</button>}
+      {e.done && <button type="button" class="nc-ctl nc-ring nr-retry" data-tap="control" onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>{e.broke ? 'Try again' : 'Ring it again'}</button>}
+      <button type="button" class={`nc-ctl ${e.done ? '' : 'nc-ring '}nr-stop`} data-tap="control" onClick={stand}>{e.done || !e.started || e.standing ? 'Back to the ropes' : 'Stand'}</button>
       </div>
     </div>
   );

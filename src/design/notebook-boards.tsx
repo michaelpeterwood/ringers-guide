@@ -1,13 +1,15 @@
 // The record boards: the wall of his boards for a tower, and one board up close.
-import { RINGER, fullDedication, hisBell, isPeal, lengthName, longDate, type Rec } from './towers';
-import { Back, Page, TopNav, go, hashQuery, placeOf, useRecords, useTowers } from './notebook-pages';
+import { HORTON_ID, RINGER, firstPeal, fullDedication, hisBell, isPeal, kinds, lengthName, longDate, shortDate, towerHash, type Rec } from './towers';
+import { Entry, HOME, Page, hashQuery, placeOf, useRecords, useTowers } from './notebook-pages';
+import { TopNav, go, swap, usePlace } from './nav';
 
-const HORTON_ID = '13635';
 /** Which look a record takes: his peals cycle the four lettered boards; everything else is a paper card on oak. */
 const boardLook = (recs: Rec[], r: Rec) => (isPeal(r) ? `is-v${(recs.filter(isPeal).indexOf(r) % 4) + 1}` : 'is-card');
 const kindOf = (r: Rec) => lengthName(r).toLowerCase() || 'ringing of';
+const boardHash = (r: Rec, from: string) => `#/notebook-boards?p=${r.id}${from ? `&from=${from}` : ''}`;
 
-/** The wall of record boards: every performance on record for a tower (or all of them), small. Tap one to read it up close. */
+/** The wall of record boards: every performance on record for a tower (or all of them), small. Tap one to read it up close.
+ *  His first peal leads the page, wherever it is on the wall. */
 export function NotebookRecords() {
   const id = hashQuery('id');
   const towers = useTowers();
@@ -16,15 +18,24 @@ export function NotebookRecords() {
   const newest = (recs ?? []).filter((r) => !id || r.tower === id).reverse();
   const mine = [...newest.filter(isPeal), ...newest.filter((r) => !isPeal(r))];
   const place = id ? placeOf(towers, id) : '';
-  const peals = mine.filter(isPeal).length;
+  const first = firstPeal(recs);
+  const title = id ? 'Record boards' : 'Your ringing';
+  usePlace(!!recs);
   return (
-    <Page>
+    <Page name={title}>
       <section class="nb-left">
-        {id ? <TopNav to={id === HORTON_ID ? '#/notebook' : `#/notebook-tower?id=${id}`} label={place.length > 12 ? 'The church' : place || 'Back'} /> : <TopNav to="#/notebook" label="Horton" />}
-        <h1 class="np-title np-title-s np-title-xs">Record boards</h1>
+        <TopNav parent={id && place ? { to: towerHash(id), label: place } : HOME} />
+        <h1 class="np-title np-title-s np-title-xs" tabIndex={-1}>{title}</h1>
         {place && <p class="np-sub np-wrap">{place}</p>}
-        {recs && <p class="np-pencil np-count">{mine.length === 0 ? 'No ringing of yours is on record here yet.' : `${mine.length} ${mine.length === 1 ? 'board' : 'boards'}${peals ? `, ${peals} ${peals === 1 ? 'a peal' : 'of them peals'}` : ''}.`}</p>}
-        {mine.length > 0 && <p class="np-pencil np-wrap">Tap a board to read it up close.</p>}
+        {recs && <p class="np-pencil np-count">{mine.length ? `${kinds(mine)} on record. Tap a board to read it.` : 'No ringing of yours is on record here yet.'}</p>}
+        {first && (!id || id === first.tower) && (
+          <button type="button" class="np-first" data-tap="control" data-row={`first-${first.id}`} onClick={go(boardHash(first, id))}>
+            <span class="np-first-h"><span class="nb-tick" aria-hidden="true">✓</span> Your first peal</span>
+            <span>{placeOf(towers, first.tower)}, {shortDate(first.date)}</span>
+            <span class="np-first-go">See the board <span aria-hidden="true">→</span></span>
+          </button>
+        )}
+        {id && <div class="np-links"><Entry to="#/notebook-records">All your ringing</Entry></div>}
         <p class="np-pencil np-note">Copied from BellBoard, the Ringing World's record of performances.</p>
       </section>
       <section class="nb-right">
@@ -33,7 +44,7 @@ export function NotebookRecords() {
           {mine.map((r) => {
             const bell = hisBell(r);
             return (
-              <button type="button" class={`np-mini ${boardLook(recs!, r)}`} data-tap="control" onClick={go(`#/notebook-boards?p=${r.id}${id ? `&from=${id}` : ''}`)} aria-label={`${kindOf(r)} ${r.method}, ${longDate(r.date)}${id ? '' : `, ${placeOf(towers, r.tower)}`}. Open the board`}>
+              <button type="button" class={`np-mini ${boardLook(recs!, r)}`} data-tap="control" data-row={r.id} onClick={go(boardHash(r, id))} aria-label={`${kindOf(r)} ${r.method}, ${longDate(r.date)}${id ? '' : `, ${placeOf(towers, r.tower)}`}. Open the board`}>
                 <span class="m-s">{r.date.slice(0, 4)}{!id && ` · ${placeOf(towers, r.tower)}`}</span>
                 <span class="m-i">{kindOf(r)}</span>
                 <span class="m-l">{r.method}</span>
@@ -61,22 +72,23 @@ export function NotebookBoards() {
   const top = r ? Math.max(...r.band.map((x) => Number(x[0]) || 0)) : 0;
   const conductor = r?.band.find((x) => x[2])?.[1];
   const h = r ? Math.floor(r.mins / 60) : 0, m = r ? r.mins % 60 : 0;
-  const tail = from ? `&from=${from}` : '';
+  // Stepping along the wall replaces the board, so Back still leads to the wall and not through every board he read.
   const step = (x: Rec, label: string, back: boolean) => (
-    <button type="button" class="np-entry" data-tap="control" onClick={go(`#/notebook-boards?p=${x.id}${tail}`)}>
+    <button type="button" class="np-entry" data-tap="control" onClick={() => swap(boardHash(x, from), back ? 'back' : 'in')}>
       {back && <span aria-hidden="true">←</span>}<span>{label} <small>{x.date.slice(0, 4)}</small></span>{!back && <span aria-hidden="true" class="np-arrow">→</span>}
     </button>
   );
   return (
-    <Page>
+    <Page name="Record board">
       <section class="nb-left">
-        {r ? <TopNav to={`#/notebook-records?id=${from || r.tower}`} label="All the boards" /> : <Back />}
-        <h1 class="np-title np-title-s">Record board</h1>
+        <TopNav parent={r ? { to: `#/notebook-records${from ? `?id=${from}` : ''}`, label: from ? 'Record boards' : 'Your ringing' } : HOME} />
+        <h1 class="np-title np-title-s" tabIndex={-1}>Record board</h1>
         <p class="np-sub np-wrap">Lettered from the BellBoard record.</p>
         {r && i >= 0 && (
           <div class="np-step">
             {i > 0 && step(wall[i - 1], 'Earlier', true)}
             {i < wall.length - 1 && step(wall[i + 1], 'Later', false)}
+            {t && <Entry to={towerHash(r.tower)}>{t[1]}</Entry>}
           </div>
         )}
         {r?.note && <p class="np-pencil np-note np-wrap">{r.note}</p>}
@@ -101,4 +113,3 @@ export function NotebookBoards() {
     </Page>
   );
 }
-

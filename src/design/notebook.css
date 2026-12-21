@@ -878,3 +878,174 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .np-wall.is-few .m-s,.np-wall.is-few .m-i,.np-wall.is-few .m-me{font-size:20px}.np-wall.is-few .m-l{font-size:26px}
 }
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.np-mini .m-s,.np-mini .m-i,.np-mini .m-me{font-size:18px}.np-mini .m-l{font-size:23px}}
+
+/* ==== Finding his way (21 Dec) ==== */
+.nb .nb-link{min-height:60px}
+.nb-nav{gap:20px;flex:none}
+.nb .nb-back{min-width:0;flex:0 1 auto}
+.nb .nb-back .nb-u{min-width:0;white-space:normal}
+.nb .nb-back-t{display:block;max-width:12em;white-space:normal;text-align:left;line-height:1;padding-right:.12em;text-wrap:balance}
+.nb-link .nb-u{white-space:nowrap}
+.nb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nb h2{margin:0;font-weight:700}
+/* Headings in a list and in Contents */
+.nb h2.np-head{margin:14px 0 0 !important;font-size:30px;line-height:1.15;color:#3f3a35}
+.np-index>h2.np-head:first-child{margin-top:0 !important}
+.nb .np-links{margin-top:12px;display:flex;flex-direction:column}
+.nb .np-links .np-entry{min-height:64px;font-size:36px}
+/* Contents: three groups on one page */
+.np .np-title-toc{font-size:84px;margin-top:0}
+.np-toc{margin-top:0}
+.nb .np-toc .np-entry{min-height:60px;font-size:38px;border-bottom-width:1.5px !important}
+.nb .np-toc .np-entry small{font-size:28px}
+.np-toc .np-entry .nb-mark-i{width:58px;height:50px}
+/* The way on, at the foot of a tower's page */
+.nb .nb-foot{flex:none;min-height:60px;font-size:30px;margin-top:auto;color:#1d1916;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A tower's page has to hold up to three rows, his tick and the way on */
+.nt .nb-row{min-height:66px;max-height:104px}
+.nt .np-rang{margin-top:8px;min-height:60px;padding:0 .5em;font-size:32px}
+.nt .nb-left>*{flex-shrink:0}
+.nt .nb-left>.nb-row{flex-shrink:1}
+.nb-left .np-rang + .nb-row,.nb-left .nb-info + .nb-row{border-top:0 !important}
+.nb-plate-wait{aspect-ratio:3/2.32;background:#e6dcc6}
+/* A tick goes on like an ink stamp */
+.np-rang.is-on .nb-tick{display:inline-block;animation:tick-stamp .3s cubic-bezier(.23,1,.32,1) both}
+@keyframes tick-stamp{0%{opacity:0;transform:scale(1.9) rotate(-14deg)}60%{opacity:1;transform:scale(.92)}100%{transform:none}}
+/* His first peal, at the head of his records */
+.nb .np-first{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:18px;padding:16px 20px 14px;font-size:34px;line-height:1.15;color:#1d1916;background:rgba(244,227,176,.55);border:2px solid #8a6a1a;border-radius:4px;transform:rotate(-.6deg)}
+.np-first-h{font-size:46px;color:#523a09}
+.np-first-go{margin-top:6px;font-size:32px;border-bottom:2.5px solid #1d1916}
+/* The map of the towers he rang at */
+.np-dots{flex:1;min-height:0;margin-top:8px;display:flex;justify-content:center}
+.np-dots svg{width:100%;height:100%}
+.np-dots text{font-family:var(--nb-serif);font-weight:700;font-style:italic}
+.np .np-title-rang{font-size:72px}
+.nb .np-letter{text-align:center;display:grid;place-items:center}
+
+/* ---- The ringing room: a rope opens the board; one board of settings ---- */
+.nc-back-t{display:inline-block;max-width:9em;white-space:normal;text-align:left;line-height:1.05;vertical-align:middle;text-wrap:balance}
+.nb.nb .nc-bar{justify-content:flex-start}
+.nb.nc-ui-h.nc-col-3 .nc-prompt{font-size:36px}
+.nc-veil{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:rgba(28,18,10,.45);animation:pg-fade .15s ease-out both}
+.nb .nc-veil .nc-pick{position:relative;left:auto;top:auto;transform:none;display:flex;flex-direction:column;gap:10px;max-height:94%;max-width:94%;overflow:hidden}
+.nb .nc-pick-list{grid-template-columns:repeat(2,minmax(0,1fr));padding-right:18px}
+.nc-pick-list .nc-pick-i{white-space:normal;line-height:1.1}
+@media (min-width:1101px),(orientation:landscape) and (min-height:501px){.nb .nc-veil .nc-pick{width:900px}.nc-pick .nc-pick-note{font-size:24px}}
+.nc-pick h2.nc-pick-h{font-size:32px;outline:none}
+.nc-pick-list{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;overflow-y:auto;min-height:0;flex:0 1 auto;overscroll-behavior:contain}
+.nc-pick .nc-pick-calls,.nc-pick .nc-pick-note,.nc-pick .nc-pick-foot,.nc-pick h2{flex:none}
+.nc-pick-foot{display:flex;justify-content:center}
+.nc-pick-note{min-height:1.3em}
+.nc-set-list{display:flex;flex-direction:column;overflow-y:auto;min-height:0}
+.nc-set-row{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:8px 0;border-top:1.5px solid #b9a37c}
+.nc-set-l{font-size:28px;font-weight:700}
+.nc-set-l small{display:block;font-size:24px;font-weight:500;color:#3f3a35}
+.nc-set-o{display:flex;gap:10px;flex:none}
+.nb .nc-pick-i{text-align:center}
+.nc-pick-list .nc-pick-i{text-align:left}
+/* The starting board is there at once: it drops the last little way onto its nail and sways to rest. The bells nod as they greet him. */
+.rl{animation-duration:.18s}
+.rl-board{animation:rl-hang .3s cubic-bezier(.2,.8,.25,1) both}
+@keyframes rl-hang{0%{opacity:0;transform:translateY(-34px) rotate(-1.6deg)}60%{opacity:1;transform:translateY(0) rotate(.7deg)}100%{transform:none}}
+.nb .rl-bell{animation:none}
+.rl-bell-g{transform-origin:50% 0;animation:rl-nod .5s ease-in-out both;animation-delay:calc(.35s + var(--i) * .2s)}
+@keyframes rl-nod{0%,100%{transform:none}30%{transform:rotate(14deg)}65%{transform:rotate(-9deg)}}
+/* The bell he follows: the cool glow stays on its sally, and its number is dark on a pale disc so it can always be read.
+   Every number has a dark rim, so it stays clear when a sally rises behind it. */
+.nc-num-2 .nc-num{text-shadow:0 0 2px #1a0f08,1.5px 0 0 #1a0f08,-1.5px 0 0 #1a0f08,0 1.5px 0 #1a0f08,0 -1.5px 0 #1a0f08,0 0 10px rgba(20,10,4,.9);z-index:3}
+.nr.nr-fol-a .nc-rope.is-follow .nc-num{font-size:calc(30px*var(--s) + 14px);color:#141d2b;background:#f7fbff;border-radius:50%;min-width:1.5em;line-height:1.5;text-shadow:none;box-shadow:0 0 0 2.5px #1a0f08,0 0 12px 5px rgba(215,230,255,.9)}
+@media (prefers-reduced-motion:reduce){.rl-bell-g,.np-rang.is-on .nb-tick,.nc-veil{animation:none}.rl-board{animation:none}}
+
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nb .nb-link{min-height:48px}
+  .nb h2.np-head{font-size:21px}
+  .nb .np-links .np-entry{min-height:60px;font-size:26px}
+  .np .np-title-toc{font-size:52px}
+  .nb .np-toc .np-entry{min-height:60px;font-size:27px}
+  .nb .np-toc .np-entry small{font-size:20px}
+  .np-toc .np-entry .nb-mark-i{width:46px;height:40px}
+  .nb .nb-foot{font-size:22px;min-height:60px;white-space:normal}
+  .nt .nb-row{max-height:none;min-height:70px}
+  .nt .np-rang{font-size:24px;margin-top:10px}
+  .nt .nb-go{height:96px;margin:34px 0 30px}
+  .nb .np-first{font-size:23px;padding:12px 14px}
+  .np-first-h{font-size:30px}.np-first-go{font-size:23px}
+  .np-dots{height:300px;flex:none}
+  .np .np-title-rang{font-size:46px}
+  .nb.nc-ui-h.nc-col-3 .nc-prompt{font-size:26px}
+  .nc-back-t{max-width:7.5em}
+  .nc-pick h2.nc-pick-h{font-size:24px}
+  .nb .nc-pick-list{grid-template-columns:1fr;gap:6px;padding-right:0}
+  .nb .nc-veil .nc-pick{width:92%;padding:14px 16px}
+  .nc-set-row{flex-direction:column;align-items:stretch;gap:6px;padding:7px 0}
+  .nc-set-l{font-size:20px}.nc-set-l small{display:inline;font-size:18px;margin-left:.3em}
+  .nc-set-o{gap:6px}.nc-set-o .nc-pick-i{flex:1 1 0;padding:0 .2em}
+  .nr.nr-fol-a .nc-rope.is-follow .nc-num{font-size:calc(20px + 20px*var(--s))}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .nb.nc-ui-h .nc-ctl,.nb.nb .nr-bar>.nc-ctl,.nb .nc-pick-i,.nb .rl-method{min-height:48px}
+  .nb .nc-veil .nc-pick{width:min(640px,94%);padding:10px 16px}
+  .nb .nc-pick-list{grid-template-columns:1fr 1fr}
+  .nc-pick-calls{flex-wrap:nowrap}
+  .nc-pick .nc-pick-sub{flex:none}
+  .nc-set-row{flex-direction:row;align-items:center;gap:12px;padding:3px 0}
+  .nc-set-o{flex:none}.nc-set-o .nc-pick-i{padding:0 .8em}
+  .nr.nr-fol-a .nc-rope.is-follow .nc-num{font-size:52px}
+}
+
+/* ---- Clear of the cloth, and room for the sally ---- */
+.nb-bells{flex:0 1 auto;min-width:0;max-width:78%}
+.nb .np-rang small{display:inline-block;margin-left:.2em}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nb:not(.nc) .nb-left,.nb:not(.nc) .nb-right{margin:0 24px 0 40px}
+  /* The picture is as wide as two pages and as tall as this one, so the cloth edge keeps its width however long the page is. */
+  .nb:not(.nc){padding-top:28px;background-size:210% 100% !important;background-repeat:no-repeat}
+  .nt .np-rang{font-size:23px;line-height:1.1;padding:6px .6em;text-align:left}
+  .nt .nb-go{height:92px;margin:42px 0 44px}
+  .nt .nb-sally{top:-36%;height:172%}
+  .nb .nc-bar{flex-direction:row;align-items:stretch;gap:8px}
+  .nb.nb .nc-bar .nc-ctl{min-height:60px;flex:none}
+  .nb.nb .nc-bar .nc-ctl:first-child{flex:1 1 auto;white-space:normal;text-align:left;line-height:1.1}
+}
+/* A phone on its side: the open book lies flat, name on the left page, "Look to" on the right, then the ways on in pairs. */
+@media (max-height:500px) and (orientation:landscape){
+  .nb:not(.nc):not(:has(.np-index)){background-size:100% 100% !important;padding-top:20px}
+  .nt .nb-left{display:grid;grid-template-columns:1fr 1fr;column-gap:68px;align-content:start}
+  .nt .nb-left>.nb-nav,.nt .nb-left>.nb-foot{grid-column:1/-1}
+  .nt .nb-left>h1,.nt .nb-left>.nb-ded,.nt .nb-left>.nb-info,.nt .nb-left>.np-rang{grid-column:1}
+  .nt .nb-title svg{width:62%}
+  .nt .nb-left>.np-rang{justify-self:start}
+  .nt .nb-go{grid-column:2;grid-row:2/6;align-self:center;height:104px;margin:0}
+  .nt .nb-left>.nb-soon{grid-column:2;grid-row:2/6;align-self:center}
+  .np-toc{display:grid;grid-template-columns:1fr 1fr;column-gap:68px}
+  .nb.nb .nc-bar .nc-ctl:first-child{flex:none}
+}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb .nb-facts{flex-wrap:wrap;row-gap:6px}}
+
+/* Names of two lines keep clear of the red line inside their board; words on the painting never take a tap meant for a rope. */
+.nb.nc-ui-h .nc-back,.nb.nc-ui-h .nc-method,.nb.nc-ui-h .nr-bar>.nc-ctl{padding-top:11px;padding-bottom:11px;line-height:1.05}
+.nb .nc-prompt{pointer-events:none}
+.nb .nb-facts{font-size:34px}
+@media (min-width:1101px),(orientation:landscape) and (min-height:501px){.nb .rl-bells.is-many .rl-bell{width:auto;flex:0 0 calc(100% / var(--per-wide) - 8px);max-width:96px}.nb .rl-bells.is-many{gap:4px 8px;width:100%}}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nb .nb-facts{font-size:22px}
+  .nb.nc-ui-h .nc-back,.nb.nc-ui-h .nc-method,.nb.nc-ui-h .nr-bar>.nc-ctl{padding-top:9px;padding-bottom:9px}
+  .nb .np-entry{white-space:normal;text-align:left}
+  .np-entry small{display:inline-block}
+  .nb .nb-go-t{font-size:calc(58px / var(--tz,1))}
+}
+/* A phone on its side: every bell in one row, so "Take hold" is always in view. */
+@media (max-height:500px) and (orientation:landscape){
+  .nb .rl-board{width:min(780px,96%);padding:6px 16px 8px}
+  .nb .rl-bells.is-many{flex-wrap:nowrap;gap:2px}
+  .nb .rl-bells.is-many .rl-bell{flex:1 1 0;min-width:48px;min-height:60px}
+  .rl-kicker.rl-plain{margin-top:0}
+}
+
+/* The wall of boards grows with its words, so a long place name never runs over a frame. */
+.np-wall{grid-auto-rows:max-content}
+.np-wall .np-mini{height:100%}
+.nb .np-note{line-height:1.15}
+@media (max-width:1100px) and (orientation:portrait){.nb.nc-ui-h .nc-back{padding-top:6px;padding-bottom:6px}.nb .nc-learn{top:80px}.nb.nc-ui-h.nc-col-3 .nc-prompt{top:134px}}
+.nb h2:focus{outline:none}
+@media (max-width:500px) and (orientation:portrait){.nb .rl-actions{gap:6px}.nb .rl-go{font-size:22px;padding:0 .8em}}
