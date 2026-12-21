@@ -1,7 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PLAIN_HUNT_MINOR, LEAD_IN, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
+import { PLAIN_HUNT_MINOR, LEAD_IN, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { MINOR } from './methods';
 import './notebook.css';
 
@@ -229,7 +229,7 @@ function RingLaunch(props: { ctx: AudioContext; piece: number; mine: number; set
     if (greeted.has(ctx)) return;
     greeted.add(ctx);
     const t = ctx.currentTime + 0.35;
-    for (let b = 1; b <= bells; b++) ringBell(ctx, nominalHz(b, bells, TENOR_HZ), t + (b - 1) * 0.2, 0.32);
+    for (let b = 1; b <= bells; b++) ringBell(ctx, nominalHz(b, bells, TENOR_HZ), t + (b - 1) * 0.2, 0.32, HUM);
   }, []);
   const eff = (b: number) => (p.method ? effortFor(p.method, b) : null);
   const chosen = mine ? eff(mine) : null;
@@ -257,7 +257,7 @@ function RingLaunch(props: { ctx: AudioContext; piece: number; mine: number; set
               return (
                 <button type="button" role="radio" aria-checked={mine === b} class={`rl-bell${mine === b ? ' is-on' : ''}`} style={`--i:${i}`} data-tap="control"
                   aria-label={`Bell ${b}${b === 1 ? ', the treble' : b === bells ? ', the tenor' : ''}${e ? `: ${e.words}` : ''}`}
-                  onClick={() => { props.setMine(b); ringBell(ctx, nominalHz(b, bells, TENOR_HZ), ctx.currentTime, 0.45); }}>
+                  onClick={() => { props.setMine(b); ringBell(ctx, nominalHz(b, bells, TENOR_HZ), ctx.currentTime, 0.45, HUM); }}>
                   <BellGlyph n={b} of={bells} />
                   <b>{b}</b>
                   {e && <span class={`rl-pips l${e.level}`} aria-hidden="true"><i /><i /><i /></span>}
@@ -288,7 +288,9 @@ export function unlockedContext(): AudioContext {
 }
 
 const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '6ths place'];
-const TENOR_HZ = 830.61;    // G sharp, Horton's tenor note
+// Horton's ring, set from its tenor as recorded: 8-0-23 in G sharp.
+export const HORTON = ringFor(6, 'G#', '8-0-23');
+const TENOR_HZ = HORTON.tenorHz, HUM = HORTON.hum;
 // What can be rung. Rounds and Plain Hunt come first, then the methods.
 const PIECES: { name: string; method: Method | null; times: number }[] = [
   { name: 'Rounds', method: null, times: 0 },
@@ -377,7 +379,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
         const s = e.strikes[e.sched++];
         const when = e.at0 + s.t;
         // A strike already well past (the screen stalled) is dropped rather than piled up with the others.
-        if ((s.bell !== mine || e.auto || (e.tailOnly && s.hand)) && e.ctx && when > e.ctx.currentTime - 0.05) ringBell(e.ctx, nominalHz(s.bell, bells, TENOR_HZ), Math.max(when, e.ctx.currentTime), 0.4);
+        if ((s.bell !== mine || e.auto || (e.tailOnly && s.hand)) && e.ctx && when > e.ctx.currentTime - 0.05) ringBell(e.ctx, nominalHz(s.bell, bells, TENOR_HZ), Math.max(when, e.ctx.currentTime), 0.4, HUM);
       }
       // A rope moves before its bell speaks: the pull swings the bell, which strikes a moment later.
       // So the band's ropes move ROPE_LEAD beats ahead of their sound, as a ringer following them would see.
@@ -463,7 +465,7 @@ export function NotebookRinging(props: { rope?: number; ctx?: AudioContext; piec
     e.rung.add(best.row);
     e.up[mine] = best.hand;          // handstroke sends the sally up; backstroke brings it down
     if (e.nowFor === best.row) e.nowFor = -1;
-    ringBell(e.ctx, nominalHz(mine, bells, TENOR_HZ), e.ctx.currentTime, 0.5);
+    ringBell(e.ctx, nominalHz(mine, bells, TENOR_HZ), e.ctx.currentTime, 0.5, HUM);
     const d = (t - best.t) / BEAT;
     e.fb = d < -0.5 ? 'Early' : d > 0.5 ? 'Late' : '';
     // A watercolour bloom round the end he pulled: sage when true, ochre when a little out, muted russet when well out.

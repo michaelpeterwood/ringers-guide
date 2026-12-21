@@ -1,12 +1,12 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { B, Defs, House, Scribble, unlockedContext } from './notebook';
+import { B, Defs, HORTON, House, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
 
 const BEAT = 0.6;
-const TENOR_HZ = 830.61; // G sharp, Horton's tenor note
+const TENOR_HZ = HORTON.tenorHz;
 
 const Back = () => (
   <nav class="nb-nav">
@@ -50,7 +50,7 @@ export function NotebookListen() {
       while (s.sched < s.strikes.length && s.strikes[s.sched].t < t + 0.25) {
         const k = s.strikes[s.sched++];
         const when = s.at0 + k.t;
-        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, 6, TENOR_HZ), Math.max(when, s.ctx.currentTime), 0.4);
+        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, 6, TENOR_HZ), Math.max(when, s.ctx.currentTime), 0.4, HORTON.hum);
       }
       while (s.next < s.strikes.length && s.strikes[s.next].t <= t) { const k = s.strikes[s.next++]; s.row = k.row; s.pos = k.pos; changed = true; }
       if (s.next >= s.strikes.length && t > s.strikes[s.strikes.length - 1].t + 1.5) { stop(); return; }

@@ -1,10 +1,12 @@
 // Screen checks for the notebook app. For every page at five screen sizes it confirms: no text under 18 points,
-// no tap target under 44 points, no page wider than the screen, and no two controls overlapping.
+// no tap target under 44 points, no page wider than the screen, and no two controls overlapping. Phones and the
+// upright iPad are also checked at the largest text setting.
 // Run after `vite build`: node scripts/check-screens.mjs
 import { preview } from 'vite';
 import { chromium } from 'playwright-core';
 
-const SIZES = [[1180, 820, 'iPad'], [1024, 768, 'older iPad'], [1366, 1024, 'large iPad'], [820, 1180, 'upright iPad'], [390, 844, 'iPhone'], [844, 390, 'sideways iPhone']];
+const SIZES = [[1180, 820, 'iPad'], [1024, 768, 'older iPad'], [1366, 1024, 'large iPad'], [820, 1180, 'upright iPad'], [390, 844, 'iPhone'], [844, 390, 'sideways iPhone'],
+  [390, 844, 'iPhone at the largest text', 1.3], [820, 1180, 'upright iPad at the largest text', 1.3]];
 const ROUTES = ['notebook', 'notebook-contents', 'notebook-county', 'notebook-listen', 'notebook-boards', 'notebook-church', 'notebook-chamber'];
 
 const server = await preview({ preview: { port: 4180, strictPort: false }, logLevel: 'silent' });
@@ -52,7 +54,7 @@ function inPage() {
   return { out, n };
 }
 
-for (const [width, height, device] of SIZES) {
+for (const [width, height, device, text] of SIZES) {
   const page = await browser.newPage({ viewport: { width, height } });
   const check = async (what) => {
     const { out, n } = await page.evaluate(inPage);
@@ -60,7 +62,7 @@ for (const [width, height, device] of SIZES) {
     for (const f of out) failures.push(`${device} ${width}x${height}, ${what}: ${f}`);
   };
   for (const route of ROUTES) {
-    await page.goto(`${base}#/${route}`);
+    await page.goto(`${base}#/${route}${text ? `?text=${text}` : ''}`);
     await page.reload();
     await page.waitForSelector('.nb');
     await page.waitForTimeout(400);

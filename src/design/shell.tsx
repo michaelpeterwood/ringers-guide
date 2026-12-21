@@ -18,6 +18,26 @@ const PAGES: Record<string, () => JSX.Element> = {
 };
 export const isNotebook = (hash: string) => hash.split('?')[0] in PAGES;
 
+/**
+ * The device's Larger Text setting, as a factor from 1 to 1.3. Safari on iPhone and iPad reports it through the
+ * system body font, which is 17 points at the standard setting. Elsewhere this is 1. "?text=1.3" forces it for checks.
+ * It enlarges the notebook pages where they flow (phones and an upright iPad). The wide stage already fills the
+ * screen, and the ringing room keeps its own sizes.
+ */
+export function textScale(): number {
+  const forced = +(new URLSearchParams(location.hash.split('?')[1] ?? '').get('text') ?? '');
+  let k = forced;
+  if (!(k > 0)) {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden';
+    if (!probe.style.font) return 1;   // not a browser that knows the system body font
+    document.body.appendChild(probe);
+    k = parseFloat(getComputedStyle(probe).fontSize) / 17;
+    probe.remove();
+  }
+  return Math.min(1.3, Math.max(1, Math.round(k * 20) / 20)) || 1;
+}
+
 /** Wraps the app in the scaled stage and shows the page for the current address, switching pages without a reload. */
 export function startNotebook(app: HTMLElement): void {
   const fit = document.createElement('div');
@@ -25,6 +45,7 @@ export function startNotebook(app: HTMLElement): void {
   app.replaceWith(fit);
   fit.appendChild(app);
   document.documentElement.classList.add('nb-shell');
+  document.documentElement.style.setProperty('--tz', String(textScale()));
   const size = () => {
     if (matchMedia(PHONE).matches) { fit.style.transform = ''; return; }
     const k = Math.min(innerWidth / 1180, innerHeight / 820);

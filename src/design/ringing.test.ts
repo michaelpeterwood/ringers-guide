@@ -153,3 +153,26 @@ describe('effort on every method and bell', () => {
     });
   }
 });
+
+import { hundredweight, noteHz, ringFor } from './ringing';
+describe("a tower's ring from its tenor", () => {
+  it('reads the note and the weight', () => {
+    expect(noteHz('G#')).toBeCloseTo(830.61, 1);
+    expect(noteHz('Ab')).toBeCloseTo(noteHz('G#'), 6);
+    expect(noteHz('A')).toBeCloseTo(880, 6);
+    expect(() => noteHz('H')).toThrow();
+    expect(hundredweight('8-0-23')).toBeCloseTo(8.205, 3);
+    expect(hundredweight('12')).toBe(12);
+  });
+  it('Horton: six bells, G sharp, and a hum close to the reference length', () => {
+    const r = ringFor(6, 'G#', '8-0-23');
+    expect(r.bells).toBe(6);
+    expect(r.tenorHz).toBeCloseTo(830.61, 1);
+    expect(r.hum).toBeCloseTo(1.01, 2);
+  });
+  it('heavier tenors hum longer, within limits', () => {
+    expect(ringFor(8, 'E', '16-0-0').hum).toBeGreaterThan(ringFor(6, 'G#', '8-0-23').hum);
+    expect(ringFor(12, 'C', '82-0-0').hum).toBe(1.6);
+    expect(ringFor(4, 'C', '2-0-0').hum).toBe(0.7);
+  });
+});

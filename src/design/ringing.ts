@@ -56,6 +56,29 @@ export function nominalHz(bell: number, bells: number, tenorHz: number): number 
   return tenorHz * 2 ** (major[bells - bell] / 12);
 }
 
+/**
+ * A tower's ring, worked out only from what is recorded of its tenor: its note and its weight.
+ * Still a sound made in code, not the tower's own bells.
+ */
+export type Ring = { bells: number; tenorHz: number; hum: number };
+const NOTES: Record<string, number> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+/** The tenor's strike note as a pitch. Placed in the octave above the C over middle C, which suits light rings (an assumption). */
+export function noteHz(note: string): number {
+  const n = NOTES[note];
+  if (n === undefined) throw new Error(`Unknown note ${note}`);
+  return 440 * 2 ** ((n - 9) / 12 + 1);
+}
+/** A bell weight written the traditional way, "cwt-qr-lb", in hundredweight. */
+export function hundredweight(weight: string): number {
+  const [cwt, qr = 0, lb = 0] = weight.split('-').map(Number);
+  return cwt + qr / 4 + lb / 112;
+}
+/** How long the ring hums on, set from the tenor's weight: 1 for an 8 cwt tenor, longer for heavier, within sensible limits. */
+export function ringFor(bells: number, tenorNote: string, tenorWeight: string): Ring {
+  const hum = Math.min(1.6, Math.max(0.7, (hundredweight(tenorWeight) / 8) ** (1 / 3)));
+  return { bells, tenorHz: noteHz(tenorNote), hum: Math.round(hum * 100) / 100 };
+}
+
 const PARTIALS: [number, number, number][] = [
   [0.25, 0.22, 3.2], // hum
   [0.5, 0.42, 2.2],  // prime
@@ -66,7 +89,7 @@ const PARTIALS: [number, number, number][] = [
   [2, 0.1, 0.4],     // octave nominal
 ];
 // Each bell is rendered once into a sound buffer, then every strike is one cheap buffer play (light on an old iPad).
-const rendered = new WeakMap<BaseAudioContext, Map<number, AudioBuffer | 'pending'>>();
+const rendered = new WeakMap<BaseAudioContext, Map<string, AudioBuffer | 'pending'>>();
 // Every live sound goes through one limiter, so six bells sounding together never clip the output.
 const buses = new WeakMap<BaseAudioContext, AudioNode>();
 function bus(ctx: BaseAudioContext): AudioNode {
@@ -101,21 +124,23 @@ export function missBreaksStay(practice: boolean, setting: boolean, rowsSinceWar
   return !practice && (setting || rowsSinceWarning <= 12);
 }
 
-function renderBell(ctx: AudioContext, nominal: number): void {
+function renderBell(ctx: AudioContext, nominal: number, hum: number): void {
   if (typeof OfflineAudioContext === 'undefined') return;
   const map = rendered.get(ctx) ?? new Map();
   rendered.set(ctx, map);
-  if (map.has(nominal)) return;
-  map.set(nominal, 'pending');
-  const off = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * 3.3), ctx.sampleRate);
-  synthBell(off, nominal, 0, 1);
-  off.startRendering().then((buf) => map.set(nominal, buf), () => map.delete(nominal));
+  const key = `${nominal}/${hum}`;
+  if (map.has(key)) return;
+  map.set(key, 'pending');
+  const off = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * (3.2 * hum + 0.1)), ctx.sampleRate);
+  synthBell(off, nominal, 0, 1, hum);
+  off.startRendering().then((buf) => map.set(key, buf), () => map.delete(key));
 }
-function synthBell(ctx: BaseAudioContext, nominal: number, when: number, volume: number): void {
+function synthBell(ctx: BaseAudioContext, nominal: number, when: number, volume: number, hum: number): void {
   const out = ctx.createGain();
   out.gain.value = volume;
   out.connect(bus(ctx));
-  for (const [ratio, level, decay] of PARTIALS) {
+  for (const [ratio, level, d] of PARTIALS) {
+    const decay = d * hum;   // a heavier ring hums on for longer
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.frequency.value = nominal * ratio;
@@ -128,8 +153,8 @@ function synthBell(ctx: BaseAudioContext, nominal: number, when: number, volume:
 }
 
 /** One synthesised bell strike from its main partials. A stand-in until real recordings exist. */
-export function ringBell(ctx: AudioContext, nominal: number, when: number, volume = 0.5): void {
-  const buf = rendered.get(ctx)?.get(nominal);
+export function ringBell(ctx: AudioContext, nominal: number, when: number, volume = 0.5, hum = 1): void {
+  const buf = rendered.get(ctx)?.get(`${nominal}/${hum}`);
   if (buf && buf !== 'pending') {
     const src = ctx.createBufferSource();
     const g = ctx.createGain();
@@ -138,8 +163,8 @@ export function ringBell(ctx: AudioContext, nominal: number, when: number, volum
     src.start(when);
     return;
   }
-  synthBell(ctx, nominal, when, volume);   // first strike of each bell, while its buffer renders
-  renderBell(ctx, nominal);
+  synthBell(ctx, nominal, when, volume, hum);   // first strike of each bell, while its buffer renders
+  renderBell(ctx, nominal, hum);
 }
 
 /** The stay breaking: a sharp wooden crack and a heavy thud as the bell goes over the balance. Synthesised. */

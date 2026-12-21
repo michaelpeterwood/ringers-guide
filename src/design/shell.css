@@ -6,9 +6,11 @@ html.nb-shell #fit .nb{width:1180px;height:820px}
   html.nb-shell,html.nb-shell body{overflow:auto;height:auto}
   html.nb-shell #fit{position:static;width:auto;height:auto;transform:none !important}
   html.nb-shell #fit .nb{width:100vw;height:100dvh}
-  html.nb-shell #fit .nb:not(.nc){height:auto}
+  /* --tz follows the device's Larger Text setting (1 to 1.3): the notebook pages are enlarged and reflow to the narrower
+     width. The ringing room stays as it is: its ropes and boards have no room to grow on a phone. */
+  html.nb-shell #fit .nb:not(.nc){zoom:var(--tz,1);width:calc(100vw / var(--tz,1));height:auto;min-height:calc(100dvh / var(--tz,1))}
 }
 @media (min-width:701px) and (max-width:1100px) and (orientation:portrait){
   html.nb-shell #fit .nb{zoom:1.5;width:calc(100vw / 1.5);height:calc(100dvh / 1.5)}
-  html.nb-shell #fit .nb:not(.nc){height:auto;min-height:calc(100dvh / 1.5)}
+  html.nb-shell #fit .nb:not(.nc){zoom:calc(1.5 * var(--tz,1));width:calc(100vw / 1.5 / var(--tz,1));height:auto;min-height:calc(100dvh / 1.5 / var(--tz,1))}
 }
