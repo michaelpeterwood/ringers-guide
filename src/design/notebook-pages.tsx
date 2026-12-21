@@ -1,6 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { RINGER, STAFFS, STAFFS_TO_COME, fullDedication, hisBell, isPeal, isRang, lengthName, loadRecords, loadTowers, longDate, onRecord, rangIds, toggleRang, towerById, loadPhotos, photoSrc, type Photo, type Rec, type TowerRow } from './towers';
+import { STAFFS, STAFFS_TO_COME, fullDedication, isRang, loadRecords, loadTowers, onRecord, rangIds, toggleRang, towerById, loadPhotos, photoSrc, type Photo, type Rec, type TowerRow } from './towers';
 import { B, Defs, HORTON, House, Scribble, isPhone, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
@@ -9,13 +9,13 @@ import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, ro
 const BEAT = 0.6;
 const TENOR_HZ = HORTON.tenorHz;
 
-const Back = () => (
+export const Back = () => (
   <nav class="nb-nav">
     <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> <span class="nb-u">Horton<Scribble /></span></button>
     <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}><span class="nb-u">Contents<Scribble /></span></button>
   </nav>
 );
-const Page = ({ children }: { children: preact.ComponentChildren }) => {
+export const Page = ({ children }: { children: preact.ComponentChildren }) => {
   document.documentElement.dataset.skin = 'notebook';
   return <div class="nb np" style={`background-image:url(${B}paper.jpg)`}><Defs />{children}</div>;
 };
@@ -110,14 +110,14 @@ export function NotebookListen() {
   );
 }
 
-const hashQuery = (k: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? '';
+export const hashQuery = (k: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k) ?? '';
 /** The full list of churches, once it has arrived. null while loading. */
-function useTowers(): TowerRow[] | null {
+export function useTowers(): TowerRow[] | null {
   const [rows, setRows] = useState<TowerRow[] | null>(null);
   useEffect(() => { let live = true; void loadTowers().then((t) => { if (live) setRows(t); }); return () => { live = false; }; }, []);
   return rows;
 }
-const TopNav = ({ to, label }: { to: string; label: string }) => (
+export const TopNav = ({ to, label }: { to: string; label: string }) => (
   <nav class="nb-nav">
     <button type="button" class="nb-link" data-tap="control" onClick={go(to)}><span aria-hidden="true">←</span> <span class="nb-u">{label}<Scribble /></span></button>
     <button type="button" class="nb-link" data-tap="control" onClick={go('#/notebook-contents')}><span class="nb-u">Contents<Scribble /></span></button>
@@ -276,98 +276,14 @@ function ChurchOf() {
 }
 
 /** His performances, once they have arrived. null while loading. */
-function useRecords(): Rec[] | null {
+export function useRecords(): Rec[] | null {
   const [rows, setRows] = useState<Rec[] | null>(null);
   useEffect(() => { let live = true; void loadRecords().then((r) => { if (live) setRows(r); }); return () => { live = false; }; }, []);
   return rows;
 }
-const placeOf = (rows: TowerRow[] | null, id: string) => (id === HORTON_ID ? 'Horton' : rows?.find((t) => t[0] === id)?.[1] ?? '');
+export const placeOf = (rows: TowerRow[] | null, id: string) => (id === HORTON_ID ? 'Horton' : rows?.find((t) => t[0] === id)?.[1] ?? '');
 
 /** His ringing as BellBoard records it: at one church (?id=), or everywhere. Newest first. Peals open their board. */
-export function NotebookRecords() {
-  const id = hashQuery('id');
-  const towers = useTowers();
-  const recs = useRecords();
-  const mine = (recs ?? []).filter((r) => !id || r.tower === id).reverse();
-  const place = id ? placeOf(towers, id) : '';
-  return (
-    <Page>
-      <section class="nb-left">
-        {id ? <TopNav to={id === HORTON_ID ? '#/notebook' : `#/notebook-tower?id=${id}`} label={place.length > 12 ? 'The church' : place || 'Back'} /> : <TopNav to="#/notebook" label="Horton" />}
-        <h1 class="np-title np-title-s np-title-xs">Your ringing</h1>
-        {place && <p class="np-sub np-wrap">{place}</p>}
-        {recs && <p class="np-pencil np-count">{mine.length} {mine.length === 1 ? 'performance' : 'performances'} on record{mine.length ? `, ${mine.filter(isPeal).length} of them peals` : ''}.</p>}
-        <p class="np-pencil np-note">Copied from BellBoard, the Ringing World's record of performances.</p>
-      </section>
-      <section class="nb-right">
-        <div class="np-index" tabIndex={0} aria-label="Your ringing">
-          {!recs && <p class="np-pencil">Opening the records…</p>}
-          {mine.map((r) => {
-            const bell = hisBell(r);
-            const body = (
-              <span class="np-rec-b">
-                <small>{longDate(r.date)}{!id && `, ${placeOf(towers, r.tower)}`}</small>
-                <span>{lengthName(r)} {r.changes > 0 && r.changes.toLocaleString('en-GB')} {r.method}</span>
-                {bell && <small>You rang {bell}.</small>}
-              </span>
-            );
-            return isPeal(r)
-              ? <button type="button" class="np-tower np-rec" data-tap="control" onClick={go(`#/notebook-boards?p=${r.id}`)}>{body}<span aria-hidden="true" class="np-arrow">→</span></button>
-              : <div class="np-tower np-rec">{body}</div>;
-          })}
-        </div>
-      </section>
-    </Page>
-  );
-}
-
-/** One of his peals lettered as a record board: every word is from the BellBoard record. ?p= picks the peal; Horton's latest otherwise. */
-export function NotebookBoards() {
-  const towers = useTowers();
-  const recs = useRecords();
-  const peals = (recs ?? []).filter(isPeal);
-  const want = hashQuery('p');
-  const i = Math.max(0, want ? peals.findIndex((r) => r.id === want) : peals.map((r) => r.tower).lastIndexOf(HORTON_ID));
-  const r = peals[i];
-  const t = r && towers?.find((x) => x[0] === r.tower);
-  const top = r ? Math.max(...r.band.map((x) => Number(x[0]) || 0)) : 0;
-  const conductor = r?.band.find((x) => x[2])?.[1];
-  const h = r ? Math.floor(r.mins / 60) : 0, m = r ? r.mins % 60 : 0;
-  return (
-    <Page>
-      <section class="nb-left">
-        {r ? <TopNav to={`#/notebook-records?id=${r.tower}`} label="Your ringing" /> : <Back />}
-        <h1 class="np-title np-title-s">Record board</h1>
-        <p class="np-sub np-wrap">Lettered from the BellBoard record.</p>
-        {r && (
-          <div class="np-step">
-            {i > 0 && <button type="button" class="np-entry" data-tap="control" onClick={go(`#/notebook-boards?p=${peals[i - 1].id}`)}><span aria-hidden="true">←</span><span>Earlier peal <small>{peals[i - 1].date.slice(0, 4)}</small></span></button>}
-            {i < peals.length - 1 && <button type="button" class="np-entry" data-tap="control" onClick={go(`#/notebook-boards?p=${peals[i + 1].id}`)}><span>Later peal <small>{peals[i + 1].date.slice(0, 4)}</small></span><span aria-hidden="true" class="np-arrow">→</span></button>}
-          </div>
-        )}
-        {r?.note && <p class="np-pencil np-note np-wrap">{r.note}</p>}
-      </section>
-      <section class="nb-right">
-        {!r ? <p class="np-pencil">{recs ? 'No peal is on record yet.' : 'Opening the records…'}</p> : (
-          <div class={`np-board is-v${(i % 4) + 1}${r.band.length > 6 ? ' is-tall' : ''}`}>
-            {r.assoc && <p class="b-s">{r.assoc}</p>}
-            <p class="b-s">{t ? `${fullDedication(t[2])}, ${t[1]}` : ''}</p>
-            <p class="b-s">On {longDate(r.date)}</p>
-            {r.mins > 0 && <p class="b-s">in {h} {h === 1 ? 'hour' : 'hours'}{m > 0 && ` and ${m} minutes`}</p>}
-            <p class="b-i">a peal of</p>
-            <p class="b-l">{r.method}</p>
-            <p class="b-s">{r.changes.toLocaleString('en-GB')} changes</p>
-            <dl>
-              {r.band.map(([bell, name]) => <div class={name === RINGER ? 'is-me' : undefined}><dt>{bell === '1' ? 'Treble' : Number(bell) === top ? 'Tenor' : bell}</dt><dd>{name}</dd></div>)}
-            </dl>
-            {conductor && <p class="b-s">Conducted by {conductor}</p>}
-          </div>
-        )}
-      </section>
-    </Page>
-  );
-}
-
 // Real photographs of churches, keyed by Dove tower id (public/photos.json, built by scripts/build-photos.mjs).
 
 /**
@@ -622,7 +538,7 @@ export function NotebookChurch() {
   );
 }
 
-const go = (to: string) => () => { location.hash = to; };
+export const go = (to: string) => () => { location.hash = to; };
 
 
 export function NotebookCounty() {
