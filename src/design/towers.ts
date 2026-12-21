@@ -60,3 +60,21 @@ export function toggleRang(id: string, record: boolean): boolean {
   try { localStorage.setItem(RANG_KEY, JSON.stringify([...marks])); } catch { /* private browsing: the mark lasts for this visit only */ }
   return isRang(marks, id, record);
 }
+
+/** One performance from public/records.json, copied from BellBoard (data/bellboard.xml: his Staffordshire and Derbyshire performances). Nothing is added or reworded. */
+export type Rec = { id: string; date: string; tower: string; changes: number; method: string; details: string; mins: number; band: [bell: string, name: string, conductor: 0 | 1][]; note: string; assoc: string };
+/** His name as BellBoard records it, so his line can be picked out of each band. */
+export const RINGER = 'Philip Wood';
+let recs: Promise<Rec[]> | null = null;
+export const loadRecords = (): Promise<Rec[]> =>
+  (recs ??= fetch(import.meta.env.BASE_URL + 'records.json').then((r) => (r.ok ? (r.json() as Promise<Rec[]>) : [])).catch(() => { recs = null; return []; }));
+export const isPeal = (r: Rec) => r.changes >= 5000;
+/** "A peal of", "A quarter peal of", or nothing for general ringing. */
+export const lengthName = (r: Rec) => (r.changes >= 5000 ? 'A peal of' : r.changes >= 1250 ? 'A quarter peal of' : '');
+/** Which bell he rang, in a ringer's words, or '' where the record gives no bell. */
+export function hisBell(r: Rec): string {
+  const b = r.band.find((x) => x[1] === RINGER)?.[0];
+  const top = Math.max(0, ...r.band.map((x) => Number(x[0]) || 0));
+  return !b ? '' : b === '1' ? 'the treble' : Number(b) === top ? 'the tenor' : `the ${b}`;
+}
+export const longDate = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

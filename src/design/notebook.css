@@ -713,3 +713,23 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 
 .rl-kicker.rl-plain{margin-top:6px;font-weight:500}
 .nb .np-ringhere{margin-top:14px;color:#741c15}
+
+/* His ringing records and the lettered board */
+.nb .np-rec{align-items:flex-start;padding:10px 0;min-height:64px}
+.np-rec-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.np-step{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.np-board .is-me{background:#c9a44a;color:#141210;font-weight:700;border-radius:3px;margin:2px -8px;padding:3px 8px}
+.np-board.is-tall{padding-top:28px;padding-bottom:28px}
+.np-board.is-tall dl div{padding:1px 0}
+.np-board .b-l{letter-spacing:.02em;line-height:1.1}
+.np-board dl{width:88% !important}
+.np-board dd{margin:0;white-space:nowrap;text-align:right}
+.np-board dt{width:4em;flex:none}
+.np-board .b-s{text-wrap:balance}
+.np-board.is-tall .b-l{font-size:34px}
+.np-board.is-tall{padding:22px 26px}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .np-board dd{white-space:normal}
+  .np-board.is-tall .b-l{font-size:26px}
+  .np-board > * + *{margin-top:8px !important}
+}
