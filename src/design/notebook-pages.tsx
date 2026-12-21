@@ -196,8 +196,9 @@ export function NotebookChurch() {
 
 const go = (to: string) => () => { location.hash = to; };
 
-// The towers he named as ones his father rang at in Staffordshire. Only Horton has its page yet.
-const STAFFS_TOWERS = ['Cheadle', 'Hanley', 'Keele', 'Leek', 'Norton', 'Stoke', 'Stone'];
+// Staffordshire churches he rang at: the ones named in conversation and the ones flagged in the photo list, together.
+// "Norton" is Norton in the Moors. Only Horton has its page yet.
+const STAFFS_TOWERS = ['Biddulph', 'Cheadle', 'Draycott in the Moors', 'Ellastone', 'Hanley', 'Keele', 'Kingsley', 'Leek', 'Mayfield', 'Norton in the Moors', 'Sheen', 'Stoke', 'Stone'];
 
 export function NotebookCounty() {
   const [x0, y0, x1, y1] = staffsBox;
@@ -211,7 +212,8 @@ export function NotebookCounty() {
         <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}>
           <House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span>
         </button>
-        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li><span>{t}{t === 'Norton' && <small> your first peal</small>}</span><small class="np-soon">page to come</small></li>)}</ul>
+        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li>{t}{t === 'Norton in the Moors' && <small> your first peal</small>}</li>)}</ul>
+        <p class="np-pencil np-note">Their pages are to come.</p>
       </section>
       <section class="nb-right">
         <div class="np-mapbox" style={`aspect-ratio:${x1 - x0 + 2 * pad}/${y1 - y0 + 2 * pad}`}>
