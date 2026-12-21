@@ -138,7 +138,7 @@ export function Notebook({ id = '' }: { id?: string }) {
         {bells > 0 && <p class="nb-info"><Bells n={bells} /> {bells} bells</p>}
         {rang && <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> {peals ? "You've rung peals here" : 'You rang here'}</p>}
         <Row img="bell.png" w={74} label="Listen to the bells" to={`#/notebook-listen${q}`} />
-        <Row img="board.png" w={78} label="Read the record boards" to={home ? '#/notebook-boards' : `#/notebook-records${q}`} />
+        <Row img="board.png" w={78} label="Read the record boards" to={`#/notebook-records?id=${tid}`} />
         <Row img="church.png" w={100} label="See the church" to={`#/notebook-church${q}`} />
       </section>
       <section class="nb-right">
