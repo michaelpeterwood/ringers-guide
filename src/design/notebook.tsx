@@ -470,7 +470,7 @@ const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '
 // Horton's ring, set from its tenor as recorded: 8-0-23 in G sharp.
 export const HORTON = ringFor(6, 'G#', '8-0-23');
 /** The ring sounded for a room: Horton's own tenor at Horton, and a general ring elsewhere, lower and longer-humming as the bells grow in number. */
-function ringOf(bells: number, own: boolean): { tenorHz: number; hum: number } {
+export function ringOf(bells: number, own: boolean): { tenorHz: number; hum: number } {
   if (own && bells === 6) return HORTON;
   const note = bells <= 6 ? 'G#' : bells <= 8 ? 'F' : bells <= 10 ? 'D' : 'C';
   return { tenorHz: ringFor(bells, note, '8-0-0').tenorHz, hum: bells <= 6 ? 1 : bells <= 8 ? 1.15 : bells <= 10 ? 1.3 : 1.4 };

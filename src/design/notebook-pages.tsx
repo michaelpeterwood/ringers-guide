@@ -1,14 +1,14 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HORTON_ID, countyHash, fullDedication, isRang, loadHistory, loadPhotos, loadRecords, loadTowers, loadWhere, onRecord, photoSrc, rangIds, somewhereNew, towerById, towerHash, type Kept, type Photo, type TowerRow } from './towers';
-import { B, Defs, HORTON, House, handOver, isPhone, unlockedContext } from './notebook';
+import { B, Defs, HORTON, House, handOver, isPhone, ringOf, unlockedContext } from './notebook';
 import { TopNav, go, namePage, redirect, useKept, usePlace, type Parent } from './nav';
 import { staffs, staffsBox } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
-import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
+import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, bellMark, nominalHz, plainCourse, plainHunt, ringBell, rounds, strikeTimes, type Method, type Strike } from './ringing';
+import { LIBRARY } from './methods';
 
 const BEAT = 0.6;
-const TENOR_HZ = HORTON.tenorHz;
 
 export const HOME: Parent = { to: '#/notebook', label: 'Horton' };
 const COUNTIES: Parent = { to: '#/notebook-counties', label: 'Every county' };
@@ -26,14 +26,42 @@ const SIX: { name: string; note: string; about: string; rows: () => number[][] }
   { name: 'Plain Bob Minor', note: '60 changes', about: 'plain hunting, with a dodge each time the treble leads.', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_BOB_MINOR).slice(1), ...wholePulls(1)] },
 ];
 
+type Heard = typeof SIX[number];
+/** What a tower of this many bells plays: Rounds, Plain Hunt, then each method on all its bells. A course longer than
+ *  120 changes plays its first lead only, and says so. */
+const LONGEST = 120;
+const heardCache = new Map<number, Heard[]>();
+function heardFor(n: number): Heard[] {
+  if (n === 6) return SIX;
+  let h = heardCache.get(n);
+  if (h) return h;
+  const piece = (m: Method, about: string): Heard => {
+    const course = plainCourse(m).slice(1);
+    const whole = course.length <= LONGEST;
+    const body = whole ? course : course.slice(0, m.pn.length);
+    return { name: m.name, note: whole ? `${body.length} changes` : `the first lead, ${body.length} changes`, about, rows: () => [...wholePulls(1, n), ...body, ...(whole ? wholePulls(1, n) : [])] };
+  };
+  heardCache.set(n, h = [
+    { name: 'Rounds', note: 'treble down to tenor', about: 'the bells in order, treble down to tenor.', rows: () => wholePulls(4, n) },
+    piece(plainHunt(n), 'each bell hunts out to the back and home again.'),
+    ...LIBRARY.filter((x) => x.method.bells === n).map((x) => piece(x.method, '')),
+  ]);
+  return h;
+}
+/** Seconds between bells: a little quicker as the bells grow in number, so a row does not drag. */
+const beatFor = (n: number) => (n <= 6 ? BEAT : n <= 8 ? 0.5 : 0.42);
+
 export function NotebookListen() {
   const [, redraw] = useState(0);
-  // Another tower (?id=): the same page with a general ring of that many bells. Methods are played on six only for now.
+  // Another tower (?id=): the same page with a general ring of that many bells.
   const tid = hashQuery('id');
   const towers = useTowers();
   const trow = tid && tid !== HORTON_ID ? towers?.find((t) => t[0] === tid) : undefined;
-  const n = trow ? Math.min(12, trow[3]) : 6;
-  const PIECES = n === 6 ? SIX : [{ name: 'Rounds', note: 'treble down to tenor', about: 'the bells in order, treble down to tenor.', rows: () => wholePulls(4, n) }];
+  const n = trow ? Math.max(3, Math.min(12, trow[3])) : 6;
+  const PIECES = heardFor(n);
+  const ring = trow ? ringOf(n, false) : HORTON;
+  const ringRef = useRef(ring);
+  ringRef.current = ring;
   const st = useRef({ playing: -1, rows: [] as number[][], strikes: [] as Strike[], t0: 0, next: 0, sched: 0, row: 0, pos: -1, ctx: null as AudioContext | null, at0: 0 });
   const s = st.current;
   const stop = () => { s.playing = -1; void s.ctx?.close(); s.ctx = null; redraw((n) => n + 1); };
@@ -42,7 +70,7 @@ export function NotebookListen() {
     void s.ctx?.close();
     s.ctx = unlockedContext();
     s.rows = PIECES[i].rows();
-    s.strikes = strikeTimes(s.rows, BEAT);
+    s.strikes = strikeTimes(s.rows, beatFor(n));
     s.t0 = performance.now() / 1000 + 0.5;
     s.at0 = s.ctx.currentTime + 0.5;   // strikes are timed on the audio clock
     s.next = 0; s.sched = 0; s.row = 0; s.pos = -1; s.playing = i;
@@ -58,7 +86,7 @@ export function NotebookListen() {
       while (s.sched < s.strikes.length && s.strikes[s.sched].t < t + 0.25) {
         const k = s.strikes[s.sched++];
         const when = s.at0 + k.t;
-        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, nRef.current, TENOR_HZ), Math.max(when, s.ctx.currentTime), 0.4, HORTON.hum);
+        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, nRef.current, ringRef.current.tenorHz), Math.max(when, s.ctx.currentTime), 0.4, ringRef.current.hum);
       }
       while (s.next < s.strikes.length && s.strikes[s.next].t <= t) { const k = s.strikes[s.next++]; s.row = k.row; s.pos = k.pos; changed = true; }
       if (s.next >= s.strikes.length && t > s.strikes[s.strikes.length - 1].t + 1.5) { stop(); return; }
@@ -67,16 +95,20 @@ export function NotebookListen() {
     return () => { clearInterval(id); void s.ctx?.close(); };
   }, []);
 
+  // On a phone a long list would push the rows off the screen, so while a piece plays it is the only one listed.
+  const alone = s.playing >= 0 && PIECES.length > 4 && isPhone();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (alone) titleRef.current?.scrollIntoView({ block: 'start' }); }, [alone]);
   const first = Math.max(0, Math.min(s.row - 4, s.rows.length - 10));
   const shown = s.playing < 0 ? [] : s.rows.slice(first, first + 10);
   return (
     <Page name="Listen">
       <section class="nb-left">
         <TopNav parent={trow ? { to: towerHash(tid), label: trow[1] } : HOME} />
-        <h1 class="np-title" tabIndex={-1}>Listen</h1>
+        <h1 class="np-title" tabIndex={-1} ref={titleRef}>Listen</h1>
         <p class="np-sub">{trow ? `${trow[3]} bells.` : 'Six bells. Tenor 8-0-23 in G sharp.'}</p>
-        <div class="np-list">
-          {PIECES.map((p, i) => (
+        <div class={`np-list${PIECES.length > 4 ? ' is-many' : ''}`}>
+          {PIECES.map((p, i) => (alone && s.playing !== i ? null :
             <button type="button" class={`np-play${s.playing === i ? ' is-on' : ''}`} data-tap="control" aria-pressed={s.playing === i} onClick={() => play(i)}>
               <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="#2a4778" stroke-width="5" filter="url(#nb-rough)" />{s.playing === i ? <rect x="22" y="22" width="20" height="20" rx="2" fill="#2a4778" /> : <path d="M25 18 L47 32 L25 46 Z" fill="#2a4778" />}</svg>
               <span>{p.name}<small>{s.playing === i ? 'tap to stop' : p.note}</small></span>
@@ -89,16 +121,16 @@ export function NotebookListen() {
           ? (
             <div class="np-about">
               <p class="np-about-h">Tap a piece to hear the bells.</p>
-              {PIECES.map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
+              {PIECES.filter((p) => p.about).map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
             </div>
           )
           : (
-            <div class="np-rows" role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
+            <div class={`np-rows${n > 8 ? ' is-wide' : n > 6 ? ' is-mid' : ''}`} role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
               <p class="np-now">Now playing</p>
               <p class="np-rows-h">{PIECES[s.playing].name}</p>
               {shown.map((r, i) => (
                 <p class={first + i === s.row ? 'is-now' : first + i < s.row ? 'is-done' : ''}>
-                  {r.map((b, j) => <span class={first + i === s.row && j === s.pos ? 'is-struck' : b === 1 ? 'is-treble' : ''}>{b}</span>)}
+                  {r.map((b, j) => <span class={first + i === s.row && j === s.pos ? 'is-struck' : b === 1 ? 'is-treble' : ''}>{bellMark(b)}</span>)}
                 </p>
               ))}
             </div>
