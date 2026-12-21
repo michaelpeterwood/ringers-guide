@@ -3,7 +3,7 @@ import '@fontsource/caveat/700.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { PLAIN_HUNT_MINOR, LEAD_IN, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { MINOR } from './methods';
-import { fullDedication, isRang, loadTowers, onRecord, rangIds } from './towers';
+import { fullDedication, isPeal, isRang, loadRecords, loadTowers, onRecord, rangIds, towerById, type Rec, type TowerRow } from './towers';
 import './notebook.css';
 
 export const B = import.meta.env.BASE_URL + 'nb/';
@@ -86,40 +86,74 @@ const Bells = ({ n }: { n: number }) => (
   </svg>
 );
 
-export function Notebook() {
+/** The painted room that stands for a tower of this many bells: village, town or city. */
+export const roomFor = (bells: number) => `room-${bells <= 6 ? 6 : bells <= 8 ? 8 : 12}.jpg`;
+
+/** A tower's page. With no id it is Horton, his home tower; with a Dove id it is that tower, laid out the same way.
+ *  Every fact comes from the tower list and his BellBoard records; where there is nothing on record the line is left out. */
+export function Notebook({ id = '' }: { id?: string }) {
   document.documentElement.dataset.skin = 'notebook';
   const [pull, setPull] = useState(false);
+  const [row, setRow] = useState<TowerRow | null | undefined>(undefined);
+  const [recs, setRecs] = useState<Rec[]>([]);
+  const home = !id || id === '13635';
+  const tid = home ? '13635' : id;
+  useEffect(() => {
+    let live = true;
+    if (!home) void loadTowers().then((t) => { if (live) setRow(t.find((x) => x[0] === id) ?? null); });
+    void loadRecords().then((r) => { if (live) setRecs(r.filter((x) => x.tower === tid)); });
+    return () => { live = false; };
+  }, [id]);
+  if (!home && row === null) { location.hash = '#/notebook-counties'; return null; }
+  const place = home ? 'Horton' : row?.[1] ?? '';
+  const dedication = home ? 'St Michael and All Angels' : row ? fullDedication(row[2]) : '';
+  const bells = home ? 6 : row?.[3] ?? 0;
+  const county = home ? 'Staffordshire' : row?.[4] ?? '';
+  const rang = home || (!!row && isRang(rangIds(), id, onRecord(id, row)));
+  const peals = recs.some(isPeal);
+  const q = home ? '' : `?id=${id}`;
+  const back = home || towerById(id) ? { to: '#/notebook-county', label: 'Staffordshire' } : { to: `#/notebook-churches?county=${encodeURIComponent(county)}`, label: county.length > 14 ? 'The county' : county };
+  const enter = bells === 6 ? (home ? '#/notebook-chamber' : `#/notebook-chamber?tower=${id}`) : '';
   return (
     <div class="nb" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
       <section class="nb-left">
         <nav class="nb-nav">
-          <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-county'; }}><span aria-hidden="true">←</span> <span class="nb-u">Staffordshire<Scribble /></span></button>
+          <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = back.to; }}><span aria-hidden="true">←</span> <span class="nb-u">{back.label}<Scribble /></span></button>
           <button type="button" class="nb-link" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}><span class="nb-u">Contents<Scribble /></span></button>
         </nav>
-        <h1 class="nb-title">
-          <svg viewBox="0 0 430 134" role="img" aria-label="Horton">
-            <text x="14" y="112" style="font-feature-settings:&quot;calt&quot; 0" fill="#1d1916">Horton</text>
-          </svg>
-        </h1>
-        <p class="nb-ded">St Michael and All Angels</p>
-        {/* Plain facts are pencil notes with a doodle: nothing here looks tappable. Tenor and note live on the church page. */}
-        <p class="nb-info"><Bells n={6} /> 6 bells</p><p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You've rung peals here</p>
-        <Row img="bell.png" w={74} label="Listen to the bells" to="#/notebook-listen" />
-        <Row img="board.png" w={78} label="Read the record boards" to="#/notebook-boards" />
-        <Row img="church.png" w={100} label="See the church" to="#/notebook-church" />
+        {place.length <= 8
+          ? (
+            <h1 class="nb-title">
+              <svg viewBox="0 0 430 134" role="img" aria-label={place}>
+                <text x="14" y="112" style="font-feature-settings:&quot;calt&quot; 0" fill="#1d1916">{place}</text>
+              </svg>
+            </h1>
+          )
+          : <h1 class={`nb-title nb-title-long${place.length > 16 ? ' is-xl' : ''}`}>{place}</h1>}
+        <p class="nb-ded">{dedication}</p>
+        {/* Plain facts are pencil notes with a doodle: nothing here looks tappable. */}
+        {bells > 0 && <p class="nb-info"><Bells n={bells} /> {bells} bells</p>}
+        {rang && <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> {peals ? "You've rung peals here" : 'You rang here'}</p>}
+        <Row img="bell.png" w={74} label="Listen to the bells" to={`#/notebook-listen${q}`} />
+        <Row img="board.png" w={78} label="Read the record boards" to={home ? '#/notebook-boards' : `#/notebook-records${q}`} />
+        <Row img="church.png" w={100} label="See the church" to={`#/notebook-church${q}`} />
       </section>
       <section class="nb-right">
-        <p class="nb-mark"><House /> Home tower</p>
+        {home && <p class="nb-mark"><House /> Home tower</p>}
         <figure class="nb-plate">
-          <img src={B + 'room-6.jpg'} alt="The ringing chamber" />
+          <img src={B + roomFor(bells || 6)} alt={home ? 'The ringing chamber' : 'A painted ringing chamber'} />
           <i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" />
         </figure>
-        <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); setTimeout(() => { location.hash = '#/notebook-chamber'; }, 950); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
-          <img class="nb-ink" src={B + 'shade.svg'} alt="" />
-          <img class="nb-sally" src={B + 'sally.svg'} alt="" />
-          <span class="nb-go-t">Look to</span>
-        </button>
+        {enter
+          ? (
+            <button type="button" class={`nb-go${pull ? ' is-pull' : ''}`} onClick={() => { setPull(false); requestAnimationFrame(() => setPull(true)); setTimeout(() => { location.hash = enter; }, 950); }} data-tap="control" aria-label="Look to. Enter the ringing chamber">
+              <img class="nb-ink" src={B + 'shade.svg'} alt="" />
+              <img class="nb-sally" src={B + 'sally.svg'} alt="" />
+              <span class="nb-go-t">Look to</span>
+            </button>
+          )
+          : bells > 0 && <p class="nb-soon">Ringing on {bells} bells is to come.</p>}
       </section>
     </div>
   );

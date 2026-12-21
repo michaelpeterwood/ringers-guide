@@ -19,9 +19,9 @@ const Page = ({ children }: { children: preact.ComponentChildren }) => {
   document.documentElement.dataset.skin = 'notebook';
   return <div class="nb np" style={`background-image:url(${B}paper.jpg)`}><Defs />{children}</div>;
 };
-const wholePulls = (n: number) => Array.from({ length: n * 2 }, () => rounds(6));
+const wholePulls = (n: number, bells = 6) => Array.from({ length: n * 2 }, () => rounds(bells));
 
-const PIECES: { name: string; note: string; about: string; rows: () => number[][] }[] = [
+const SIX: { name: string; note: string; about: string; rows: () => number[][] }[] = [
   { name: 'Rounds', note: 'treble down to tenor', about: 'the bells in order, treble down to tenor.', rows: () => wholePulls(4) },
   { name: 'Plain Hunt', note: '12 changes', about: 'each bell hunts out to the back and home again.', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_HUNT_MINOR).slice(1), ...wholePulls(1)] },
   { name: 'Plain Bob Minor', note: '60 changes', about: 'plain hunting, with a dodge each time the treble leads.', rows: () => [...wholePulls(1), ...plainCourse(PLAIN_BOB_MINOR).slice(1), ...wholePulls(1)] },
@@ -29,6 +29,12 @@ const PIECES: { name: string; note: string; about: string; rows: () => number[][
 
 export function NotebookListen() {
   const [, redraw] = useState(0);
+  // Another tower (?id=): the same page with a general ring of that many bells. Methods are played on six only for now.
+  const tid = hashQuery('id');
+  const towers = useTowers();
+  const trow = tid && tid !== HORTON_ID ? towers?.find((t) => t[0] === tid) : undefined;
+  const n = trow ? Math.min(12, trow[3]) : 6;
+  const PIECES = n === 6 ? SIX : [{ name: 'Rounds', note: 'treble down to tenor', about: 'the bells in order, treble down to tenor.', rows: () => wholePulls(4, n) }];
   const st = useRef({ playing: -1, rows: [] as number[][], strikes: [] as Strike[], t0: 0, next: 0, sched: 0, row: 0, pos: -1, ctx: null as AudioContext | null, at0: 0 });
   const s = st.current;
   const stop = () => { s.playing = -1; void s.ctx?.close(); s.ctx = null; redraw((n) => n + 1); };
@@ -43,6 +49,8 @@ export function NotebookListen() {
     s.next = 0; s.sched = 0; s.row = 0; s.pos = -1; s.playing = i;
     redraw((n) => n + 1);
   };
+  const nRef = useRef(n);
+  nRef.current = n;
   useEffect(() => {
     const id = setInterval(() => {
       if (s.playing < 0 || !s.ctx) return;
@@ -51,7 +59,7 @@ export function NotebookListen() {
       while (s.sched < s.strikes.length && s.strikes[s.sched].t < t + 0.25) {
         const k = s.strikes[s.sched++];
         const when = s.at0 + k.t;
-        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, 6, TENOR_HZ), Math.max(when, s.ctx.currentTime), 0.4, HORTON.hum);
+        if (when > s.ctx.currentTime - 0.05) ringBell(s.ctx, nominalHz(k.bell, nRef.current, TENOR_HZ), Math.max(when, s.ctx.currentTime), 0.4, HORTON.hum);
       }
       while (s.next < s.strikes.length && s.strikes[s.next].t <= t) { const k = s.strikes[s.next++]; s.row = k.row; s.pos = k.pos; changed = true; }
       if (s.next >= s.strikes.length && t > s.strikes[s.strikes.length - 1].t + 1.5) { stop(); return; }
@@ -65,9 +73,9 @@ export function NotebookListen() {
   return (
     <Page>
       <section class="nb-left">
-        <Back />
+        {trow ? <TopNav to={`#/notebook-tower?id=${tid}`} label={trow[1].length > 12 ? 'The tower' : trow[1]} /> : <Back />}
         <h1 class="np-title">Listen</h1>
-        <p class="np-sub">Six bells. Tenor 8-0-23 in G sharp.</p>
+        <p class="np-sub">{trow ? `${trow[3]} bells.` : 'Six bells. Tenor 8-0-23 in G sharp.'}</p>
         <div class="np-list">
           {PIECES.map((p, i) => (
             <button type="button" class={`np-play${s.playing === i ? ' is-on' : ''}`} data-tap="control" aria-pressed={s.playing === i} onClick={() => play(i)}>
@@ -96,7 +104,7 @@ export function NotebookListen() {
               ))}
             </div>
           )}
-        <p class="np-pencil np-foot">Sound made in code for now, not Horton's own bells.</p>
+        <p class="np-pencil np-foot">{trow ? `A general ring of ${n}, made in code, not this tower's own bells.` : "Sound made in code for now, not Horton's own bells."}</p>
       </section>
     </Page>
   );
@@ -237,26 +245,23 @@ export function NotebookChurches() {
   );
 }
 
-/** One church: its real photograph where there is one, and the facts on record. No ringing room of its own yet. */
-export function NotebookTower() {
+/** One church: its real photograph where there is one, the facts on record, and the "I rang here" tick. */
+function ChurchOf() {
   const id = hashQuery('id');
   const rows = useTowers();
   const mine = towerById(id);
-  const recs = useRecords();
   const [, redraw] = useState(0);
   const row = rows?.find((x) => x[0] === id);
-  if (id === HORTON_ID) return <NotebookChurch />;
   if (!mine && rows && !row) return <NotebookCounties />;
   const t = mine ? { place: mine.place, dedication: mine.dedication, bells: mine.bells, county: 'Staffordshire' }
     : row ? { place: row[1], dedication: fullDedication(row[2]), bells: row[3], county: row[4] } : null;
   const record = onRecord(id, row);
-  const nRecs = (recs ?? []).filter((r) => r.tower === id).length;
   const marked = isRang(rangIds(), id, record);
   if (!t) return <Page><section class="nb-left"><TopNav to="#/notebook-counties" label="Counties" /><p class="np-pencil">Opening…</p></section></Page>;
   return (
     <Page>
       <section class="nb-left">
-        {mine ? <TopNav to="#/notebook-county" label="Staffordshire" /> : <TopNav to={`#/notebook-churches?county=${encodeURIComponent(t.county)}`} label={t.county} />}
+        <TopNav to={`#/notebook-tower?id=${id}`} label={t.place.length > 12 ? 'The tower' : t.place} />
         <h1 class={`np-title np-title-s${t.place.length > 9 ? ' np-title-xs' : ''}${t.place.length > 14 ? ' np-title-xxs' : ''}`}>{t.place}</h1>
         {t.dedication && <p class="np-sub np-wrap">{t.dedication}</p>}
         <p class="np-sub np-wrap">{t.place}, {t.county}</p>
@@ -266,10 +271,6 @@ export function NotebookTower() {
         <button type="button" class={`np-rang${marked ? ' is-on' : ''}`} data-tap="control" aria-pressed={marked} onClick={() => { toggleRang(id, record); redraw((n) => n + 1); }}>
           {marked ? <><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'} <small>tap to take it off</small></> : 'I rang here'}
         </button>
-        {nRecs > 0 && <button type="button" class="np-entry" data-tap="control" onClick={go(`#/notebook-records?id=${id}`)}><span>Your ringing here <small>{nRecs} on record</small></span><span aria-hidden="true" class="np-arrow">→</span></button>}
-        {t.bells === 6
-          ? <button type="button" class="np-entry np-ringhere" data-tap="control" onClick={go(`#/notebook-chamber?tower=${id}`)}><span>Ring here <small>a ring of six</small></span><span aria-hidden="true" class="np-arrow">→</span></button>
-          : <p class="np-pencil np-note">A ringing room for {t.bells} bells is to come.</p>}
       </section>
       <section class="nb-right">
         <ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />
@@ -352,7 +353,7 @@ export function NotebookBoards() {
       </section>
       <section class="nb-right">
         {!r ? <p class="np-pencil">{recs ? 'No peal is on record yet.' : 'Opening the records…'}</p> : (
-          <div class={`np-board${r.band.length > 6 ? ' is-tall' : ''}`}>
+          <div class={`np-board is-v${(i % 4) + 1}${r.band.length > 6 ? ' is-tall' : ''}`}>
             {r.assoc && <p class="b-s">{r.assoc}</p>}
             <p class="b-s">{t ? `${fullDedication(t[2])}, ${t[1]}` : ''}</p>
             <p class="b-s">On {longDate(r.date)}</p>
@@ -415,6 +416,8 @@ export function ChurchPlate({ id, alt }: { id: string; alt: string }) {
 }
 
 export function NotebookChurch() {
+  const other = hashQuery('id');
+  if (other && other !== HORTON_ID) return <ChurchOf key={other} />;
   return (
     <Page>
       <section class="nb-left">
