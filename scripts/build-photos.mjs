@@ -54,7 +54,9 @@ writeFileSync(OUT, JSON.stringify(photos));
 // for the county lists and church pages: [id, place, dedication, bells, county, rang there, 1 if outside England].
 // Facts are copied as they stand. A tower with two rings is listed twice in Dove: the first is kept.
 // Outside England Dove gives the country in place of a county. Sorted by county, then place.
+// He rang there if the photo list flags it, or a BellBoard record of his (public/records.json) names the tower.
 const rang = new Set(rows.filter((r) => r.his === true).map((r) => String(r.id)));
+if (existsSync('public/records.json')) for (const r of JSON.parse(readFileSync('public/records.json', 'utf8'))) rang.add(String(r.tower));
 const seen = new Set();
 const towers = JSON.parse(readFileSync('data/dove_towers.json', 'utf8'))
   .filter((t) => t[0] && t[1] && t[6] && Number.isInteger(t[5]) && !seen.has(String(t[0])) && seen.add(String(t[0])))
