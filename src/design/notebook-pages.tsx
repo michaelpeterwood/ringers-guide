@@ -1,7 +1,7 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RINGER, STAFFS, STAFFS_TO_COME, fullDedication, hisBell, isPeal, isRang, lengthName, loadRecords, loadTowers, longDate, onRecord, rangIds, toggleRang, towerById, type Rec, type TowerRow } from './towers';
-import { B, Defs, HORTON, House, Row, Scribble, unlockedContext } from './notebook';
+import { B, Defs, HORTON, House, Scribble, isPhone, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, nominalHz, plainCourse, ringBell, rounds, strikeTimes, type Strike } from './ringing';
@@ -258,10 +258,10 @@ function ChurchOf() {
   const record = onRecord(id, row);
   const marked = isRang(rangIds(), id, record);
   if (!t) return <Page><section class="nb-left"><TopNav to="#/notebook-counties" label="Counties" /><p class="np-pencil">Opening…</p></section></Page>;
+  const back = { to: `#/notebook-tower?id=${id}`, label: t.place.length > 12 ? 'The tower' : t.place };
   return (
-    <Page>
-      <section class="nb-left">
-        <TopNav to={`#/notebook-tower?id=${id}`} label={t.place.length > 12 ? 'The tower' : t.place} />
+    <ChurchBook id={id} place={t.place} back={back} right={<ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />} left={<>
+        <TopNav to={back.to} label={back.label} />
         <h1 class={`np-title np-title-s${t.place.length > 9 ? ' np-title-xs' : ''}${t.place.length > 14 ? ' np-title-xxs' : ''}`}>{t.place}</h1>
         {t.dedication && <p class="np-sub np-wrap">{t.dedication}</p>}
         <p class="np-sub np-wrap">{t.place}, {t.county}</p>
@@ -271,12 +271,7 @@ function ChurchOf() {
         <button type="button" class={`np-rang${marked ? ' is-on' : ''}`} data-tap="control" aria-pressed={marked} onClick={() => { toggleRang(id, record); redraw((n) => n + 1); }}>
           {marked ? <><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'} <small>tap to take it off</small></> : 'I rang here'}
         </button>
-        <HistoryRow id={id} />
-      </section>
-      <section class="nb-right">
-        <ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />
-      </section>
-    </Page>
+      </>} />
   );
 }
 
@@ -447,54 +442,169 @@ function useHistory(id: string): [string, string] | null | undefined {
   useEffect(() => { let live = true; void loadHistory().then((all) => { if (live) setH(all[id] ?? null); }); return () => { live = false; }; }, [id]);
   return h;
 }
-/** "Read its history" on a church page, only where there is something to read. */
-function HistoryRow({ id }: { id: string }) {
+type Block = { k: 'h' | 'p'; t: string } | { k: 'c'; t: string; url: string };
+/** The history as blocks: the church's paragraphs, then the place's under its name, each ending in its credit. */
+function useBlocks(id: string, place: string): Block[] | null {
   const h = useHistory(id);
-  if (!h) return null;
-  return <div class="np-hrow"><Row img="board.png" w={78} label={h[0] ? 'Read its history' : 'Read about the place'} to={`#/notebook-history?id=${id}`} /></div>;
+  const [blocks, setBlocks] = useState<Block[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!h) { setBlocks(null); return; }
+    void Promise.all([h[0] ? story(h[0]) : null, h[1] ? story(h[1]) : null]).then(([c, t]) => {
+      if (!live) return;
+      const out: Block[] = [];
+      const add = (st: Story, head: string) => {
+        if (head) out.push({ k: 'h', t: head });
+        for (const x of st.paras) out.push({ k: 'p', t: x });
+        out.push({ k: 'c', t: `From Wikipedia, "${st.title}"`, url: st.url });
+      };
+      if (c) add(c, '');
+      if (t) add(t, place);
+      setBlocks(out.length ? out : null);
+    });
+    return () => { live = false; };
+  }, [h, place]);
+  return blocks;
 }
 
-/** A cutting pasted into the notebook: Wikipedia's words in plain print, with where they came from. */
-function Cutting({ title, heading }: { title: string; heading: string }) {
-  const [s, setS] = useState<Story | null | undefined>(undefined);
-  useEffect(() => { let live = true; void story(title).then((x) => { if (live) setS(x); }); return () => { live = false; }; }, [title]);
+const Blocks = ({ list }: { list: Block[] }) => (
+  <>
+    {list.map((b, i) => (b.k === 'h' ? <h2 key={i} class="np-th">{b.t}</h2>
+      : b.k === 'p' ? <p key={i}>{b.t}</p>
+      : <a key={i} class="np-tc" data-tap="control" href={(b as { url: string }).url} target="_blank" rel="noopener noreferrer">{b.t}. CC BY-SA 4.0</a>))}
+  </>
+);
+
+/** Fill pages of the given sizes with the blocks, a sentence at a time, measuring in a hidden page of the same style. */
+function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTMLDivElement): Block[][] {
+  const pages: Block[][] = [];
+  let page: Block[] = [];
+  // Page 0 is the space under the photograph; after it the pages go left, right, left, right.
+  const size = () => (pages.length === 0 ? sizes[0] : sizes[pages.length % 2 === 1 ? 1 : 2]);
+  const fits = (list: Block[]) => {
+    const z = size();
+    probe.style.width = `${z.w}px`;
+    probe.style.height = `${z.h}px`;
+    probe.replaceChildren();
+    for (const b of list) {
+      const el = document.createElement(b.k === 'h' ? 'h2' : b.k === 'p' ? 'p' : 'a');
+      el.className = b.k === 'h' ? 'np-th' : b.k === 'c' ? 'np-tc' : '';
+      el.textContent = b.k === 'c' ? b.t + '. CC BY-SA 4.0' : b.t;
+      probe.appendChild(el);
+    }
+    return probe.scrollHeight <= z.h + 1;
+  };
+  const next = () => { pages.push(page); page = []; };
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (b.k !== 'p') {
+      // A heading keeps at least the first line of its paragraph with it.
+      const keep = b.k === 'h' && blocks[i + 1]?.k === 'p' ? [b, { k: 'p' as const, t: blocks[i + 1].t.split(/\s+/).slice(0, 12).join(' ') }] : [b];
+      if (page.length && !fits([...page, ...keep])) next();
+      page.push(b);
+      continue;
+    }
+    // Fill a word at a time, so each page runs to its foot, the way a printed book does.
+    const words = b.t.split(/\s+/);
+    let from = 0;
+    while (from < words.length) {
+      let lo = 0, hi = words.length - from;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (fits([...page, { k: 'p', t: words.slice(from, from + mid).join(' ') }])) lo = mid; else hi = mid - 1;
+      }
+      if (lo === 0 && !page.length) lo = 1; // a page too small for one word still takes one, so nothing is lost
+      if (lo > 0) page.push({ k: 'p', t: words.slice(from, from + lo).join(' ') });
+      from += lo;
+      if (from < words.length) next();
+    }
+  }
+  if (page.length) pages.push(page);
+  return pages;
+}
+
+/**
+ * A church page whose history starts under the photograph and carries on over the page: "Turn the page" turns a
+ * paper leaf over the spine onto the next two pages. On an upright phone the whole history simply follows the photo.
+ */
+function ChurchBook({ id, place, back, left, right }: { id: string; place: string; back: { to: string; label: string }; left: preact.ComponentChildren; right: preact.ComponentChildren }) {
+  document.documentElement.dataset.skin = 'notebook';
+  const blocks = useBlocks(id, place);
+  const phone = isPhone();
+  const startRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLDivElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<Block[][] | null>(null);
+  const [spread, setSpread] = useState(0);
+  const [leaf, setLeaf] = useState<{ dir: 1 | -1; list: Block[]; first: boolean; n: number } | null>(null);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (phone || !blocks) { setPages(null); return; }
+    let live = true;
+    // Measure only once the handwriting itself has loaded, or the pages are cut for the wrong letters.
+    const run = () => void Promise.all([document.fonts.load('700 31px Caveat'), document.fonts.load('700 44px Caveat')]).then(() => document.fonts.ready).then(() => {
+      const s0 = startRef.current, l = leftRef.current, r = rightRef.current, pr = probeRef.current;
+      if (!live || !s0 || !l || !r || !pr) return;
+      const pg = paginate(blocks, [{ w: s0.clientWidth, h: s0.clientHeight }, { w: l.clientWidth, h: l.clientHeight }, { w: r.clientWidth, h: r.clientHeight }], pr); setPages(pg);
+    });
+    run();
+    const ro = new ResizeObserver(run);
+    if (startRef.current) ro.observe(startRef.current);
+    return () => { live = false; ro.disconnect(); };
+  }, [blocks, phone]);
+  useEffect(() => { const f = () => bump((n) => n + 1); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  const spreads = pages ? 1 + Math.ceil((pages.length - 1) / 2) : 1;
+  const pageAt = (s: number, side: 0 | 1) => (pages ? pages[s * 2 - 1 + side] ?? [] : []);
+  const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const turn = (dir: 1 | -1) => {
+    const from = spread;
+    const list = dir === 1 ? (from === 0 ? pages?.[0] ?? [] : pageAt(from, 1)) : pageAt(from, 0);
+    setSpread(from + dir);
+    if (!still) setLeaf({ dir, list, first: from === 0, n: Date.now() });
+  };
+  const turnBtn = (dir: 1 | -1) => (
+    <button type="button" class={`np-turn ${dir === 1 ? 'is-next' : 'is-prev'}`} data-tap="control" onClick={() => turn(dir)}>
+      {dir === 1 ? <>Turn the page <span aria-hidden="true">→</span></> : <><span aria-hidden="true">←</span> Back a page</>}
+    </button>
+  );
   return (
-    <div class="np-hist">
-      <h2 class="np-hist-h">{heading}</h2>
-      {s === undefined && <p class="np-pencil">Opening…</p>}
-      {s === null && <p class="np-pencil">This needs the internet. Try again when you are online.</p>}
-      {s && (
-        <>
-          <div class="np-cut">{s.paras.map((x) => <p>{x}</p>)}</div>
-          <a class="np-credit np-hist-credit" data-tap="control" href={s.url} target="_blank" rel="noopener noreferrer">From Wikipedia, "{s.title}". CC BY-SA 4.0</a>
-        </>
+    <div class="nb np" style={`background-image:url(${B}paper.jpg)`}>
+      <Defs />
+      <section class="nb-left">{left}</section>
+      <section class="nb-right np-flow">
+        {right}
+        {blocks && (phone
+          ? <div class="np-text np-text-all"><Blocks list={blocks} /></div>
+          : <div class="np-text np-text-start" ref={startRef}>{pages && <Blocks list={pages[0]} />}</div>)}
+        {/* The button's room is always kept, so the space under the photo never changes size as pages come and go. */}
+        {!phone && blocks && (pages && pages.length > 1 && spread === 0 ? turnBtn(1) : <span class="np-turn-gap" />)}
+      </section>
+      {/* The spread used to measure page sizes, and the hidden page used to measure text. */}
+      <div class="np-spread is-ghost" aria-hidden="true">
+        <section class="nb-left"><TopNav to={back.to} label={back.label} /><div class="np-text" ref={leftRef} /><span class="np-turn-gap" /></section>
+        <section class="nb-right"><div class="np-text" ref={rightRef} /><span class="np-turn-gap" /></section>
+        <div class="np-text np-probe" ref={probeRef} />
+      </div>
+      {spread > 0 && pages && (
+        <div class="np-spread" style={`background-image:url(${B}paper.jpg)`} key={spread}>
+          <section class="nb-left">
+            <TopNav to={back.to} label={back.label} />
+            <div class="np-text"><Blocks list={pageAt(spread, 0)} /></div>
+            {turnBtn(-1)}
+          </section>
+          <section class="nb-right">
+            <div class="np-text"><Blocks list={pageAt(spread, 1)} /></div>
+            {spread < spreads - 1 ? turnBtn(1) : <span class="np-turn-gap" />}
+          </section>
+        </div>
+      )}
+      {leaf && (
+        <div key={leaf.n} class={`np-leaf ${leaf.dir === 1 ? 'is-fwd' : 'is-back'}`} style={`background-image:url(${B}paper.jpg)`} onAnimationEnd={() => setLeaf(null)} aria-hidden="true">
+          <div class={`np-text${leaf.first ? ' np-leaf-first' : ''}`}><Blocks list={leaf.list} /></div>
+        </div>
       )}
     </div>
-  );
-}
-
-/** The church's history on the left page, its town or village on the right. */
-export function NotebookHistory() {
-  const id = hashQuery('id') || HORTON_ID;
-  const h = useHistory(id);
-  const rows = useTowers();
-  const mine = towerById(id);
-  const row = rows?.find((x) => x[0] === id);
-  const place = id === HORTON_ID ? 'Horton' : mine?.place ?? row?.[1] ?? '';
-  const back = { to: `#/notebook-church?id=${id}`, label: 'The church' };
-  if (h === null) { location.hash = back.to; return null; }
-  return (
-    <Page>
-      <section class="nb-left">
-        <TopNav to={back.to} label={back.label} />
-        {h === undefined ? <p class="np-pencil">Opening…</p>
-          : h[0] ? <Cutting key={h[0]} title={h[0]} heading="The church" />
-          : <p class="np-pencil np-hist-none">No history of this church has been found yet. Only checked history goes in.</p>}
-      </section>
-      <section class="nb-right">
-        {h && h[1] && <Cutting key={h[1]} title={h[1]} heading={place || 'The place'} />}
-      </section>
-    </Page>
   );
 }
 
@@ -502,8 +612,7 @@ export function NotebookChurch() {
   const other = hashQuery('id');
   if (other && other !== HORTON_ID) return <ChurchOf key={other} />;
   return (
-    <Page>
-      <section class="nb-left">
+    <ChurchBook id={HORTON_ID} place="Horton" back={{ to: '#/notebook', label: 'Horton' }} right={<ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />} left={<>
         <Back />
         <h1 class="np-title np-title-s">The church</h1>
         <p class="np-sub">St Michael and All Angels</p>
@@ -513,13 +622,8 @@ export function NotebookChurch() {
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
-        <HistoryRow id={HORTON_ID} />
         <p class="np-pencil np-note">Only real photographs and sourced history go on this page.</p>
-      </section>
-      <section class="nb-right">
-        <ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />
-      </section>
-    </Page>
+      </>} />
   );
 }
 
