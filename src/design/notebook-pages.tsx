@@ -1,6 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { HORTON_ID, countyHash, fullDedication, isRang, loadHistory, loadPhotos, loadRecords, loadTowers, loadWhere, onRecord, photoSrc, rangIds, somewhereNew, towerById, towerHash, type Kept, type Photo, type TowerRow } from './towers';
+import { HORTON_ID, countyHash, fullDedication, isRang, loadHistory, loadPhotos, loadRecords, loadTowers, loadWhere, milesWords, nearest, onRecord, photoSrc, rangIds, somewhereNew, towerById, towerHash, type Kept, type Photo, type TowerRow } from './towers';
 import { B, Defs, HORTON, House, handOver, isPhone, ringOf, unlockedContext } from './notebook';
 import { TopNav, go, namePage, redirect, useKept, usePlace, type Parent } from './nav';
 import { staffs, staffsBox } from './staffs';
@@ -218,23 +218,58 @@ export function NotebookRang() {
     </Page>
   );
 }
+/** The way to the towers near one church. Shown only where the church is on the maps. */
+function NearEntry({ id }: { id: string }) {
+  const where = useOnce(loadWhere);
+  return where?.[id] ? <Entry to={`#/notebook-near?id=${id}`}>Towers near here</Entry> : null;
+}
+/** The dozen towers nearest one church, nearest first. */
+export function NotebookNear() {
+  const id = hashQuery('id') || HORTON_ID;
+  const rows = useTowers();
+  const where = useOnce(loadWhere);
+  const marks = rangIds();
+  const place = placeOf(rows, id);
+  const byId = new Map((rows ?? []).map((t) => [t[0], t]));
+  const near = where && rows ? nearest(where, id, 40).filter((x) => byId.has(x.id)).slice(0, 12) : [];
+  usePlace(!!rows && !!where);
+  return (
+    <Page name="Towers near here">
+      <section class="nb-left">
+        <TopNav parent={{ to: `#/notebook-church?id=${id}`, label: place || 'The church' }} />
+        <h1 class="np-title np-title-s np-title-xs np-title-rang" tabIndex={-1}>Towers near {place || 'here'}</h1>
+        {rows && where && <p class="np-pencil np-count">{near.length ? 'The nearest towers with bells, nearest first. Miles are as the crow flies.' : 'This tower is not on the map yet, so its neighbours cannot be listed.'}</p>}
+        <TowerMap ids={[id, ...near.map((x) => x.id)]} label={`Map with ${place || 'this church'} and the towers near it marked`} tight />
+      </section>
+      <section class="nb-right">
+        <div class="np-index" tabIndex={0} aria-label={`Towers near ${place || 'here'}`}>
+          {(!rows || !where) && <p class="np-pencil">Opening the list…</p>}
+          {near.map((x) => { const t = byId.get(x.id)!; return <TowerLine t={t} tick={t[0] === HORTON_ID || isRang(marks, t[0], onRecord(t[0], t))} home={t[0] === HORTON_ID} note={milesWords(x.miles)} />; })}
+        </div>
+      </section>
+    </Page>
+  );
+}
 const FIRST_PEAL_TOWER = '11221';   // Norton in the Moors: records.json, 25 April 1959, "First peal"
 
 /** An outline map with a dot at each tower, drawn just wide enough to hold them all. */
-function TowerMap({ ids }: { ids: string[] }) {
+function TowerMap({ ids, label, tight }: { ids: string[]; label?: string; tight?: boolean }) {
   const where = useOnce(loadWhere);
   const dots = ids.map((id) => ({ id, at: where?.[id] })).filter((d) => d.at) as { id: string; at: [number, number] }[];
   const pad = 5;
-  const x0 = Math.min(staffsBox[0], ...dots.map((d) => d.at[0])) - pad, y0 = Math.min(staffsBox[1], ...dots.map((d) => d.at[1])) - pad;
-  const x1 = Math.max(staffsBox[2], ...dots.map((d) => d.at[0])) + pad, y1 = Math.max(staffsBox[3], ...dots.map((d) => d.at[1])) + pad;
+  // Tight: just the dots, with a margin. Otherwise Staffordshire is always in the picture.
+  const box = tight && dots.length ? [Infinity, Infinity, -Infinity, -Infinity] : staffsBox;
+  let x0 = Math.min(box[0], ...dots.map((d) => d.at[0])) - pad, y0 = Math.min(box[1], ...dots.map((d) => d.at[1])) - pad;
+  let x1 = Math.max(box[2], ...dots.map((d) => d.at[0])) + pad, y1 = Math.max(box[3], ...dots.map((d) => d.at[1])) + pad;
+  if (tight) { const side = Math.max(x1 - x0, y1 - y0, 24), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; x0 = cx - side / 2; x1 = cx + side / 2; y0 = cy - side / 2; y1 = cy + side / 2; }
   const size = Math.max(x1 - x0, y1 - y0);
   const home = where?.[HORTON_ID];
   return (
     <div class="np-dots">
-      <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} role="img" aria-label={`Map with the ${ids.length} churches you rang at marked`}>
+      <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} role="img" aria-label={label ?? `Map with the ${ids.length} churches you rang at marked`}>
         {Object.values(regions).map((d) => <path d={d} fill="rgba(90,83,77,.04)" stroke="#8a8079" stroke-width={size / 320} stroke-linejoin="round" />)}
         <path d={staffs} fill="rgba(90,83,77,.1)" stroke="#3b352d" stroke-width={size / 170} stroke-linejoin="round" />
-        {dots.map((d) => <circle cx={d.at[0]} cy={d.at[1]} r={size / (d.id === HORTON_ID ? 48 : 72)} fill={d.id === HORTON_ID ? '#1d1916' : '#8a6a1a'} stroke="#f3ead7" stroke-width={size / 400} />)}
+        {dots.map((d) => <circle cx={d.at[0]} cy={d.at[1]} r={size / (d.id === (tight ? ids[0] : HORTON_ID) ? 48 : 72)} fill={d.id === (tight ? ids[0] : HORTON_ID) ? '#1d1916' : tight ? '#5a534d' : '#8a6a1a'} stroke="#f3ead7" stroke-width={size / 400} />)}
         {home && <text x={home[0] - size / 34} y={home[1] + size / 70} text-anchor="end" font-size={size / 13} fill="#1d1916" stroke="#f2e4d9" stroke-width={size / 60} stroke-linejoin="round" paint-order="stroke">Horton</text>}
       </svg>
     </div>
@@ -329,7 +364,7 @@ function ChurchOf() {
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>{t.bells}</dd></div>
         </dl>
-        <div class="np-links"><Entry to={countyHash(t.county)}>{t.county}</Entry></div>
+        <div class="np-links"><Entry to={countyHash(t.county)}>{t.county}</Entry><NearEntry id={id} /></div>
       </>} />
   );
 }
@@ -611,7 +646,7 @@ export function NotebookChurch() {
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
-        <div class="np-links"><Entry to={countyHash('Staffordshire')}>Staffordshire</Entry></div>
+        <div class="np-links"><Entry to={countyHash('Staffordshire')}>Staffordshire</Entry><NearEntry id={HORTON_ID} /></div>
       </>} />
   );
 }
