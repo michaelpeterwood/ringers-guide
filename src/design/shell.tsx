@@ -63,11 +63,15 @@ export function startNotebook(app: HTMLElement): void {
   size();
   const page = () => (PAGES[location.hash.split('?')[0]] ?? PAGES['#/notebook'])();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let settled = 0;
   const show = (move: Move) => {
     fit.querySelector('.nb-gone')?.remove();
     if (move === 'room' && !calm.matches) leaveBehind();
     render(null, app);          // unmount the last page so its sound stops
     fit.dataset.move = move;    // how the new page comes in: see shell.css
+    // Once it is in, nothing drawn later on this page may play the entrance again: the first pull must never wait for it.
+    clearTimeout(settled);
+    settled = window.setTimeout(() => { fit.dataset.move = 'first'; }, 420);
     render(page(), app);
     scrollTo(0, 0);
     restorePlace();
