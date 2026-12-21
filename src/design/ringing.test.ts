@@ -230,3 +230,44 @@ describe('Central Council methods on every number of bells', () => {
     expect(methodsFor(6)[0].name).toBe('Plain Bob Minor');
   });
 });
+
+import { callsFor, touchFor } from './methods';
+describe('bobs and singles', () => {
+  const all = [4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap((b) => methodsFor(b));
+  it('offers a bob for every method, and never a call that leaves the row unchanged', () => {
+    for (const m of all) {
+      const c = callsFor(m);
+      expect(c.Bob, m.name).toBeTruthy();
+      for (const pn of Object.values(c)) for (const t of pn!) expect(nextRow(rounds(m.bells), t).join(''), m.name).not.toBe(rounds(m.bells).join(''));
+    }
+  });
+  it('uses the standard calls', () => {
+    const by = (n: string, bells: number) => all.find((m) => m.name === n && m.bells === bells)!;
+    expect(callsFor(by('Plain Bob Minor', 6))).toEqual({ Bob: ['14'], Single: ['1234'] });
+    expect(callsFor(by('Plain Bob Doubles', 5))).toEqual({ Bob: ['145'], Single: ['123'] });
+    expect(callsFor(by('Plain Bob Doubles', 6))).toEqual({ Bob: ['1456'], Single: ['1236'] });
+    expect(callsFor(by('Grandsire Triples', 7))).toEqual({ Bob: ['3', '1'], Single: ['3', '123'] });
+    expect(callsFor(by('Plain Bob Triples', 7))).toEqual({ Bob: ['147'], Single: ['12347'] });
+    expect(callsFor(by("St Simon's Bob Doubles", 5))).toEqual({ Bob: ['145'] });
+  });
+  for (const level of [1, 2] as const) {
+    it(`finds a true touch that comes round (level ${level})`, () => {
+      let n = 0;
+      for (const m of all) {
+        const t = touchFor(m, level);
+        if (!t) continue;
+        n++;
+        const keys = t.rows.map((r) => r.join(''));
+        expect(keys[0], m.name).toBe(rounds(m.bells).join(''));
+        expect(keys[keys.length - 1], m.name).toBe(keys[0]);
+        expect(new Set(keys.slice(1)).size, m.name).toBe(keys.length - 1);
+        expect(t.rows.length - 1, m.name).toBe(t.leads * m.pn.length);
+        for (let i = 1; i < t.rows.length; i++) for (let b = 1; b <= m.bells; b++) expect(Math.abs(t.rows[i].indexOf(b) - t.rows[i - 1].indexOf(b))).toBeLessThanOrEqual(1);
+        expect(t.calls.some((c) => c.name === 'Bob'), m.name).toBe(true);
+        if (level === 2) expect(t.calls.some((c) => c.name === 'Single'), m.name).toBe(true);
+        if (m.cover) for (const r of t.rows) expect(r[m.bells - 1]).toBe(m.bells);
+      }
+      expect(n).toBeGreaterThan(level === 1 ? 55 : 35);
+    }, 30000);
+  }
+});

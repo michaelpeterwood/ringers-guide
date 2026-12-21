@@ -808,3 +808,38 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .rl-bells.is-many .rl-pips{display:none}
 }
 .nb.nc>.nc-ctl{z-index:2}
+
+/* Tower page: the real church photograph in the plate, with its credit on the mount below. */
+.nb-plate.has-photo img{aspect-ratio:3/2.05}
+.nb .nb-plate-credit{display:flex;align-items:center;min-height:60px;padding:0 6px;font-size:22px;line-height:1.1;color:#3f3a35;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;overflow:hidden}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb .nb-plate-credit{font-size:18px}}
+
+/* The method picker: the calls choice under the list. */
+.nc-pick-sub{font-size:24px;font-weight:700;align-self:center;padding-right:4px}
+.nc-pick-calls{grid-column:1/-1;display:flex;gap:10px;margin-top:6px;padding-top:10px;border-top:1.5px solid #b9a37c}
+.nb .nc-pick-calls .nc-pick-i{flex:1 1 0;padding:0 .3em}
+.nc-pick-note{grid-column:1/-1;margin:0 !important;font-size:20px;text-align:center;color:#3f3a35}
+.nb .nc-pick-done{grid-column:1/-1;justify-self:center;min-width:180px}
+.nc-pick{max-height:94%;overflow:auto;box-sizing:border-box}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .nc-pick-sub{font-size:20px;flex:0 0 100%}.nc-pick-note{font-size:18px}.nc-pick-calls{gap:6px;flex-wrap:wrap}
+  .nb .nc-pick-calls .nc-pick-i{font-size:18px}
+}
+@media (min-width:1101px),(orientation:landscape) and (min-height:501px){.nc-pick{gap:6px 18px;padding:12px 28px 14px}}
+/* Upright phone, 11 or 12 bells: four to a row so each bell is at least 60px wide. */
+@media (max-width:1100px) and (orientation:portrait){.nb .rl-bells.is-many .rl-bell{flex-basis:calc(100% / var(--per-tall) - 4px);min-height:72px}}
+@media (max-width:1100px) and (orientation:portrait){
+  .rl-board{max-height:96%;overflow-y:auto;box-sizing:border-box}
+  .rl-bells.is-many .rl-bell-g{width:calc(36px * var(--k));height:calc(38px * var(--k))}
+  .nb .rl-bells.is-many .rl-bell{min-height:64px;padding:4px 0 6px}
+}
+@media (max-width:1100px) and (orientation:portrait) and (max-height:720px){
+  .rl-bells.is-many~*{margin-top:0}.rl-board:has(.is-many) .rl-key{display:none}
+  .rl-board:has(.is-many){padding-top:12px;padding-bottom:12px}
+  .rl-board:has(.is-many) .rl-rule{margin:4px 0}
+}
+@media (max-width:1100px) and (orientation:portrait) and (max-height:720px){
+  .rl-bells.is-many .rl-bell-g{width:calc(26px * var(--k));height:calc(28px * var(--k))}
+  .nb .rl-bells.is-many .rl-bell{min-height:60px;padding:2px 0 4px}
+  .rl-board:has(.is-many) .rl-h{font-size:24px}
+}

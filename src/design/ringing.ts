@@ -1,6 +1,6 @@
 // Ringing engine for the notebook build: rows from place notation, strike times, and a synthesised bell.
 
-export interface Method { name: string; bells: number; pn: string[]; }
+export interface Method { name: string; bells: number; pn: string[]; /** true when the last bell only covers */ cover?: boolean; }
 
 // Plain Bob Minor: x16x16x16x16x16, with 12 at the lead end.
 export const PLAIN_BOB_MINOR: Method = {
@@ -18,7 +18,7 @@ export const bellMark = (bell: number) => PLACES[bell - 1] ?? String(bell);
 /** Plain hunt on any number of bells: every bell hunts out to the back and home again. */
 export const plainHunt = (bells: number): Method => ({ name: 'Plain Hunt', bells, pn: bells % 2 === 0 ? ['x', `1${PLACES[bells - 1]}`] : [PLACES[bells - 1], '1'] });
 /** An odd-bell method rung with the tenor covering: one more bell, which strikes last in every row. */
-export const withCover = (m: Method): Method => ({ name: m.name, bells: m.bells + 1, pn: m.pn.map((t) => t + PLACES[m.bells]) });
+export const withCover = (m: Method): Method => ({ name: m.name, bells: m.bells + 1, pn: m.pn.map((t) => t + PLACES[m.bells]), cover: true });
 
 export const rounds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
