@@ -653,3 +653,15 @@
   .np-towers li,.np-towers li:has(small){font-size:24px}
   .np-towers small{font-size:18px}
 }
+
+/* ---- Staffordshire: churches with a page are tappable rows; the rest are plainly "to come" ---- */
+div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height:1.15}
+.nb .np-tower{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:60px;margin:0;box-sizing:border-box;break-inside:avoid;font-size:30px;text-align:left;color:#1d1916;border-bottom:1.5px solid #8a8079 !important}
+.nb .np-tower small{font-size:22px;color:#3f3a35}
+.nb .np-tower.is-later{color:#3f3a35;border-bottom-style:dashed !important}
+.nb .np-tower .np-arrow{flex:none}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  div.np-towers{columns:1;font-size:24px}
+  .nb .np-tower{font-size:24px}
+  .nb .np-tower small{font-size:18px}
+}

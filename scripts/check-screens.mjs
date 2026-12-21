@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const SIZES = [[1180, 820, 'iPad'], [1024, 768, 'older iPad'], [1366, 1024, 'large iPad'], [820, 1180, 'upright iPad'], [390, 844, 'iPhone'], [844, 390, 'sideways iPhone'],
   [390, 844, 'iPhone at the largest text', 1.3], [820, 1180, 'upright iPad at the largest text', 1.3]];
-const ROUTES = ['notebook', 'notebook-contents', 'notebook-county', 'notebook-listen', 'notebook-boards', 'notebook-church', 'notebook-chamber'];
+const ROUTES = ['notebook', 'notebook-contents', 'notebook-county', 'notebook-tower?id=12033', 'notebook-tower?id=11585', 'notebook-listen', 'notebook-boards', 'notebook-church', 'notebook-chamber'];
 
 const server = await preview({ preview: { port: 4180, strictPort: false }, logLevel: 'silent' });
 const base = server.resolvedUrls.local[0];
@@ -62,7 +62,7 @@ for (const [width, height, device, text] of SIZES) {
     for (const f of out) failures.push(`${device} ${width}x${height}, ${what}: ${f}`);
   };
   for (const route of ROUTES) {
-    await page.goto(`${base}#/${route}${text ? `?text=${text}` : ''}`);
+    await page.goto(`${base}#/${route}${text ? `${route.includes('?') ? '&' : '?'}text=${text}` : ''}`);
     await page.reload();
     await page.waitForSelector('.nb');
     await page.waitForTimeout(400);

@@ -2,7 +2,7 @@
 import { render } from 'preact';
 import type { JSX } from 'preact';
 import { Notebook, NotebookChamber, NotebookRinging } from './notebook';
-import { NotebookBoards, NotebookChurch, NotebookContents, NotebookCounty, NotebookListen } from './notebook-pages';
+import { NotebookBoards, NotebookChurch, NotebookContents, NotebookCounty, NotebookListen, NotebookTower } from './notebook-pages';
 import './shell.css';
 
 export const PHONE = '(max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)';
@@ -13,6 +13,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   '#/notebook-boards': () => <NotebookBoards />,
   '#/notebook-church': () => <NotebookChurch />,
   '#/notebook-chamber': () => <NotebookChamber />,
+  '#/notebook-tower': () => <NotebookTower />,
   '#/notebook-ringing': () => <NotebookRinging />,
   '#/notebook': () => <Notebook />,
 };

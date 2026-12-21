@@ -1,5 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { STAFFS, STAFFS_TO_COME, towerById } from './towers';
 import { B, Defs, HORTON, House, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
@@ -101,6 +102,33 @@ export function NotebookListen() {
   );
 }
 
+/** A church he rang at: its real photograph and the facts on record. No ringing room of its own yet. */
+export function NotebookTower() {
+  const t = towerById(new URLSearchParams(location.hash.split('?')[1] ?? '').get('id') ?? '');
+  if (!t) return <NotebookCounty />;
+  return (
+    <Page>
+      <section class="nb-left">
+        <nav class="nb-nav">
+          <button type="button" class="nb-link" data-tap="control" onClick={go('#/notebook-county')}><span aria-hidden="true">←</span> <span class="nb-u">Staffordshire<Scribble /></span></button>
+          <button type="button" class="nb-link" data-tap="control" onClick={go('#/notebook-contents')}><span class="nb-u">Contents<Scribble /></span></button>
+        </nav>
+        <h1 class={`np-title np-title-s${t.place.length > 12 ? ' np-title-xs' : ''}`}>{t.place}</h1>
+        <p class="np-sub">{t.dedication}</p>
+        <p class="np-sub">{t.place}, Staffordshire</p>
+        <dl class="nb-facts">
+          <div><dt>Bells</dt><dd>{t.bells}</dd></div>
+        </dl>
+        <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You rang here{t.id === '11221' && '. Your first peal'}</p>
+        <p class="np-pencil np-note">The ringing room for {t.place} is to come.</p>
+      </section>
+      <section class="nb-right">
+        <ChurchPlate id={t.id} alt={`${t.dedication}, ${t.place}`} />
+      </section>
+    </Page>
+  );
+}
+
 const BLANK = '— — —';
 export function NotebookBoards() {
   return (
@@ -196,9 +224,6 @@ export function NotebookChurch() {
 
 const go = (to: string) => () => { location.hash = to; };
 
-// Staffordshire churches he rang at: the ones named in conversation and the ones flagged in the photo list, together.
-// "Norton" is Norton in the Moors. Only Horton has its page yet.
-const STAFFS_TOWERS = ['Biddulph', 'Cheadle', 'Draycott in the Moors', 'Ellastone', 'Hanley', 'Keele', 'Kingsley', 'Leek', 'Mayfield', 'Norton in the Moors', 'Sheen', 'Stoke', 'Stone'];
 
 export function NotebookCounty() {
   const [x0, y0, x1, y1] = staffsBox;
@@ -212,8 +237,11 @@ export function NotebookCounty() {
         <button type="button" class="np-entry is-home" data-tap="control" onClick={go('#/notebook')}>
           <House /><span>Horton <small>your home tower</small></span><span aria-hidden="true" class="np-arrow">→</span>
         </button>
-        <ul class="np-towers">{STAFFS_TOWERS.map((t) => <li>{t}{t === 'Norton in the Moors' && <small> your first peal</small>}</li>)}</ul>
-        <p class="np-pencil np-note">Their pages are to come.</p>
+        <div class="np-towers">
+          {[...STAFFS.map((t) => ({ name: t.place, id: t.id })), ...STAFFS_TO_COME.map((name) => ({ name, id: '' }))].sort((a, b) => a.name.localeCompare(b.name)).map((t) => (t.id
+            ? <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t.id}`)}><span>{t.name}{t.id === '11221' && <small> your first peal</small>}</span><span aria-hidden="true" class="np-arrow">→</span></button>
+            : <p class="np-tower is-later"><span>{t.name}</span><small>to come</small></p>))}
+        </div>
       </section>
       <section class="nb-right">
         <div class="np-mapbox" style={`aspect-ratio:${x1 - x0 + 2 * pad}/${y1 - y0 + 2 * pad}`}>
