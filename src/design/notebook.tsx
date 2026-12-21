@@ -155,7 +155,7 @@ export function Notebook({ id = '' }: { id?: string }) {
         {home && <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You've rung peals here</p>}
         {!home && row && (
           <button type="button" class={`np-rang${rang ? ' is-on' : ''}`} data-tap="control" aria-pressed={rang} onClick={() => { toggleRang(id, record); redraw((n) => n + 1); }}>
-            {rang ? <><span class="nb-tick" key="t" aria-hidden="true">✓</span> {peals ? "You've rung peals here" : 'You rang here'} <small>tap to take it off</small></> : 'I rang here'}
+            {rang ? <><span class="nb-tick" key="t" aria-hidden="true">✓</span> <span>{peals ? "You've rung peals here" : 'You rang here'} <small>tap to take it off</small></span></> : 'I rang here'}
           </button>
         )}
         {phone && lookTo}
@@ -422,7 +422,7 @@ function RingLaunch(props: { where: Where; ctx: AudioContext; piece: number; cal
         </div>
         <div class="rl-row rl-row-bells">
           <span class="rl-label">Your bell</span>
-          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2), '--per-tall': bells > 10 ? 4 : Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
+          <div class={`rl-bells${bells > 6 ? ' is-many' : ''}`} style={{ '--per': Math.ceil(bells / 2), '--per-wide': bells === 7 ? 7 : bells === 8 ? 8 : Math.ceil(bells / 2), '--per-tall': bells > 10 ? 4 : Math.ceil(bells / 2) }} role="radiogroup" aria-label="Choose your bell">
             {Array.from({ length: bells }, (_, i) => i + 1).map((b, i) => {
               const e = eff(b);
               return (

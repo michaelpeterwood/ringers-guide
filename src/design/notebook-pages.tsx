@@ -203,7 +203,7 @@ function TowerMap({ ids }: { ids: string[] }) {
         {Object.values(regions).map((d) => <path d={d} fill="rgba(90,83,77,.04)" stroke="#8a8079" stroke-width={size / 320} stroke-linejoin="round" />)}
         <path d={staffs} fill="rgba(90,83,77,.1)" stroke="#3b352d" stroke-width={size / 170} stroke-linejoin="round" />
         {dots.map((d) => <circle cx={d.at[0]} cy={d.at[1]} r={size / (d.id === HORTON_ID ? 48 : 72)} fill={d.id === HORTON_ID ? '#1d1916' : '#8a6a1a'} stroke="#f3ead7" stroke-width={size / 400} />)}
-        {home && <text x={home[0] - size / 34} y={home[1] + size / 70} text-anchor="end" font-size={size / 13} fill="#1d1916">Horton</text>}
+        {home && <text x={home[0] - size / 34} y={home[1] + size / 70} text-anchor="end" font-size={size / 13} fill="#1d1916" stroke="#f2e4d9" stroke-width={size / 60} stroke-linejoin="round" paint-order="stroke">Horton</text>}
       </svg>
     </div>
   );
@@ -646,7 +646,6 @@ export function NotebookChurch() {
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
         <div class="np-links"><Entry to={countyHash('Staffordshire')}>Staffordshire</Entry></div>
-        <p class="np-pencil np-note">Only real photographs and sourced history go on this page.</p>
       </>} />
   );
 }
@@ -667,16 +666,20 @@ export function NotebookContents() {
         <TopNav parent={HOME} contents={false} />
         <h1 class="np-title np-title-s np-title-toc" tabIndex={-1}>Contents</h1>
         <div class="np-toc">
+          <div>
           <h2 class="np-head">Ring</h2>
           <Entry to="#/notebook" home>Horton <small>your home tower</small></Entry>
           <Entry tap={() => { handOver(unlockedContext()); location.hash = '#/notebook-chamber?lesson=1'; }}>First lesson <small>new to ringing</small></Entry>
           <h2 class="np-head">Your ringing</h2>
           <Entry to="#/notebook-records">Your records</Entry>
           <Entry to="#/notebook-rang">Towers you rang at</Entry>
+          </div>
+          <div>
           <h2 class="np-head">Churches</h2>
           <Entry to="#/notebook-find">Find a church</Entry>
           <Entry to="#/notebook-counties">Every county</Entry>
           <Entry tap={somewhere}>Somewhere new</Entry>
+          </div>
         </div>
       </section>
       <section class="nb-right">
