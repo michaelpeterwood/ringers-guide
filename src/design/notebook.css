@@ -13,13 +13,10 @@
 .nb-mark{position:absolute;left:1%;top:0;display:flex;align-items:center;gap:12px;font-size:46px;transform:rotate(-2deg);top:-.5%}
 .nb-mark-i{width:92px;height:80px;overflow:visible;flex:none}
 .nb-link{min-height:56px;display:inline-flex;align-items:center;gap:8px;font-size:38px}
-
 .nb-title{line-height:0;margin-top:14px}
 .nb-title svg{width:74%;display:block;overflow:visible}
 .nb-title text{font-family:var(--nb-serif);font-weight:700;font-size:150px;font-style:italic}
 .nb-ded{font-weight:700;font-size:44px;margin-top:-6px;align-self:flex-start}
-.nb-home{display:flex;align-items:center;gap:10px;font-size:26px;white-space:nowrap;margin-top:14px}
-.nb-home svg{width:46px;height:46px;flex:none}
 .nb-facts{display:flex;margin-top:14px;padding:12px 0;border-top:2px solid #6b625b;border-bottom:2px solid #6b625b;font-size:36px;white-space:nowrap}
 .nb-facts div{display:flex;gap:8px;padding:0 13px;border-left:2px solid #4a433e}
 .nb-facts div:first-child{padding-left:4px;border-left:0}
@@ -38,9 +35,6 @@
 @keyframes nb-pull{0%{transform:translateY(0)}32%{transform:translateY(34%)}70%{transform:translateY(-12%)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.nb-go.is-pull .nb-sally{animation:none}}
 .nb-go-t{position:relative;font-family:var(--nb-serif);font-weight:700;font-size:100px;color:#f6efdf;padding-left:14%;padding-top:0}
-.nb-today{position:absolute;left:5%;bottom:0;font-size:29px;transform:rotate(-2.2deg);transform-origin:left bottom}
-.nb-today-h{font-family:var(--nb-serif);font-weight:700;font-size:30px;display:inline-block;border-bottom:2px solid var(--nb-ink)}
-
 /* Ringing chamber */
 .nc{background:#2a2622}
 .nc-stage{position:absolute;inset:0}
@@ -51,7 +45,6 @@
 .nc-num{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);min-width:1.35em;text-align:center;font-size:calc(26px*var(--s) + 12px);color:#1d1916;background:rgba(246,238,218,.92);border:1.5px solid rgba(29,25,22,.7);border-radius:50% 46% 52% 48%/48% 52% 46% 54%;line-height:1.3;box-shadow:2px 3px 4px rgba(30,20,10,.35)}
 .nc-rope.is-mine .nc-num{background:#1d1916;color:#fff6e0;border-color:#1d1916;font-size:calc(40px*var(--s) + 16px);box-shadow:0 0 0 4px #f6eeda,0 0 0 7px #1d1916,3px 5px 8px rgba(30,20,10,.5)}
 .nc-rope.is-mine .nc-line{background:#fff6dc;box-shadow:0 0 0 3px #1d1916,5px 6px 8px rgba(30,20,10,.45)}
-.nc-you{position:absolute;left:50%;top:75%;transform:translateX(-50%) rotate(-3deg);font-size:30px;white-space:nowrap;color:#1d1916;background:#f3e9d2;padding:0 .5em;border-radius:6px}
 .nb .nc-ctl{position:absolute;margin:0;white-space:nowrap;font-size:44px;min-height:60px;display:inline-flex;align-items:center;gap:.3em}
 .nc-ctl small{font-size:.7em;opacity:.8}
 .nb .nc-back{left:2.4%;top:2.4%}
@@ -59,12 +52,10 @@
 .nb .nc-method{left:2.4%;bottom:3%}
 .nb .nc-ring{right:2.4%;bottom:3%;font-size:54px}
 .nb .nc-ring.is-wait{opacity:.55}
-
 /* rope number designs, ?num= */
 /* 2 painted numeral, no disc */
 .nc-num-2 .nc-num{background:none;border:0;box-shadow:none;left:calc(50% + .75em);top:30%;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;color:#fbf3df;text-shadow:0 0 3px #1a0f08,0 2px 2px #1a0f08,0 0 10px rgba(20,10,4,.9);font-size:calc(30px*var(--s) + 12px)}
 .nc-num-2 .nc-rope.is-mine .nc-num{background:none;box-shadow:none;border:0;color:#ffd767;font-size:calc(52px*var(--s) + 16px)}
-
 /* nav options h-j: peal board, hymn board, storybook scroll */
 .nb.nc-ui-h .nc-ctl{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:600;font-size:27px;min-height:62px;padding:0 .9em}
 .nb.nc-ui-h .nc-ring{font-size:33px;min-height:76px;padding:0 1em}
@@ -87,8 +78,6 @@
 .nr-wash{position:absolute;inset:0;background:rgba(247,242,230,.2)}
 .nr .nc-rope{pointer-events:none}
 .nb .nr-band{pointer-events:auto;position:absolute;left:50%;top:-20%;bottom:-40%;width:calc(150px*var(--s) + 40px);transform:translateX(-50%);background:linear-gradient(90deg,rgba(255,215,103,0),rgba(255,215,103,.5) 25%,rgba(255,215,103,.5) 75%,rgba(255,215,103,0));border:0}
-.nr-follow{position:absolute;left:50%;top:21%;transform:translateX(-50%);font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:22px;color:#1d1916;background:#f8f0dc;border:2px solid #4a2f18;padding:.05em .55em .12em;white-space:nowrap;box-shadow:2px 4px 6px rgba(20,10,4,.5)}
-.nr-follow::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#4a2f18}
 .nb .nr-cue{position:absolute;left:47%;top:1%;transform:translateX(-50%);margin:0;white-space:nowrap;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:46px;color:#1d1916;background:radial-gradient(120% 160% at 30% 20%,#fbf5e4,#efe4c9 70%,#e4d6b6);border:6px solid #4a2f18;outline:1.5px solid #8f2a22;outline-offset:-12px;padding:.1em .8em .16em;box-shadow:4px 8px 12px rgba(20,10,4,.6)}
 .nr-line{position:absolute;right:2.4%;top:14%;font-family:"Literata Variable",Georgia,serif;font-style:normal;color:#1d1916;background:radial-gradient(120% 160% at 30% 20%,#fbf5e4,#efe4c9 70%,#e4d6b6);border:6px solid #4a2f18;padding:10px 18px 14px;box-shadow:4px 8px 12px rgba(20,10,4,.6)}
 .nr-line b{display:block;text-align:center;font-size:22px;font-weight:700;margin-bottom:4px}
@@ -98,16 +87,11 @@
 .nr-grid span.me{font-weight:800;color:#16263f}
 .nr-grid i{position:absolute;left:-10px;right:-10px;background:rgba(255,205,80,.55);border-radius:4px}
 .nb .nr-status{left:2.4%;bottom:3%;pointer-events:none}
-.nb .nr-hint{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);margin:0;white-space:nowrap;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:24px;color:#fbf3df;text-shadow:0 0 3px #1a0f08,0 2px 2px #1a0f08,0 0 10px rgba(20,10,4,.9)}
 .nb .nr-stop{right:2.4%;bottom:3%;min-width:210px;justify-content:center}
 .nr .nr-soft{filter:blur(2.2px)}
-.nr-follow{top:19.5%}
 .nr .is-follow .nc-num{top:31.5%}
-.nb .nr-hint{left:58%}
 .nb .nr-band{margin-left:-2px}
 /* live ringing */
-
-
 .nr .nc-rope.is-struck .nc-num{transform:translate(-50%,-50%) scale(1.35)}
 .nr .nc-num{transition:transform .12s}
 .nr-fb{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:26px;color:#1d1916;background:#ffd767;border:2px solid #4a2f18;padding:0 .5em .08em;white-space:nowrap;box-shadow:2px 4px 6px rgba(20,10,4,.5)}
@@ -128,7 +112,6 @@
 .np-play svg{width:78px;height:78px;flex:none}
 .np-play small{display:block;font-size:30px;color:#3f3a35;margin-top:-6px}
 .np-play.is-on{color:#1f3760}
-.np-wait{position:absolute;left:8%;top:38%;font-size:46px;color:#3f3a35;transform:rotate(-2deg)}
 .np-rows{position:absolute;left:14%;top:2%;font-size:50px;line-height:1.16}
 .np-rows-h{font-size:44px;margin-bottom:6px !important;border-bottom:2px solid #6b625b;display:inline-block}
 .np-rows p:not(.np-rows-h){display:flex;gap:.62em;color:#433c36}
@@ -150,21 +133,11 @@
 .np-empty span{transform:rotate(-3deg)}
 .np-sub{font-size:38px;white-space:nowrap}
 /* ringing polish: stroke movement, timing ring, speed board */
-
-
-
-
-.nr-ring{position:absolute;left:calc(50% + 39px*var(--s) + 12px);top:30%;width:calc(70px*var(--s) + 34px);aspect-ratio:1;margin:calc(-35px*var(--s) - 17px) 0 0 calc(-35px*var(--s) - 17px);border:4px dashed #ffd767;border-radius:50%;animation:nr-close linear forwards;filter:drop-shadow(0 0 2px #1a0f08);pointer-events:none}
 @keyframes nr-close{0%{transform:scale(2.6);opacity:.25}80%{opacity:1}100%{transform:scale(1);opacity:1}}
-.nb.nc-ui-h.nc-col-3 .nc-speed{left:33%;bottom:3%}
-@media (prefers-reduced-motion:reduce){.nr-ring{animation:none}}
 /* Ringing polish (12 Dec): Pull cue the moment the bell before him strikes, darker line numbers */
-.nr-now{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:800;font-size:34px;color:#fff3d6;background:#8f2a22;border:3px solid #4d140f;padding:0 .55em .1em;white-space:nowrap;box-shadow:2px 4px 8px rgba(20,10,4,.55);z-index:2}
 .nr-fb{font-size:30px}
 .nr-grid span{color:#3b352d}
 /* Missed pull: the bell goes over the balance, the stay breaks, the rope is snatched up to the ceiling */
-
-
 .nr.is-broke .nc-stage{animation:nr-jolt .45s linear}
 @keyframes nr-jolt{0%,100%{transform:none}15%{transform:translate(-6px,4px)}30%{transform:translate(5px,-3px)}45%{transform:translate(-4px,2px)}60%{transform:translate(3px,-1px)}80%{transform:translate(-1px,1px)}}
 .nb.nc-ui-h.nc-col-3 .nr-retry{left:50%;bottom:3%;transform:translateX(-50%)}
@@ -178,9 +151,7 @@
 .np-arrow{margin-left:auto;font-size:40px}
 .np-entry.is-later{color:#3b352d;border-bottom-style:dashed !important}
 .np-toc{margin-top:18px;display:flex;flex-direction:column}
-.np-towers{list-style:none;margin:16px 0 0;padding:0;columns:2;font-size:42px;line-height:1.5;color:#3b352d}
 .np-map{position:absolute;left:4%;top:3%;width:92%;height:88%;overflow:visible}
-.np-pin{position:absolute;transform:translate(14px,-50%);font-size:44px;min-height:56px}
 .np-uk-l{position:absolute;transform:translate(14px,-50%);font-size:40px}
 .np-mapbox{position:absolute;top:3%;height:86%;left:50%;transform:translateX(-50%)}
 .np-mapbox .np-map{left:0;top:0;width:100%;height:100%}
@@ -190,7 +161,6 @@
 .np-uk-l{font-weight:700;text-shadow:0 0 4px #f3ead7,0 0 8px #f3ead7}
 .nb .nb-link{font-size:38px}
 .nb .nb-row{font-size:38px}
-
 /* ===== Upright phone (iPhone portrait). Sizes in CSS px = iOS points; nothing under 18. ===== */
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
   .nb{font-size:20px}
@@ -219,7 +189,6 @@
   .nb .np-play{font-size:30px;min-height:84px;gap:16px}
   .np-play svg{width:56px;height:56px}
   .np-play small{font-size:20px}
-  .np-wait{position:relative;left:0;top:0;font-size:26px}
   .np-rows{position:relative;left:0;top:0;font-size:32px}
   .np-rows-h{font-size:28px}
   .np-foot{position:relative;left:0;bottom:auto;margin-top:12px !important;font-size:20px}
@@ -232,9 +201,7 @@
   .nb .np-entry small{font-size:20px}
   .np-entry .nb-mark-i{width:52px;height:46px}
   .np-arrow{font-size:26px}
-  .np-towers{font-size:28px}
   .np-mapbox{position:relative;left:auto;top:auto;transform:none;height:auto;width:80%;margin:0 auto}
-  .np-pin{font-size:26px;min-height:44px;transform:translate(8px,-50%)}
   .np-uk-l{font-size:24px;transform:translate(8px,-50%)}
   /* Chamber and ringing: the room fills the phone, ropes drawn smaller */
   .nc .nc-rope{transform:scale(.6);transform-origin:50% 0}
@@ -244,7 +211,6 @@
   .nb .nc-back{left:12px;top:12px}
   .nb.nc-ui-h.nc-col-3 .nc-prompt{top:64px;font-size:26px}
   .nb.nc-ui-h.nc-col-3 .nc-method{left:12px;bottom:142px}
-  .nb.nc-ui-h.nc-col-3 .nc-speed{left:12px;bottom:84px}
   .nb.nc-ui-h .nc-ring{left:12px;right:12px;bottom:14px;justify-content:center}
   .nc-num-2 .nc-num{font-size:34px}
   .nc-num-2 .nc-rope.is-mine .nc-num{font-size:48px}
@@ -259,9 +225,7 @@
   .nb.nc-ui-h.nc-col-3 .nr-auto{left:12px;bottom:14px;transform:none;font-size:19px}
   .nb .nr-stop,.nb.nc-ui-h .nr-stop{left:auto;right:12px;bottom:14px;font-size:24px;min-width:0}
   .nb.nc-ui-h.nc-col-3 .nr-retry{left:50%;bottom:84px;transform:translateX(-50%);font-size:24px;z-index:4}
-  .nr-follow{font-size:30px;top:14%}
-  .nr-now,.nr-fb,.nr-fb.is-missed{font-size:44px;top:64%}
-  .nr-ring{border-width:6px}
+  .nr-fb,.nr-fb.is-missed{font-size:44px;top:64%}
 }
 /* Method list: an ivory board over the room */
 .nc-pick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:22px 28px 26px;background:radial-gradient(120% 160% at 30% 20%,#fbf5e4,#efe4c9 70%,#e4d6b6);border:6px solid #4a2f18;outline:1.5px solid #8f2a22;outline-offset:-12px;box-shadow:4px 10px 24px rgba(20,10,4,.7);font-family:"Literata Variable",Georgia,serif;font-style:normal;color:#1d1916}
@@ -279,35 +243,18 @@
 .nb .nr-band.is-tail{top:62%;bottom:-38%;background:none;outline:3px dashed rgba(255,215,103,.55);outline-offset:-3px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px}
 .nb .nr-band.is-due{outline:0;background:linear-gradient(90deg,rgba(255,215,103,0),rgba(255,215,103,.55) 25%,rgba(255,215,103,.55) 75%,rgba(255,215,103,0))}
 .nr-tail-l{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;font-size:24px;color:#fbf3df;text-shadow:0 0 3px #1a0f08,0 2px 2px #1a0f08,0 0 10px rgba(20,10,4,.9);white-space:nowrap}
-.nr-now.is-tail{top:auto;bottom:-30%}
 .nr-fb.is-tail,.nr-fb.is-sally{background:#f8f0dc;top:60%}
-.nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(33% + 190px);bottom:3%}
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
-  .nb.nc-ui-h.nc-col-3 .nc-strokes{left:auto;right:12px;bottom:84px}
   .nr-tail-l{font-size:34px}
-  .nr-now.is-tail{bottom:-22%}
-}
-@media (min-width:1101px) and (orientation:portrait),(min-height:501px) and (orientation:landscape){
-  .nb.nc-ui-h.nc-col-3 .nc-speed{left:2.4%;bottom:calc(3% + 78px)}
-  .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(2.4% + 200px);bottom:calc(3% + 78px)}
 }
 .nb .nr-band.is-tail{top:60%;bottom:-6%}
-.nr-now.is-tail{top:72%;bottom:auto}
 .nr-fb.is-tail,.nr-fb.is-sally{top:72%}
-@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nr-now.is-tail{top:70%;bottom:auto}}
 /* Pull prompt: one soft glow, the same on the sally and the tail end. Faint while that end is next, full the moment to pull. */
 .nb .nr-band.is-sally,.nb .nr-band.is-tail,.nb .nr-band.is-due{outline:0;background:none}
 .nb .nr-band::before{content:"";position:absolute;inset:0;border-radius:40px;background:radial-gradient(50% 50% at 50% 50%,rgba(255,221,120,.75),rgba(255,221,120,.35) 55%,rgba(255,221,120,0) 100%);opacity:0;transition:opacity .14s linear;pointer-events:none}
 .nb .nr-band.is-due::before{opacity:.3}
 .nb .nr-band.is-due.is-now::before{opacity:1}
 @media (prefers-reduced-motion:reduce){.nb .nr-band::before{transition:none}}
-@media (min-width:1101px) and (orientation:portrait),(min-height:501px) and (orientation:landscape){
-  .nb.nc-ui-h.nc-col-3 .nc-strokes{left:calc(2.4% + 196px)}
-  .nb.nc-ui-h.nc-col-3 .nc-prompts{left:calc(2.4% + 510px);bottom:calc(3% + 78px)}
-}
-@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
-  .nb.nc-ui-h.nc-col-3 .nc-prompts{left:12px;bottom:200px}
-}
 /* Minimum sizes (checked by script): 24px on iPad, 18px on an upright phone */
 .nb.nc-ui-h.nc-col-3 .nc-ctl small{font-size:24px}
 .nb.nc-ui-h.nc-col-3 .nr-status small{font-size:24px}
@@ -333,7 +280,6 @@
 @keyframes nr-bloom{0%{opacity:0;transform:scale(.6)}18%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.nr-bloom{animation:nr-bloom-still .9s linear forwards}@keyframes nr-bloom-still{0%,60%{opacity:.8}100%{opacity:0}}}
 .nr-fb{font-size:24px;padding:0 .4em .06em}
-
 .nr-bloom{mix-blend-mode:normal;background:radial-gradient(closest-side,color-mix(in srgb,var(--bloom) 85%,transparent) 0%,color-mix(in srgb,var(--bloom) 55%,transparent) 50%,transparent 100%);width:calc(150px*var(--s) + 110px);margin-left:calc(-75px*var(--s) - 55px)}
 @keyframes nr-bloom{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1)}55%{opacity:.8}100%{opacity:0;transform:scale(1.12)}}
 .nr-fb,.nr-fb.is-early,.nr-fb.is-late{top:47%}
@@ -370,7 +316,6 @@
 @keyframes snap-a3{0%{opacity:1;transform:none}22%{opacity:1;transform:rotate(-16deg) translateY(-3px)}100%{opacity:0;transform:translate(-30px,22px) rotate(-90deg)}}
 @keyframes snap-b3{0%{opacity:1;transform:none}22%{opacity:1;transform:rotate(16deg) translateY(-3px)}100%{opacity:0;transform:translate(30px,26px) rotate(95deg)}}
 /* Keep the whole fail quick and gentle */
-
 @keyframes nr-jolt{0%,100%{transform:none}20%{transform:translate(-3px,2px)}45%{transform:translate(2px,-1px)}70%{transform:translate(-1px,1px)}}
 .nr.is-broke .nc-stage{animation-duration:.3s}
 @media (prefers-reduced-motion:reduce){.nr-snap i{animation:none !important}}
@@ -386,12 +331,7 @@
 .nb .nb-row{font-size:35px;gap:4%}.nb-go-arrow{font-size:34px}
 .nb-left .nb-pic{width:27%}
 .nb-info{font-size:30px;white-space:nowrap}
-.nb-info-sep{margin:0 2px}
-.np-towers small{font-size:24px;color:#3f3a35}
-.np-towers{columns:1}
-.np-towers li{display:inline-block;width:50%}
-.np-towers li:has(small){width:100%}
-@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}.np-towers small{font-size:18px}}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb-info{font-size:20px;white-space:normal;flex-wrap:wrap}}
 .nb .nb-mine{margin-top:-6px}
 /* Ringing controls: one flowing row along the bottom, so no two boards can ever overlap at any size */
 .nb .nr-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:12px 14px;z-index:5;pointer-events:none}
@@ -402,12 +342,10 @@
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb .nr-bar{left:12px;right:12px;bottom:14px;gap:10px}}
 /* Chamber controls: options flow and wrap on the left, the ring board on the right; nothing can overlap at any size */
 .nb .nc-bar{position:absolute;left:2.4%;right:2.4%;bottom:3%;display:flex;align-items:flex-end;gap:14px;z-index:5;pointer-events:none}
-.nb .nc-opts{display:flex;flex-wrap:wrap-reverse;align-items:flex-end;gap:12px;flex:1 1 auto;min-width:0}
 .nb.nb .nc-bar .nc-ctl{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;pointer-events:auto;min-width:0}
 .nb.nb .nc-bar .nc-ring{flex:none;margin-left:auto}
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
   .nb .nc-bar{left:12px;right:12px;bottom:14px;flex-direction:column;align-items:stretch;gap:10px}
-  .nb .nc-opts{gap:8px}
   .nb.nb .nc-bar .nc-ring{margin-left:0;justify-content:center}
 }
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
@@ -500,7 +438,6 @@
 /* Light on an old iPad: the bloom is a plain radial wash (no SVG filter, no color-mix, which iOS 15 lacks); the band's strike highlight is the number pulse only */
 .nr-bloom{filter:none;background:radial-gradient(closest-side,var(--bloom) 0%,var(--bloom2) 50%,transparent 100%)}
 .nr .nc-rope.is-struck:not(.is-mine) .nc-sally{animation:none}
-
 /* ---- Review fixes, 15 Dec ---- */
 /* Phone and upright iPad: rows wrap inside the page instead of pushing it wider; wider margins keep text off the binding */
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
@@ -521,7 +458,6 @@
 .nr-fol-a .nc-rope.is-follow .nc-sally{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px rgba(225,238,255,1)) drop-shadow(0 0 24px rgba(190,215,255,.95))}
 .nr-fol-a .nc-rope.is-follow .nc-num{color:#fff;font-size:1.25em;text-shadow:0 0 5px #fff,0 0 14px #cfe0ff,0 0 26px #a9c4f5,0 2px 2px #1a0f08}
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb.nb .nr-bar>.nr-status{display:none}}
-
 /* ---- The rope moves, the sally is fixed on it (15 Dec, Michael) ----
    The sally is woven into the rope, so the whole rope travels through the ceiling hole and carries the sally with it.
    Handstroke: the ringer pulls the sally down a little, then the rope runs up and takes the sally high, the tail end rising to arm's reach.
@@ -578,7 +514,6 @@
 @media (max-height:500px) and (orientation:landscape){
   .nc .nc-rope{transform:scale(.42);transform-origin:50% 0}
   .nb .nc-bar{flex-direction:row;align-items:flex-end;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));gap:8px}
-  .nb .nc-opts{gap:6px;flex-wrap:wrap-reverse}
   .nb.nb .nc-bar .nc-ring{margin-left:auto;flex:none}
   .nb.nc-ui-h .nc-ctl{font-size:18px;min-height:44px;padding:0 .6em}
   .nb.nc-ui-h .nc-ring{font-size:20px;min-height:48px;left:auto;right:auto}
@@ -616,8 +551,6 @@
 .np-about-h{font-size:46px;color:#1d1916;margin-bottom:.7em !important}
 .np-rows p.np-now{font-size:30px;color:#1f3760;margin:0 !important;line-height:1;display:block}
 /* ---- Staffordshire: one tower a line, each marked "page to come" ---- */
-.np-towers li,.np-towers li:has(small){display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:.6em;font-size:38px;line-height:1.32;border-bottom:1.5px dotted rgba(63,58,53,.45)}
-.np-towers .np-soon{font-size:24px;color:#3f3a35;white-space:nowrap}
 /* ---- Chamber: the lesson board calls for attention when opened from Contents ---- */
 .nb .nc-learn.is-called{animation:nc-called 1.4s ease-in-out 3}
 @keyframes nc-called{50%{transform:scale(1.07)}}
@@ -626,12 +559,9 @@
   .np-about{position:relative;left:0;right:0;top:0;font-size:22px}
   .np-about-h{font-size:26px}
   .np-rows p.np-now{font-size:20px}
-  .np-towers li,.np-towers li:has(small){font-size:26px}
-  .np-towers .np-soon{font-size:18px}
 }
 /* A long call ("Cambridge Surprise Minor starts next round") wraps rather than running under the line board. */
 @media (min-width:1101px) and (orientation:portrait),(min-height:501px) and (orientation:landscape){.nb.nb .nr-call{white-space:normal;text-align:center;text-wrap:balance;width:max-content;max-width:60%}}
-
 /* ---- A real photograph of the church on its plate, with the credit its licence requires ---- */
 .np-photo{position:absolute;left:0;top:6%;width:100%}
 .np-photo .nb-plate{position:relative;top:auto}
@@ -644,28 +574,16 @@
   .np-photo{position:relative;top:auto;margin-top:12px}
   .nb .np-credit{font-size:20px}
 }
-
 /* ---- Staffordshire: thirteen more churches, two columns, one note that their pages are to come ---- */
-.np-towers{columns:2;column-gap:5%}
-.np-towers li,.np-towers li:has(small){display:block;width:auto;break-inside:avoid;font-size:32px;line-height:1.3;border-bottom:1.5px dotted rgba(63,58,53,.45)}
-.np-towers small{font-size:22px}
-@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
-  .np-towers li,.np-towers li:has(small){font-size:24px}
-  .np-towers small{font-size:18px}
-}
-
 /* ---- Staffordshire: churches with a page are tappable rows; the rest are plainly "to come" ---- */
-div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height:1.15}
 .nb .np-tower{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:60px;margin:0;box-sizing:border-box;break-inside:avoid;font-size:30px;text-align:left;color:#1d1916;border-bottom:1.5px solid #8a8079 !important}
 .nb .np-tower small{font-size:22px;color:#3f3a35}
 .nb .np-tower.is-later{color:#3f3a35;border-bottom-style:dashed !important}
 .nb .np-tower .np-arrow{flex:none}
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
-  div.np-towers{columns:1;font-size:24px}
   .nb .np-tower{font-size:24px}
   .nb .np-tower small{font-size:18px}
 }
-
 /* ---- Every county, and the churches of a county: a scrolling index on the right-hand page ---- */
 .np-index{position:absolute;inset:0 0 2% 0;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;-webkit-overflow-scrolling:touch}
 .np-index .np-tower{min-height:64px}
@@ -685,7 +603,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
   .nb.np:has(.np-index){background-image:none !important;background-color:#f2e4d9}
 }
-
 /* ---- Find a church: a name box and a board of letters ---- */
 .np-find{display:flex;align-items:center;gap:14px;margin-top:14px;font-size:34px}
 .nb .np-find input{flex:1;min-width:0;height:64px;padding:0 14px;box-sizing:border-box;font:inherit;font-size:36px;color:#1d1916;background:rgba(255,252,243,.7);border:2px solid #3f3a35;border-radius:4px}
@@ -699,7 +616,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb .np-letter{font-size:26px}
   .np-letters{grid-template-columns:repeat(5,1fr)}
 }
-
 /* ---- "I rang here": his own mark on a church. Gold means his, with a tick and words. ---- */
 .nb .np-rang{display:inline-flex;align-items:center;gap:.3em;align-self:flex-start;min-height:64px;margin-top:14px;padding:0 .7em;font-size:34px;color:#1d1916;border:2px solid #3f3a35 !important;border-radius:4px;background:rgba(255,252,243,.5)}
 .nb .np-rang.is-on{color:#523a09;border-color:#8a6a1a !important;background:rgba(244,227,176,.55)}
@@ -708,15 +624,9 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb .np-rang{font-size:24px;min-height:60px}
   .nb .np-rang small{font-size:18px}
 }
-
 .nb .np-head{margin:18px 0 4px !important;font-size:26px;color:#433c36}
-
 .rl-kicker.rl-plain{margin-top:6px;font-weight:500}
-.nb .np-ringhere{margin-top:14px;color:#741c15}
-
 /* His ringing records and the lettered board */
-.nb .np-rec{align-items:flex-start;padding:10px 0;min-height:64px}
-.np-rec-b{display:flex;flex-direction:column;gap:2px;min-width:0}
 .np-step{display:flex;flex-direction:column;gap:4px;margin-top:14px}
 .np-board .is-me{background:#c9a44a;color:#141210;font-weight:700;border-radius:3px;margin:2px -8px;padding:3px 8px}
 .np-board.is-tall{padding-top:28px;padding-bottom:28px}
@@ -733,12 +643,11 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .np-board.is-tall .b-l{font-size:26px}
   .np-board > * + *{margin-top:8px !important}
 }
-
 /* Record board styles, after real boards: 1 black and gold (the default above), 2 green and gold with a double line,
    3 grey slate with cut lettering and a shallow arched head, 4 an old arched board with names led across to the bell number. */
 .np-board.is-v2{background:#123f2c;border-color:#0c1a14;outline:none;box-shadow:inset 0 0 0 10px #123f2c,inset 0 0 0 12px #d9b85a,inset 0 0 0 16px #123f2c,inset 0 0 0 17.5px #d9b85a,4px 8px 14px rgba(40,25,10,.5);color:#f0d583}
 .np-board.is-v2 .is-me{background:#d9b85a;color:#0c1a14}
-.np-board.is-v3{background:linear-gradient(160deg,#4a5057,#33383e 60%,#3d4248);border:0;outline:none;border-radius:46% 46% 6px 6px / 7% 7% 6px 6px;box-shadow:inset 0 0 0 2px #23272b,inset 0 2px 5px rgba(255,255,255,.18),4px 8px 14px rgba(40,25,10,.5);color:#f1eee6;text-shadow:0 1px 0 rgba(0,0,0,.55);padding-top:54px}
+.np-board.is-v3{background:linear-gradient(160deg,#3c4248,#2d3237 60%,#353a40);border:0;outline:none;border-radius:46% 46% 6px 6px / 7% 7% 6px 6px;box-shadow:inset 0 0 0 2px #23272b,inset 0 2px 5px rgba(255,255,255,.18),4px 8px 14px rgba(40,25,10,.5);color:#f1eee6;text-shadow:0 1px 0 rgba(0,0,0,.55);padding-top:54px}
 .np-board.is-v3 .b-l{font-weight:600}
 .np-board.is-v3 .is-me{background:none;color:#f6d77a;box-shadow:inset 0 -2px 0 #f6d77a;border-radius:0;text-shadow:0 1px 0 rgba(0,0,0,.55)}
 .np-board.is-v4{background:#0f0d0b;border:7px solid #c9a44a;outline:none;border-radius:50% 50% 4px 4px / 12% 12% 4px 4px;box-shadow:inset 0 0 0 5px #0f0d0b,inset 0 0 0 6.5px #6b5524,4px 8px 14px rgba(40,25,10,.5);color:#e8c86e;padding-top:64px}
@@ -750,7 +659,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
   .np-board.is-v3,.np-board.is-v4{padding-top:44px;border-radius:40% 40% 4px 4px / 46px 46px 4px 4px}
 }
-
 /* Any tower laid out as Horton's page */
 .nb-title.nb-title-long{line-height:.95;margin-top:14px;font-family:var(--nb-serif);font-weight:700;font-style:italic;font-size:84px;font-feature-settings:"calt" 0;color:#1d1916;text-wrap:balance}
 .nb-title.nb-title-long.is-xl{font-size:64px}
@@ -760,7 +668,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb-title.nb-title-long.is-xl{font-size:44px}
   .nb-soon{position:static;font-size:24px;margin:12px 0}
 }
-
 /* ---- History: Wikipedia's words in the notebook hand, starting under the church photo and running on over the page ---- */
 .np-flow{display:flex;flex-direction:column}
 .np-flow>.np-photo,.np-flow>.nb-plate{position:relative;top:auto;flex:none;margin-top:5%}
@@ -810,12 +717,10 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .rl-bells.is-many .rl-pips{display:none}
 }
 .nb.nc>.nc-ctl{z-index:2}
-
 /* Tower page: the real church photograph in the plate, with its credit on the mount below. */
 .nb-plate.has-photo img{aspect-ratio:3/2.05}
 .nb .nb-plate-credit{display:flex;align-items:center;min-height:60px;padding:0 6px;font-size:22px;line-height:1.1;color:#3f3a35;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;overflow:hidden}
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb .nb-plate-credit{font-size:18px}}
-
 /* The method picker: the calls choice under the list. */
 .nc-pick-sub{font-size:24px;font-weight:700;align-self:center;padding-right:4px}
 .nc-pick-calls{grid-column:1/-1;display:flex;gap:10px;margin-top:6px;padding-top:10px;border-top:1.5px solid #b9a37c}
@@ -845,7 +750,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb .rl-bells.is-many .rl-bell{min-height:60px;padding:2px 0 4px}
   .rl-board:has(.is-many) .rl-h{font-size:24px}
 }
-
 /* The wall of record boards: small boards two to a row; tap one to read it up close. */
 .np-wall{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;align-content:start;padding:6px 14px 20px 4px}
 .nb .np-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:186px;padding:16px 12px 14px;box-sizing:border-box;text-align:center;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:500;line-height:1.2;background:#141210;color:#e8c86e;border:6px solid #4a2f18;outline:1.5px solid #c9a44a;outline-offset:-13px;box-shadow:3px 6px 10px rgba(40,25,10,.45);transition:transform .15s}
@@ -856,7 +760,7 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 .np-mini .m-me{font-size:21px;font-weight:700;background:#c9a44a;color:#141210;border-radius:3px;padding:1px 8px;margin-top:4px}
 .nb .np-mini.is-v2{background:#123f2c;border-color:#0c1a14;outline:none;box-shadow:inset 0 0 0 5px #123f2c,inset 0 0 0 6.5px #d9b85a,3px 6px 10px rgba(40,25,10,.45);color:#f0d583}
 .np-mini.is-v2 .m-me{background:#d9b85a;color:#0c1a14}
-.nb .np-mini.is-v3{background:linear-gradient(160deg,#4a5057,#33383e 60%,#3d4248);border:0;outline:none;border-radius:44% 44% 6px 6px / 16% 16% 6px 6px;box-shadow:inset 0 0 0 2px #23272b,inset 0 2px 5px rgba(255,255,255,.18),3px 6px 10px rgba(40,25,10,.45);color:#f1eee6;padding-top:26px}
+.nb .np-mini.is-v3{background:linear-gradient(160deg,#3c4248,#2d3237 60%,#353a40);border:0;outline:none;border-radius:44% 44% 6px 6px / 16% 16% 6px 6px;box-shadow:inset 0 0 0 2px #23272b,inset 0 2px 5px rgba(255,255,255,.18),3px 6px 10px rgba(40,25,10,.45);color:#f1eee6;padding-top:26px}
 .np-mini.is-v3 .m-me{background:none;color:#f6d77a;box-shadow:inset 0 -2px 0 #f6d77a;border-radius:0}
 .nb .np-mini.is-v4{background:#0f0d0b;border:5px solid #c9a44a;outline:none;border-radius:50% 50% 4px 4px / 22% 22% 4px 4px;color:#e8c86e;padding-top:30px}
 /* Anything that is not a peal is a paper card pinned to oak. */
@@ -880,7 +784,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .np-wall.is-few .m-s,.np-wall.is-few .m-i,.np-wall.is-few .m-me{font-size:20px}.np-wall.is-few .m-l{font-size:26px}
 }
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.np-mini .m-s,.np-mini .m-i,.np-mini .m-me{font-size:18px}.np-mini .m-l{font-size:23px}}
-
 /* ==== Finding his way (21 Dec) ==== */
 .nb .nb-link{min-height:60px}
 .nb-nav{gap:20px;flex:none}
@@ -923,7 +826,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 .np-dots text{font-family:var(--nb-serif);font-weight:700;font-style:italic}
 .np .np-title-rang{font-size:72px}
 .nb .np-letter{text-align:center;display:grid;place-items:center}
-
 /* ---- The ringing room: a rope opens the board; one board of settings ---- */
 .nc-back-t{display:inline-block;max-width:9em;white-space:normal;text-align:left;line-height:1.05;vertical-align:middle;text-wrap:balance}
 .nb.nb .nc-bar{justify-content:flex-start}
@@ -957,7 +859,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
 .nc-num-2 .nc-num{text-shadow:0 0 2px #1a0f08,1.5px 0 0 #1a0f08,-1.5px 0 0 #1a0f08,0 1.5px 0 #1a0f08,0 -1.5px 0 #1a0f08,0 0 10px rgba(20,10,4,.9);z-index:3}
 .nr.nr-fol-a .nc-rope.is-follow .nc-num{font-size:calc(30px*var(--s) + 14px);color:#141d2b;background:#f7fbff;border-radius:50%;min-width:1.5em;line-height:1.5;text-shadow:none;box-shadow:0 0 0 2.5px #1a0f08,0 0 12px 5px rgba(215,230,255,.9)}
 @media (prefers-reduced-motion:reduce){.rl-bell-g,.np-rang.is-on .nb-tick,.nc-veil{animation:none}.rl-board{animation:none}}
-
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
   .nb .nb-link{min-height:48px}
   .nb h2.np-head{font-size:21px}
@@ -994,7 +895,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nc-set-o{flex:none}.nc-set-o .nc-pick-i{padding:0 .8em}
   .nr.nr-fol-a .nc-rope.is-follow .nc-num{font-size:52px}
 }
-
 /* ---- Clear of the cloth, and room for the sally ---- */
 .nb-bells{flex:0 1 auto;min-width:0;max-width:78%}
 .nb .np-rang small{display:inline-block;margin-left:.2em}
@@ -1023,7 +923,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb.nb .nc-bar .nc-ctl:first-child{flex:none}
 }
 @media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.nb .nb-facts{flex-wrap:wrap;row-gap:6px}}
-
 /* Names of two lines keep clear of the red line inside their board; words on the painting never take a tap meant for a rope. */
 .nb.nc-ui-h .nc-back,.nb.nc-ui-h .nc-method,.nb.nc-ui-h .nr-bar>.nc-ctl{padding-top:11px;padding-bottom:11px;line-height:1.05}
 .nb .nc-prompt{pointer-events:none}
@@ -1043,7 +942,6 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb .rl-bells.is-many .rl-bell{flex:1 1 0;min-width:48px;min-height:60px}
   .rl-kicker.rl-plain{margin-top:0}
 }
-
 /* The wall of boards grows with its words, so a long place name never runs over a frame. */
 .np-wall{grid-auto-rows:max-content}
 .np-wall .np-mini{height:100%}
