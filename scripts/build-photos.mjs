@@ -1,0 +1,63 @@
+// Builds public/photos.json from data/photos_progress.jsonl: one real church photograph per tower, keyed by Dove tower id.
+// Also writes public/towers.json: every church in the list, for the county lists and church pages.
+// Only photographs marked "confident" are kept. A wrong church is worse than none.
+//   node scripts/build-photos.mjs             write photos.json
+//   node scripts/build-photos.mjs --download  also store the photographs of his own towers in public/photos/{id}.jpg,
+//                                             so those towers work without a connection
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+
+const SOURCE = 'data/photos_progress.jsonl';
+const OUT = 'public/photos.json';
+const LOCAL_DIR = 'public/photos';
+const USER_AGENT = 'RingersGuidePhotoBuild/1.0 (build script for a private, non-commercial bell tower guide; fetches a handful of Commons thumbnails, one a second)';
+const download = process.argv.includes('--download');
+
+const noQuery = (url) => String(url).split('?')[0];
+const text = (s) => String(s ?? '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const rows = readFileSync(SOURCE, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+const photos = {};
+const his = [];
+let skipped = 0;
+for (const r of rows) {
+  const p = r.pick;
+  if (r.status !== 'confident' || !p || !p.thumb || !p.page || !(p.w > 0) || !(p.h > 0) || !/^https:\/\//.test(p.thumb) || !/^https:\/\//.test(p.page)) { skipped++; continue; }
+  const id = String(r.id);
+  photos[id] = { thumb: noQuery(p.thumb), page: noQuery(p.page), artist: text(p.artist) || 'Unknown author', licence: text(p.licence), w: p.w, h: p.h };
+  if (r.his === true) his.push({ id, place: r.place });
+}
+
+const failed = [];
+let stored = 0, bytes = 0;
+for (const { id, place } of his) {
+  const file = `${LOCAL_DIR}/${id}.jpg`;
+  if (!existsSync(file) && download) {
+    mkdirSync(LOCAL_DIR, { recursive: true });
+    try {
+      const res = await fetch(photos[id].thumb, { headers: { 'User-Agent': USER_AGENT } });
+      const type = res.headers.get('content-type') ?? '';
+      if (!res.ok || !type.startsWith('image/')) throw new Error(`HTTP ${res.status} ${type}`);
+      writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    } catch (e) {
+      failed.push(`${id} ${place}: ${e.cause?.code ?? e.message}`);
+    }
+    await sleep(1000);   // one request a second
+  }
+  // A stored copy is used whenever it is in the repo; otherwise the tower stays on the Wikimedia address.
+  if (existsSync(file)) { photos[id].thumb = `photos/${id}.jpg`; stored++; bytes += statSync(file).size; }
+}
+
+writeFileSync(OUT, JSON.stringify(photos));
+
+// Every church in the list, for the county lists and church pages: [id, place, dedication, bells, county, rang there].
+// Facts are copied as they stand in the list. Sorted by county, then place.
+const towers = rows
+  .filter((r) => r.id && r.place && r.county && Number.isInteger(r.bells))
+  .map((r) => [String(r.id), text(r.place), text(r.dedication), r.bells, text(r.county), r.his === true ? 1 : 0])
+  .sort((a, b) => a[4].localeCompare(b[4]) || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+writeFileSync('public/towers.json', JSON.stringify(towers));
+console.log(`${rows.length} towers read. ${Object.keys(photos).length} have a photograph (confident only); ${skipped} left out.`);
+console.log(`His towers: ${his.length}. Stored locally: ${stored} (${(bytes / 1024).toFixed(0)} KB).${download ? '' : ' Run with --download to fetch the rest.'}`);
+if (failed.length) console.log(`Downloads that failed (left on the Wikimedia address):\n  ${failed.join('\n  ')}`);
+console.log(`${OUT}: ${(statSync(OUT).size / 1024).toFixed(0)} KB. public/towers.json: ${towers.length} churches, ${(statSync('public/towers.json').size / 1024).toFixed(0)} KB`);
