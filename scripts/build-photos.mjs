@@ -1,5 +1,5 @@
 // Builds public/photos.json from data/photos_progress.jsonl: one real church photograph per tower, keyed by Dove tower id.
-// Also writes public/towers.json: every church in the list, for the county lists and church pages.
+// Also writes public/towers.json from data/dove_towers.json: every tower in Dove's list, for the county lists and church pages.
 // Only photographs marked "confident" are kept. A wrong church is worse than none.
 //   node scripts/build-photos.mjs             write photos.json
 //   node scripts/build-photos.mjs --download  also store the photographs of his own towers in public/photos/{id}.jpg,
@@ -50,11 +50,15 @@ for (const { id, place } of his) {
 
 writeFileSync(OUT, JSON.stringify(photos));
 
-// Every church in the list, for the county lists and church pages: [id, place, dedication, bells, county, rang there].
-// Facts are copied as they stand in the list. Sorted by county, then place.
-const towers = rows
-  .filter((r) => r.id && r.place && r.county && Number.isInteger(r.bells))
-  .map((r) => [String(r.id), text(r.place), text(r.dedication), r.bells, text(r.county), r.his === true ? 1 : 0])
+// Every tower in Dove's list (data/dove_towers.json: id, place, dedication, lat, lon, bells, county, country),
+// for the county lists and church pages: [id, place, dedication, bells, county, rang there, 1 if outside England].
+// Facts are copied as they stand. A tower with two rings is listed twice in Dove: the first is kept.
+// Outside England Dove gives the country in place of a county. Sorted by county, then place.
+const rang = new Set(rows.filter((r) => r.his === true).map((r) => String(r.id)));
+const seen = new Set();
+const towers = JSON.parse(readFileSync('data/dove_towers.json', 'utf8'))
+  .filter((t) => t[0] && t[1] && t[6] && Number.isInteger(t[5]) && !seen.has(String(t[0])) && seen.add(String(t[0])))
+  .map((t) => { const row = [String(t[0]), text(t[1]), text(t[2]), t[5], text(t[6]), rang.has(String(t[0])) ? 1 : 0]; if (t[7] !== 'England') row.push(1); return row; })
   .sort((a, b) => a[4].localeCompare(b[4]) || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
 writeFileSync('public/towers.json', JSON.stringify(towers));
 console.log(`${rows.length} towers read. ${Object.keys(photos).length} have a photograph (confident only); ${skipped} left out.`);

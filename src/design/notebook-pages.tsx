@@ -1,6 +1,6 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { STAFFS, STAFFS_TO_COME, fullDedication, loadTowers, towerById, type TowerRow } from './towers';
+import { STAFFS, STAFFS_TO_COME, fullDedication, loadTowers, rangIds, toggleRang, towerById, type TowerRow } from './towers';
 import { B, Defs, HORTON, House, Scribble, unlockedContext } from './notebook';
 import { staffs, staffsBox, staffsHorton } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
@@ -116,25 +116,91 @@ const TopNav = ({ to, label }: { to: string; label: string }) => (
   </nav>
 );
 
-/** Every county in the list, each opening its churches. */
+/** Every county in England, then the places beyond, each opening its churches. */
 export function NotebookCounties() {
   const rows = useTowers();
   const counties = new Map<string, number>();
-  for (const t of rows ?? []) counties.set(t[4], (counties.get(t[4]) ?? 0) + 1);
+  const beyond = new Map<string, number>();
+  for (const t of rows ?? []) { const m = t[6] ? beyond : counties; m.set(t[4], (m.get(t[4]) ?? 0) + 1); }
+  const entry = ([c, n]: [string, number]) => (
+    <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-churches?county=${encodeURIComponent(c)}`)}><span>{c}</span><small>{n}</small><span aria-hidden="true" class="np-arrow">→</span></button>
+  );
   return (
     <Page>
       <section class="nb-left">
         <TopNav to="#/notebook" label="Horton" />
         <h1 class="np-title np-title-s">Counties</h1>
-        <p class="np-sub">England</p>
-        {rows && <p class="np-pencil np-count">{counties.size} counties, {rows.length.toLocaleString('en-GB')} churches with bells.</p>}
-        <p class="np-pencil np-note">More churches are still to be added.</p>
+        <p class="np-sub">England and beyond</p>
+        {rows && <p class="np-pencil np-count">{rows.length.toLocaleString('en-GB')} towers with bells: {counties.size} English counties and {beyond.size} places beyond.</p>}
       </section>
       <section class="nb-right">
         <div class="np-index" tabIndex={0} aria-label="Counties">
           {!rows && <p class="np-pencil">Opening the list…</p>}
-          {[...counties].map(([c, n]) => (
-            <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-churches?county=${encodeURIComponent(c)}`)}><span>{c}</span><small>{n}</small><span aria-hidden="true" class="np-arrow">→</span></button>
+          {[...counties].map(entry)}
+          {beyond.size > 0 && <p class="np-pencil np-head">Beyond England</p>}
+          {[...beyond].sort((a, b) => a[0].localeCompare(b[0])).map(entry)}
+        </div>
+      </section>
+    </Page>
+  );
+}
+
+/** Every church he rang at: the ones on record and the ones he has marked himself. */
+export function NotebookRang() {
+  const rows = useTowers();
+  const marks = rangIds();
+  const mine = (rows ?? []).filter((t) => t[5] || marks.has(t[0]) || towerById(t[0]));
+  return (
+    <Page>
+      <section class="nb-left">
+        <TopNav to="#/notebook" label="Horton" />
+        <h1 class="np-title np-title-s np-title-xs">Towers you rang at</h1>
+        {rows && <p class="np-pencil np-count">{mine.length} {mine.length === 1 ? 'church' : 'churches'} so far.</p>}
+        <p class="np-pencil np-note">To add one, open its page and tap "I rang here".</p>
+      </section>
+      <section class="nb-right">
+        <div class="np-index" tabIndex={0} aria-label="Towers you rang at">
+          {!rows && <p class="np-pencil">Opening the list…</p>}
+          {mine.map((t) => (
+            <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t[0]}`)}>
+              <span><span class="nb-tick" aria-hidden="true">✓</span>{t[1]} <small>{t[4]}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </Page>
+  );
+}
+
+/** Find a church by name: tap a letter, or type. No typing is needed. */
+export function NotebookFind() {
+  const rows = useTowers();
+  const [q, setQ] = useState(hashQuery('q'));
+  const want = q.trim().toLowerCase();
+  const marks = rangIds();
+  const found = !rows || !want ? [] : rows.filter((t) => (want.length === 1 ? t[1].toLowerCase().startsWith(want) : t[1].toLowerCase().includes(want)))
+    .sort((a, b) => Number(b[1].toLowerCase().startsWith(want)) - Number(a[1].toLowerCase().startsWith(want)) || a[1].localeCompare(b[1]) || a[4].localeCompare(b[4]));
+  const shown = found.slice(0, want.length === 1 ? 1000 : 300);   // a whole letter is shown in full
+  return (
+    <Page>
+      <section class="nb-left">
+        <TopNav to="#/notebook" label="Horton" />
+        <h1 class="np-title np-title-s np-title-xs">Find a church</h1>
+        <label class="np-find"><span>Name</span><input type="text" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} autocomplete="off" autocapitalize="words" spellcheck={false} enterkeyhint="search" /></label>
+        <div class="np-letters" role="group" aria-label="First letter">
+          {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => <button type="button" class={`np-letter${want === l.toLowerCase() ? ' is-on' : ''}`} data-tap="control" aria-pressed={want === l.toLowerCase()} onClick={() => setQ(l)}>{l}</button>)}
+        </div>
+      </section>
+      <section class="nb-right">
+        <div class="np-index" tabIndex={0} aria-label="Churches found" aria-live="polite">
+          {!rows && <p class="np-pencil">Opening the list…</p>}
+          {rows && !want && <p class="np-pencil">Tap a letter, or type a name.</p>}
+          {rows && want && !found.length && <p class="np-pencil">No church by that name in the list yet.</p>}
+          {found.length > 0 && <p class="np-pencil np-found">{found.length.toLocaleString('en-GB')} {found.length === 1 ? 'church' : 'churches'}{found.length > shown.length ? `, first ${shown.length} shown. Type more of the name.` : ''}</p>}
+          {shown.map((t) => (
+            <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t[0]}`)}>
+              <span>{t[5] || marks.has(t[0]) ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}, {t[4]}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
+            </button>
           ))}
         </div>
       </section>
@@ -147,6 +213,7 @@ export function NotebookChurches() {
   const county = hashQuery('county');
   const rows = useTowers();
   const here = (rows ?? []).filter((t) => t[4] === county);
+  const marks = rangIds();
   if (rows && !here.length) return <NotebookCounties />;
   return (
     <Page>
@@ -161,7 +228,7 @@ export function NotebookChurches() {
           {!rows && <p class="np-pencil">Opening the list…</p>}
           {here.map((t) => (
             <button type="button" class="np-tower" data-tap="control" onClick={go(`#/notebook-tower?id=${t[0]}`)}>
-              <span>{t[5] ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
+              <span>{t[5] || marks.has(t[0]) ? <span class="nb-tick" aria-hidden="true">✓</span> : null}{t[1]} <small>{fullDedication(t[2])}</small></span><small>{t[3]} bells</small><span aria-hidden="true" class="np-arrow">→</span>
             </button>
           ))}
         </div>
@@ -175,6 +242,7 @@ export function NotebookTower() {
   const id = hashQuery('id');
   const rows = useTowers();
   const mine = towerById(id);
+  const [marked, setMarked] = useState(() => rangIds().has(id));
   const row = rows?.find((x) => x[0] === id);
   if (id === HORTON_ID) return <NotebookChurch />;
   if (!mine && rows && !row) return <NotebookCounties />;
@@ -191,7 +259,13 @@ export function NotebookTower() {
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>{t.bells}</dd></div>
         </dl>
-        {t.rang && <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'}</p>}
+        {t.rang
+          ? <p class="nb-info nb-mine"><span class="nb-tick" aria-hidden="true">✓</span> You rang here{id === '11221' && '. Your first peal'}</p>
+          : (
+            <button type="button" class={`np-rang${marked ? ' is-on' : ''}`} data-tap="control" aria-pressed={marked} onClick={() => setMarked(toggleRang(id))}>
+              {marked ? <><span class="nb-tick" aria-hidden="true">✓</span> You rang here <small>tap to take it off</small></> : 'I rang here'}
+            </button>
+          )}
         <p class="np-pencil np-note">The ringing room for {t.place} is to come.</p>
       </section>
       <section class="nb-right">
@@ -343,6 +417,8 @@ export function NotebookContents() {
           <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-chamber')}><span>Ring at Horton</span><span aria-hidden="true" class="np-arrow">→</span></button>
           <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-chamber?learn=1')}><span>First lesson <small>new to ringing</small></span><span aria-hidden="true" class="np-arrow">→</span></button>
           <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-county')}><span>Staffordshire</span><span aria-hidden="true" class="np-arrow">→</span></button>
+          <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-rang')}><span>Towers you rang at</span><span aria-hidden="true" class="np-arrow">→</span></button>
+          <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-find')}><span>Find a church</span><span aria-hidden="true" class="np-arrow">→</span></button>
           <button type="button" class="np-entry" data-tap="control" onClick={go('#/notebook-counties')}><span>Every county</span><span aria-hidden="true" class="np-arrow">→</span></button>
           <p class="np-entry is-later"><span>Your ringing book <small>to come</small></span></p>
         </div>
