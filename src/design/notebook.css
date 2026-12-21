@@ -1041,3 +1041,11 @@ div.np-towers{columns:2;column-gap:5%;margin-top:10px;font-size:30px;line-height
   .nb .rl-bells.is-many .rl-bell{flex:1 1 0;min-width:48px;min-height:60px}
   .rl-kicker.rl-plain{margin-top:0}
 }
+
+/* The wall of boards grows with its words, so a long place name never runs over a frame. */
+.np-wall{grid-auto-rows:max-content}
+.np-wall .np-mini{height:100%}
+.nb .np-note{line-height:1.15}
+@media (max-width:1100px) and (orientation:portrait){.nb.nc-ui-h .nc-back{padding-top:6px;padding-bottom:6px}.nb .nc-learn{top:80px}.nb.nc-ui-h.nc-col-3 .nc-prompt{top:134px}}
+.nb h2:focus{outline:none}
+@media (max-width:500px) and (orientation:portrait){.nb .rl-actions{gap:6px}.nb .rl-go{font-size:22px;padding:0 .8em}}
