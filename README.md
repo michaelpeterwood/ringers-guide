@@ -28,8 +28,6 @@ npx vite build --config vite.try.config.ts   # the self-contained preview build 
 | `#/notebook-chamber` | The ringing room: choose a rope, method and speed, or take the first lesson |
 | `#/notebook-ringing?rope=3&piece=2` | Ringing on its own, for testing. Also `speed`, `auto=1`, `practice=1`, `lesson=1`, `tail=1`, `prompts=0`, `follow=0` |
 
-The older `#/design`, `#/book` and `#/sample` routes are earlier looks, kept only until they are removed.
-
 ## Where things are
 
 - `src/design/ringing.ts`: the engine. Rows from place notation, strike times, the bell sound, stand and miss rules.

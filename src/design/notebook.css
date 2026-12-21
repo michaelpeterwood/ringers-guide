@@ -59,85 +59,24 @@
 .nb .nc-method{left:2.4%;bottom:3%}
 .nb .nc-ring{right:2.4%;bottom:3%;font-size:54px}
 .nb .nc-ring.is-wait{opacity:.55}
-/* a: oak boards */
-.nb.nc-ui-a .nc-ctl{color:#f6e9c8;padding:.08em .7em .14em;border-radius:5px;border:3px solid #24140a;background:linear-gradient(#5b3a22,#3c2413 55%,#4a2e1a);box-shadow:inset 0 2px 0 rgba(255,220,170,.22),inset 0 -3px 6px rgba(0,0,0,.45),4px 7px 10px rgba(20,10,4,.55);text-shadow:0 2px 2px rgba(0,0,0,.6)}
-.nb.nc-ui-a .nc-ring{color:#ffe9a8;border-color:#7a1f18;background:linear-gradient(#a8382c,#7d231b 60%,#8e2c22)}
-/* b: plate on the notebook page */
-.nc-ui-b{background-size:100% 100%}
-.nc-ui-b .nc-stage{inset:12.5% 4.5% 15% 4.5%;border:10px solid #f3ead7;box-shadow:0 2px 6px rgba(60,40,20,.45);overflow:hidden}
-.nc-ui-b .nc-stage i{position:absolute;width:5%;aspect-ratio:1;background:linear-gradient(135deg,#efe3c8 50%,transparent 50%);filter:drop-shadow(0 1px 1px rgba(60,40,20,.45))}
-.nc-ui-b .c1{left:-1px;top:-1px}.nc-ui-b .c2{right:-1px;top:-1px;transform:rotate(90deg)}.nc-ui-b .c3{right:-1px;bottom:-1px;transform:rotate(180deg)}.nc-ui-b .c4{left:-1px;bottom:-1px;transform:rotate(270deg)}
-.nc-ui-b .nc-rope{transform:scale(.8);transform-origin:50% 0}
-.nb.nc-ui-b .nc-ctl{color:#1d1916}
-.nb.nc-ui-b .nc-back{left:5%;top:2.6%}
-.nb.nc-ui-b .nc-prompt{top:1.6%}
-.nb.nc-ui-b .nc-method{left:5%;bottom:3.2%}
-.nb.nc-ui-b .nc-ring{right:5%;bottom:2.6%;padding:.02em .6em .08em;border:4px solid #1d1916;border-radius:14px 10px 16px 9px/10px 16px 9px 14px;box-shadow:3px 4px 0 #1d1916}
-/* c: bare writing on the painting */
-.nb.nc-ui-c .nc-ctl{color:#fff7e2;text-shadow:0 0 6px #1a0f08,0 2px 3px #1a0f08,0 0 18px rgba(20,10,4,.9)}
-.nb.nc-ui-c .nc-ring{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
 
 /* rope number designs, ?num= */
-/* 1 tied paper label */
-.nc-num-1 .nc-num{left:calc(50% + 1.05em);top:33%;transform:translate(-50%,-50%) rotate(7deg);border-radius:3px 9px 9px 3px;border:1.5px solid #5a4a36;background:#f1e6cc;min-width:1.5em;padding:0 .1em 0 .25em;box-shadow:2px 3px 4px rgba(30,20,10,.4)}
-.nc-num-1 .nc-num::before{content:"";position:absolute;right:100%;top:50%;width:.75em;border-top:2px solid #6b5a43;transform:rotate(-12deg);transform-origin:right}
-.nc-num-1 .nc-rope.is-mine .nc-num{background:#1d1916;color:#fff6e0;border-color:#1d1916;box-shadow:0 0 0 3px #f1e6cc,2px 4px 6px rgba(30,20,10,.5)}
 /* 2 painted numeral, no disc */
 .nc-num-2 .nc-num{background:none;border:0;box-shadow:none;left:calc(50% + .75em);top:30%;font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;color:#fbf3df;text-shadow:0 0 3px #1a0f08,0 2px 2px #1a0f08,0 0 10px rgba(20,10,4,.9);font-size:calc(30px*var(--s) + 12px)}
 .nc-num-2 .nc-rope.is-mine .nc-num{background:none;box-shadow:none;border:0;color:#ffd767;font-size:calc(52px*var(--s) + 16px)}
-/* 3 small brass disc */
-.nc-num-3 .nc-num{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;border-radius:50%;border:2px solid #5d4312;background:radial-gradient(circle at 35% 30%,#f3dc97,#c49a3a 55%,#8f6a1d);color:#2a1c05;text-shadow:0 1px 0 rgba(255,240,190,.6);min-width:1.45em;line-height:1.45;font-size:calc(22px*var(--s) + 12px)}
-.nc-num-3 .nc-rope.is-mine .nc-num{background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b93f 55%,#a87c1c);color:#2a1c05;border-color:#2a1c05;box-shadow:0 0 0 4px #fff3c4,0 0 14px 6px rgba(255,220,120,.7);font-size:calc(36px*var(--s) + 14px)}
-/* 4 oak roundel */
-.nc-num-4 .nc-num{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:700;border-radius:50%;border:2px solid #24140a;background:radial-gradient(circle at 40% 30%,#6a4426,#3c2413);color:#f6e9c8;min-width:1.45em;line-height:1.45;font-size:calc(22px*var(--s) + 12px)}
-.nc-num-4 .nc-rope.is-mine .nc-num{background:radial-gradient(circle at 40% 30%,#b8402f,#7d231b);border-color:#f6e9c8;color:#fff3cf;box-shadow:0 0 0 3px #24140a,3px 5px 8px rgba(30,20,10,.5);font-size:calc(36px*var(--s) + 14px)}
 
-/* nav shape options d-g */
-.nb.nc-ui-d .nc-ctl,.nb.nc-ui-e .nc-ctl,.nb.nc-ui-f .nc-ctl,.nb.nc-ui-g .nc-ctl{font-size:40px;padding:.02em .6em .1em;min-height:64px}
-.nb.nc-ui-d .nc-ring,.nb.nc-ui-e .nc-ring,.nb.nc-ui-f .nc-ring,.nb.nc-ui-g .nc-ring{font-size:50px;min-height:78px;padding:.02em .7em .1em}
-/* d: slate and chalk */
-.nb.nc-ui-d .nc-ctl{color:#f4efe2;background:linear-gradient(160deg,#3a3f41,#25292b);border:5px solid #6b4a2b;border-radius:4px;box-shadow:inset 0 0 14px rgba(255,255,255,.07),3px 6px 9px rgba(20,10,4,.55)}
-.nb.nc-ui-d .nc-prompt{border-color:transparent;background:none;box-shadow:none;text-shadow:0 0 6px #1a0f08,0 2px 3px #1a0f08}
-.nb.nc-ui-d .nc-ring{border-color:#a5382f;color:#fff}
-/* e: tied labels */
-.nb.nc-ui-e .nc-ctl{color:#1d1916;background:#f1e6cc;padding-left:1.25em;clip-path:polygon(.55em 0,100% 0,100% 100%,.55em 100%,0 72%,0 28%);filter:drop-shadow(3px 5px 4px rgba(20,10,4,.55))}
-.nb.nc-ui-e .nc-ctl::before{content:"";position:absolute;left:.5em;top:50%;width:.3em;height:.3em;margin-top:-.15em;border-radius:50%;background:#4a3524;box-shadow:0 0 0 2px #b9a37c}
-.nb.nc-ui-e .nc-prompt{clip-path:none;padding-left:.6em;background:none;filter:none;color:#fff7e2;text-shadow:0 0 6px #1a0f08,0 2px 3px #1a0f08}
-.nb.nc-ui-e .nc-prompt::before{display:none}
-.nb.nc-ui-e .nc-ring{background:#a5382f;color:#fff6e0}
-.nb.nc-ui-e .nc-ring::before{background:#3a1410;box-shadow:0 0 0 2px #e6b9a8}
-/* f: sally pills */
-.nb.nc-ui-f .nc-ctl{color:#fff7e2;background:rgba(29,25,22,.82);border-radius:999px;border:2px solid rgba(255,247,226,.55);box-shadow:3px 6px 10px rgba(20,10,4,.5)}
-.nb.nc-ui-f .nc-prompt{background:none;border-color:transparent;box-shadow:none;text-shadow:0 0 6px #1a0f08,0 2px 3px #1a0f08}
-.nb.nc-ui-f .nc-ring{background:#a5382f;border:3px solid #fff7e2}
-/* g: pale glass */
-.nb.nc-ui-g .nc-ctl{color:#1d1916;background:rgba(250,246,236,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(20,10,4,.35)}
-.nb.nc-ui-g .nc-prompt{font-size:46px}
-.nb.nc-ui-g .nc-ring{background:#a5382f;color:#fff6e0;border-color:rgba(255,230,220,.7)}
 /* nav options h-j: peal board, hymn board, storybook scroll */
-.nb.nc-ui-h .nc-ctl,.nb.nc-ui-i .nc-ctl,.nb.nc-ui-j .nc-ctl{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:600;font-size:27px;min-height:62px;padding:0 .9em}
-.nb.nc-ui-h .nc-ring,.nb.nc-ui-i .nc-ring,.nb.nc-ui-j .nc-ring{font-size:33px;min-height:76px;padding:0 1em}
-.nb.nc-ui-h .nc-ctl small,.nb.nc-ui-i .nc-ctl small,.nb.nc-ui-j .nc-ctl small{font-weight:400}
+.nb.nc-ui-h .nc-ctl{font-family:"Literata Variable",Georgia,serif;font-style:normal;font-weight:600;font-size:27px;min-height:62px;padding:0 .9em}
+.nb.nc-ui-h .nc-ring{font-size:33px;min-height:76px;padding:0 1em}
+.nb.nc-ui-h .nc-ctl small{font-weight:400}
 /* h peal board */
 .nb.nc-ui-h .nc-ctl{color:#e8c86e;background:#141210;border:5px solid #4a2f18;border-radius:3px;outline:1.5px solid #c9a44a;outline-offset:-11px;box-shadow:inset 0 0 0 1px #000,4px 7px 10px rgba(20,10,4,.6)}
 .nb.nc-ui-h .nc-ring{background:#8f2a22;color:#fbe9b4;outline-color:#f0d58a}
 /* i hymn board */
-.nb.nc-ui-i .nc-ctl{color:#16120e;background:linear-gradient(#fbf6e9,#efe6d0);border-radius:2px;border:9px solid #4a2f18;border-image:linear-gradient(#6a4526,#3c2413) 1;box-shadow:inset 0 3px 4px rgba(40,20,5,.45),4px 7px 10px rgba(20,10,4,.6)}
-.nb.nc-ui-i .nc-ring{background:linear-gradient(#a8382c,#8f2a22);color:#fff6e0}
 /* j storybook scroll */
-.nb.nc-ui-j .nc-ctl{color:#2a1c10;background:linear-gradient(#f6ebcb,#e9d9ae);border-top:2px solid #b89a5e;border-bottom:2px solid #b89a5e;filter:drop-shadow(3px 6px 5px rgba(20,10,4,.55));padding:0 1.1em}
-.nb.nc-ui-j .nc-ctl::before,.nb.nc-ui-j .nc-ctl::after{content:"";position:absolute;top:18%;bottom:-18%;width:1.1em;background:#cdb883;z-index:-1}
-.nb.nc-ui-j .nc-ctl::before{left:-.7em;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}
-.nb.nc-ui-j .nc-ctl::after{right:-.7em;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
-.nb.nc-ui-j .nc-ring{background:linear-gradient(#b03d30,#8f2a22);color:#fff6e0;border-color:#5e1a14}
-.nb.nc-ui-j .nc-ring::before,.nb.nc-ui-j .nc-ring::after{background:#6e1f18}
-.nb.nc-ui-j .nc-back{left:3.6%}.nb.nc-ui-j .nc-method{left:3.6%}.nb.nc-ui-j .nc-ring{right:3.8%}
 /* colourways for the board nav (ui=h&col=1..4) */
-.nb.nc-ui-h.nc-col-1 .nc-ctl{background:#243a5e;color:#f6ecd2;border-color:#16233a;outline-color:#e6d9bd}
-.nb.nc-ui-h.nc-col-2 .nc-ctl{background:#1f3d2e;color:#ecd58c;border-color:#12251b;outline-color:#cfae55}
 .nb.nc-ui-h.nc-col-3 .nc-ctl{background:#f4ecd8;color:#1d1916;border-color:#4a2f18;outline-color:#8f2a22}
-.nb.nc-ui-h.nc-col-4 .nc-ctl{background:#5d5a55;color:#fbf5e6;border-color:#35332f;outline-color:#d9d2c0}
-.nb.nc-ui-h.nc-col-1 .nc-ring,.nb.nc-ui-h.nc-col-2 .nc-ring,.nb.nc-ui-h.nc-col-3 .nc-ring,.nb.nc-ui-h.nc-col-4 .nc-ring{background:#8f2a22;color:#fff3d6;border-color:#4d140f;outline-color:#f3dfb0}
+.nb.nc-ui-h.nc-col-3 .nc-ring{background:#8f2a22;color:#fff3d6;border-color:#4d140f;outline-color:#f3dfb0}
 /* chosen: ivory and ink board, painted finish */
 .nb.nc-ui-h.nc-col-3 .nc-ctl{background:radial-gradient(120% 160% at 30% 20%,#fbf5e4,#efe4c9 70%,#e4d6b6);border:6px solid #4a2f18;border-image:linear-gradient(135deg,#7a5230,#3c2413 45%,#63401f 70%,#2f1b0d) 1;outline:1.5px solid #8f2a22;outline-offset:-12px;box-shadow:inset 0 0 0 1px rgba(60,35,15,.6),inset 0 3px 5px rgba(60,35,15,.25),4px 8px 12px rgba(20,10,4,.6)}
 .nb.nc-ui-h.nc-col-3 .nc-ring{background:radial-gradient(120% 160% at 30% 20%,#a8382c,#8f2a22 65%,#7a211a);color:#fff3d6;outline-color:#f3dfb0}

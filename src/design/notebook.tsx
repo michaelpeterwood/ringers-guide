@@ -141,7 +141,6 @@ const q = (k: string, d: string) => new URLSearchParams(location.hash.split('?')
 export function NotebookChamber() {
   document.documentElement.dataset.skin = 'notebook';
   const [mine, setMine] = useState(0);
-  const ui = q('ui', 'h');
   const [ring, setRing] = useState<AudioContext | null>(null);
   const [piece, setPiece] = useState(2);
   const [picking, setPicking] = useState(false);
@@ -158,7 +157,7 @@ export function NotebookChamber() {
   useEffect(() => () => { if (launchRef.current && launchRef.current.state !== 'closed') void launchRef.current.close(); }, []);
   if (ring) return <NotebookRinging key={tries} rope={mine} ctx={ring} piece={piece} speed={speed} tailOnly={tailOnly} prompts={prompts} follow={followOn} practice={practice} lesson={lesson} onStop={() => { setRing(null); setLesson(false); }} onRetry={() => { setTries(tries + 1); setRing(unlockedContext()); }} />;
   return (
-    <div class={`nb nc nc-ui-${ui} nc-num-${q('num', '2')} nc-col-${q('col', '3')}`} style={ui === 'b' ? `background-image:url(${B}paper.jpg)` : ''}>
+    <div class="nb nc nc-ui-h nc-num-2 nc-col-3">
       <Defs />
       <div class="nc-stage">
         <img class="nc-room" src={B + 'room-6.jpg'} alt="The ringing chamber at Horton" />
@@ -168,7 +167,6 @@ export function NotebookChamber() {
             <span class="nc-num">{r.n}</span>
           </button>
         ))}
-        {ui === 'b' && <><i class="c1" /><i class="c2" /><i class="c3" /><i class="c4" /></>}
       </div>
       <button type="button" class="nc-ctl nc-back" data-tap="control" onClick={() => { location.hash = '#/notebook'; }}><span aria-hidden="true">←</span> Horton</button>
       <button type="button" class="nc-ctl nc-contents" data-tap="control" onClick={() => { location.hash = '#/notebook-contents'; }}>Contents</button>
