@@ -965,3 +965,15 @@
 .np-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .nb .np-pair .np-entry{width:auto;min-width:0;gap:10px}
 .nb .np-pair .np-entry:last-child{justify-content:flex-end}
+/* ---- Listen: the notes on the left page, the pieces to tap on the right. One column on a phone, where the pieces come first. ---- */
+.nl-right{display:flex;flex-direction:column}
+.nl-notes{position:relative;flex:1;min-height:0}
+@media (min-width:1101px),(orientation:landscape) and (min-height:501px){.nl-notes .np-about{top:8%}.nl-notes .np-rows{font-size:46px}}
+@media (max-width:1100px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .np:has(.nl-left){display:flex;flex-direction:column}
+  .nl-left,.nl-right{display:contents}
+  .nl-left>*,.nl-right>*{margin-left:40px !important;margin-right:24px !important}
+  .nl-right>.np-list{flex:none}
+  .nl-notes{order:1;flex:none;margin-top:22px}
+  .nl-right>.np-foot{order:2}
+}
