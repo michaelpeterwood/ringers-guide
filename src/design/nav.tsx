@@ -2,8 +2,8 @@
 // The app's Back, the iPad's edge swipe and the browser's Back all walk the same trail (the browser's own history).
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-/** Where he was in a page: the row he tapped (or the first in view) and how far down the view it sat, 0 to 1. */
-type Place = { row: string; down: number; y: number };
+/** Where he was: the row he tapped, or the first on the page he had turned to, and that page's number. */
+type Place = { row: string; page: number };
 type Stop = { hash: string; name: string; keep: Record<string, unknown>; place?: Place; tapped?: string };
 type Mark = { i?: number; over?: number } | null;
 export type Move = 'first' | 'in' | 'back' | 'room';
@@ -76,45 +76,32 @@ export function useKept<T>(key: string, start: T): [T, (v: T) => void] {
   return [v, (x) => { if (stop) { stop.keep[key] = x; save(); } set(x); }];
 }
 
-// ---- Place in a list -------------------------------------------------------------------------------------------
-// On a sideways iPad the list scrolls; on a phone or an upright iPad the window does.
-const scroller = (): HTMLElement | null => { const l = document.querySelector<HTMLElement>('.np-index'); return l && l.scrollHeight > l.clientHeight + 1 && getComputedStyle(l).overflowY !== 'visible' ? l : null; };
-const view = (l: HTMLElement | null) => { if (!l) return { top: 0, height: innerHeight, k: 1 }; const r = l.getBoundingClientRect(); return { top: r.top, height: r.height, k: r.width / l.offsetWidth || 1 }; };
-let timer = 0;
+// ---- His page ----------------------------------------------------------------------------------------------------
+/** Whatever is holding the pages just now (see turn.tsx). */
+export type Book = { page: () => number; show: (page: number, turning?: boolean) => void; pageOf: (row: string) => number; firstRow: () => string };
+let book: Book | null = null;
+/** Sets the book in hand. With `only`, puts it down if it is still that one. */
+export function setBook(b: Book | null, only?: Book): void { if (!only || book === only) book = b; }
 
-/** Remembers where he is on this page. Called as he scrolls and as he leaves. */
+/** Remembers the page he is on. Called as he turns and as he leaves. */
 export function keepPlace(leaving = false): void {
-  clearTimeout(timer);
   const s = trail[at];
   if (!s) return;
-  const l = scroller(), v = view(l);
-  const rows = [...document.querySelectorAll<HTMLElement>('[data-row]')];
-  const inView = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.bottom > v.top + 4 && r.top < v.top + v.height - 4; };
-  const row = (leaving && s.tapped ? rows.find((e) => e.dataset.row === s.tapped) : undefined) ?? firstInView(rows, v.top + 4);
-  s.place = { row: row && inView(row) ? row.dataset.row! : '', down: row ? (row.getBoundingClientRect().top - v.top) / v.height : 0, y: l ? l.scrollTop : scrollY };
   if (!leaving) delete s.tapped;
+  const page = book?.page() ?? 0;
+  s.place = { row: leaving && s.tapped && book?.pageOf(s.tapped) === page ? s.tapped : page > 0 ? book!.firstRow() : '', page };
   save();
 }
-/** Rows run down the page in order, so the first one in view is found by halving: a letter can hold hundreds. */
-function firstInView(rows: HTMLElement[], top: number): HTMLElement | undefined {
-  let lo = 0, hi = rows.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m].getBoundingClientRect().bottom <= top) lo = m + 1; else hi = m; }
-  return rows[lo];
-}
 
-/** Puts him back where he was, by the row and not by distance, since the layout differs when the device is turned. */
-export function restorePlace(): boolean {
+/** Puts him back on that page, by the row and not by its number, since the pages are cut differently when the device is turned. */
+export function restorePlace(): void {
   const p = trail[at]?.place;
-  if (!p) return false;
-  const l = scroller();
-  const row = p.row ? document.querySelector<HTMLElement>(`[data-row="${CSS.escape(p.row)}"]`) : null;
-  if (!row) { if (l) l.scrollTop = p.y; else scrollTo(0, p.y); return !p.row; }
-  for (let n = 0; n < 2; n++) {   // twice: a zoomed page can report the first step a little short
-    const v = view(l), by = (row.getBoundingClientRect().top - v.top - Math.min(Math.max(p.down, 0), 0.8) * v.height) / v.k;
-    if (l) l.scrollTop += by; else scrollBy(0, by);
-  }
-  return true;
+  if (!p || !book) return;
+  const n = p.row ? book.pageOf(p.row) : -1;
+  book.show(n >= 0 ? n : p.page);
 }
+/** Turns to the page a row is on. */
+export function turnTo(row: string): void { const n = book?.pageOf(row) ?? -1; if (n >= 0) book!.show(n, true); }
 /** For pages whose rows arrive after the page: finds his place once they are there. */
 export function usePlace(ready: boolean): void {
   const late = useRef(!ready);
@@ -128,10 +115,14 @@ export function watchPlace(): void {
   if (watching) return;
   watching = true;
   history.scrollRestoration = 'manual';
-  addEventListener('scroll', () => { clearTimeout(timer); timer = window.setTimeout(keepPlace, 150); }, { capture: true, passive: true });
   addEventListener('click', (e) => { const r = (e.target as Element).closest?.<HTMLElement>('[data-row]'); const s = trail[at]; if (s) { if (r) s.tapped = r.dataset.row; else delete s.tapped; } }, { capture: true });
-  // Turning the device changes the layout: drop any half-made note, so the place kept is the one before the turn.
-  addEventListener('resize', () => clearTimeout(timer));
+  // The arrow and Page keys turn pages, on whatever page has a leaf to turn.
+  addEventListener('keydown', (e) => {
+    const dir = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0;
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.('input')) return;
+    const b = [...document.querySelectorAll<HTMLElement>(`[data-turn="${dir}"]`)].pop();
+    if (b) { e.preventDefault(); b.click(); }
+  });
 }
 
 // ---- Boards over the ringing room --------------------------------------------------------------------------------

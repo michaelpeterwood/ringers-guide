@@ -1,5 +1,5 @@
 // Screen checks for the notebook app. For every page at five screen sizes it confirms: no text under 18 points,
-// no tap target under 48 points, no page wider than the screen, no two controls overlapping, and no words or buttons cut off
+// no tap target under 48 points, no page wider than the screen, nothing that scrolls, no two controls overlapping, and no words or buttons cut off
 // by the page, the cloth edge of the notebook or the board they sit on. Phones and the
 // upright iPad are also checked at the largest text setting.
 // Run after `vite build`: node scripts/check-screens.mjs
@@ -45,12 +45,10 @@ function inPage() {
   // Controls (buttons and the boards of the ringing room) must not sit on top of one another.
   const modal = document.querySelector('.rl, .nc-pick');
   const ctl = [...(modal ?? nb).querySelectorAll('button, a[href], .nr-cue, .nr-line, .nr-call, .nc-prompt')].filter(shown).filter((e) => !e.classList.contains('nc-rope') && !e.classList.contains('rl'));
-  // A control scrolled out of sight in a list covers nothing: only the part in view counts.
+  // A control on a page not yet turned to covers nothing: only the part in view counts.
   const inView = (e) => {
-    const r = e.getBoundingClientRect(), list = e.closest('.nc-pick-list, .nc-set-list, .np-index');
-    if (!list || getComputedStyle(list).overflowY === 'visible') return r;
-    const l = list.getBoundingClientRect();
-    return { left: r.left, right: r.right, top: Math.max(r.top, l.top), bottom: Math.min(r.bottom, l.bottom) };
+    const r = e.getBoundingClientRect(), l = e.closest('.tp-win')?.getBoundingClientRect();
+    return l ? { left: Math.max(r.left, l.left), right: Math.min(r.right, l.right), top: Math.max(r.top, l.top), bottom: Math.min(r.bottom, l.bottom) } : r;
   };
   for (let i = 0; i < ctl.length; i++) for (let j = i + 1; j < ctl.length; j++) {
     const a = ctl[i], b = ctl[j];
@@ -63,7 +61,7 @@ function inPage() {
   const hold = nb.querySelector('.rl-go');
   if (hold && hold.getBoundingClientRect().bottom > Math.min(innerHeight, hold.closest('.rl-board').getBoundingClientRect().bottom)) out.push('"Take hold" is out of view');
   // Words and buttons must lie on the paper: not off the screen, on the blue cloth, or cut off by the board they sit on.
-  // Ropes and pictures are left out, and a list that scrolls may run on past its own foot.
+  // Ropes and pictures are left out, and so is what lies on pages not turned to yet: those are turned to and checked in their turn.
   const box = nb.getBoundingClientRect();
   let edge = { left: 0, right: innerWidth, top: -Infinity, bottom: Infinity };
   if (nb.classList.contains('nc')) edge = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
@@ -75,21 +73,24 @@ function inPage() {
     if (flat) edge = { left: box.left + w * 0.026, right: whole ? box.left + w * 0.97 : innerWidth, top: box.top + box.height * 0.025, bottom: book ? box.top + box.height * 0.945 : box.bottom };
     else edge = { left: 0, right: innerWidth, top: box.top, bottom: box.bottom };
   }
-  const scrolls = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY);
+  // Nothing scrolls, anywhere: what does not fit is turned to.
+  if (document.documentElement.scrollHeight > innerHeight + 1) out.push(`the page scrolls: ${document.documentElement.scrollHeight} tall on a ${innerHeight} screen`);
+  for (const e of nb.querySelectorAll('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowY)) out.push(`.${e.className} can scroll`);
+  for (const e of nb.querySelectorAll('.nc-pick, .nc-pick-list, .nc-set-list, .rl-board, .np-mini')) if (shown(e) && e.scrollHeight > e.clientHeight + 4) out.push(`.${e.className} is ${e.scrollHeight - e.clientHeight}px too full: "${name(e)}"`);
+  const away = (e) => { const w = e.closest('.tp-win')?.getBoundingClientRect(); if (!w) return false; const r = e.getBoundingClientRect(); return r.left >= w.right - 2 || r.right <= w.left + 2; };
   const words = [];
   for (const e of nb.querySelectorAll('*')) {
-    if (!shown(e) || e.closest('svg, [aria-hidden="true"], .nb-sr, .nc-rope, .nb-gone')) continue;
-    if (e.matches('button, a[href]')) words.push([e, e.getBoundingClientRect()]);
-    for (const c of e.childNodes) if (c.nodeType === 3 && c.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(c); words.push([e, r.getBoundingClientRect()]); }
+    if (!shown(e) || e.closest('svg, [aria-hidden="true"], .nb-sr, .nc-rope, .nb-gone') ) continue;
+    if (e.matches('button, a[href]') && !away(e)) words.push([e, e.getBoundingClientRect()]);
+    for (const c of e.childNodes) if (c.nodeType === 3 && c.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(c); const w = e.closest('.tp-win')?.getBoundingClientRect(); for (const line of r.getClientRects()) if (!w || (line.left < w.right - 2 && line.right > w.left + 2)) words.push([e, line]); }
   }
   for (const [e, r] of words) {
     n++;
     if (!r.width) continue;
-    let a = { ...edge }, by = 'page or cloth', listed = false;
+    let a = { ...edge }, by = 'page or cloth';
     for (let up = e; up && up !== nb.parentElement; up = up.parentElement) {
       const cs = getComputedStyle(up);
-      if (scrolls(up)) { listed = true; const b = up.getBoundingClientRect(); a = { ...a, left: Math.max(a.left, b.left), right: Math.min(a.right, b.right), top: -Infinity, bottom: Infinity }; continue; }
-      if (cs.overflowX === 'hidden' && up !== nb) { const b = up.getBoundingClientRect(); if (b.left > a.left || b.right < a.right) by = `.${up.className || up.tagName}`; a = { left: Math.max(a.left, b.left), right: Math.min(a.right, b.right), top: listed ? -Infinity : Math.max(a.top, b.top - 6), bottom: listed ? Infinity : Math.min(a.bottom, b.bottom + 6) }; }
+      if (cs.overflowX === 'hidden' && up !== nb) { const b = up.getBoundingClientRect(); if (b.left > a.left || b.right < a.right) by = `.${up.className || up.tagName}`; a = { left: Math.max(a.left, b.left), right: Math.min(a.right, b.right), top: Math.max(a.top, b.top - 6), bottom: Math.min(a.bottom, b.bottom + 6) }; }
     }
     const cut = Math.max(a.left - r.left, r.right - a.right, a.top - r.top, r.bottom - a.bottom);
     if (cut > 2) out.push(`cut off ${cut.toFixed(0)}px by the ${by}: "${name(e)}"`);
@@ -110,6 +111,12 @@ async function walk([width, height, device, text], routes) {
     await page.waitForSelector('.nb');
     await page.waitForTimeout(500);
     await check(route);
+    // Turn through the pages: the first few, and on to the last of a short one.
+    for (let n = 2; n <= 9 && await page.locator('.nb [data-turn="1"]').count(); n++) {
+      await page.locator('.nb [data-turn="1"]').last().click();
+      await page.waitForTimeout(720);
+      await check(`${route}, page ${n}`);
+    }
     if (!route.startsWith('notebook-chamber')) continue;
     // The ringing room: its two boards, then a rope, the starting board, taking hold, ringing a little, and standing.
     const at = route.split('=')[1] ?? 'Horton';

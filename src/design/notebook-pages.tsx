@@ -1,8 +1,10 @@
 // Horton's three side pages in the notebook look: listen, record boards, the church.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { HORTON_ID, countyHash, fullDedication, isRang, loadHistory, loadPhotos, loadRecords, loadTowers, loadWhere, milesWords, nearest, onRecord, photoSrc, rangIds, somewhereNew, towerById, towerHash, type Kept, type Photo, type TowerRow } from './towers';
 import { B, Defs, HORTON, House, handOver, isPhone, ringOf, unlockedContext } from './notebook';
-import { TopNav, go, namePage, redirect, useKept, usePlace, type Parent } from './nav';
+import { TopNav, go, namePage, redirect, turnTo, useKept, usePlace, type Parent } from './nav';
+import { Leaves, Letters, TurnButton } from './turn';
 import { staffs, staffsBox } from './staffs';
 import { bbox as ukBox, horton as ukHorton, regions } from './ukmap';
 import { PLAIN_BOB_MINOR, PLAIN_HUNT_MINOR, bellMark, nominalHz, plainCourse, plainHunt, ringBell, rounds, strikeTimes, type Method, type Strike } from './ringing';
@@ -12,12 +14,30 @@ const BEAT = 0.6;
 
 export const HOME: Parent = { to: '#/notebook', label: 'Horton' };
 const COUNTIES: Parent = { to: '#/notebook-counties', label: 'Every county' };
-/** A page of the book. Its name is what the next page shows on its Back link. */
-export const Page = ({ name, children }: { name: string; children: preact.ComponentChildren }) => {
+type Way = { parent: Parent; contents?: boolean };
+const PageWay = createContext<Way>({ parent: HOME });
+/** The links at the top of the left-hand page. On a phone or an upright iPad they stay put while the pages turn beneath them, so the page draws them itself. */
+export const PageNav = () => { const way = useContext(PageWay); return isPhone() ? null : <TopNav {...way} />; };
+/** A page of the book. Its name is what the next page shows on its Back link; `parent` is the page above it. On a phone or an
+ *  upright iPad there is room for one page at a time, so what does not fit follows over the leaf. */
+export const Page = ({ name, parent, contents, start, fresh, children }: Way & { name: string; start?: string; fresh?: string; children: preact.ComponentChildren }) => {
   namePage(name);
   document.documentElement.dataset.skin = 'notebook';
-  return <div class="nb np" style={`background-image:url(${B}paper.jpg)`}><Defs />{children}</div>;
+  const phone = isPhone();
+  return (
+    <PageWay.Provider value={{ parent, contents }}>
+      <div class="nb np" style={`background-image:url(${B}paper.jpg)`}>
+        <Defs />
+        {phone && <TopNav parent={parent} contents={contents} />}
+        <Leaves on={phone} class="is-page" start={start} fresh={fresh}>{children}</Leaves>
+      </div>
+    </PageWay.Provider>
+  );
 };
+/** A list on the right-hand page, carrying on over the leaf. On a phone it runs on with the rest of the page. */
+export const List = ({ label, class: cls = '', live, fresh, children }: { label: string; class?: string; live?: boolean; fresh?: string; children: preact.ComponentChildren }) => (
+  <Leaves on={!isPhone()} class="is-list" sheetClass={`np-index ${cls}`} label={label} live={live} fresh={fresh}>{children}</Leaves>
+);
 const wholePulls = (n: number, bells = 6) => Array.from({ length: n * 2 }, () => rounds(bells));
 
 const SIX: { name: string; note: string; about: string; rows: () => number[][] }[] = [
@@ -95,48 +115,48 @@ export function NotebookListen() {
     return () => { clearInterval(id); void s.ctx?.close(); };
   }, []);
 
-  // On a phone a long list would push the rows off the screen, so while a piece plays it is the only one listed.
-  const alone = s.playing >= 0 && PIECES.length > 4 && isPhone();
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (alone) titleRef.current?.scrollIntoView({ block: 'start' }); }, [alone]);
+  // On a phone, while a piece plays it is the only one listed, so its rows are on the same page as "tap to stop".
+  const phone = isPhone(), many = PIECES.length > 4;
+  const alone = s.playing >= 0 && phone;
   const first = Math.max(0, Math.min(s.row - 4, s.rows.length - 10));
   const shown = s.playing < 0 ? [] : s.rows.slice(first, first + 10);
+  const notes = (
+    <div class="nl-notes">
+      {s.playing < 0
+        ? (
+          <div class="np-about">
+            <p class="np-about-h">Tap a piece to hear the bells.</p>
+            {PIECES.filter((p) => p.about).map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
+          </div>
+        )
+        : (
+          <div class={`np-rows${n > 8 ? ' is-wide' : n > 6 ? ' is-mid' : ''}`} role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
+            <p class="np-now">Now playing</p>
+            <p class="np-rows-h">{PIECES[s.playing].name}</p>
+            {shown.map((r, i) => (
+              <p class={first + i === s.row ? 'is-now' : first + i < s.row ? 'is-done' : ''}>
+                {r.map((b, j) => <span class={first + i === s.row && j === s.pos ? 'is-struck' : b === 1 ? 'is-treble' : ''}>{bellMark(b)}</span>)}
+              </p>
+            ))}
+          </div>
+        )}
+    </div>
+  );
   return (
-    <Page name="Listen">
-      <section class="nb-left nl-left">
-        <TopNav parent={trow ? { to: towerHash(tid), label: trow[1] } : HOME} />
-        <div class="nl-notes">
-          {s.playing < 0
-            ? (
-              <div class="np-about">
-                <p class="np-about-h">Tap a piece to hear the bells.</p>
-                {PIECES.filter((p) => p.about).map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
-              </div>
-            )
-            : (
-              <div class={`np-rows${n > 8 ? ' is-wide' : n > 6 ? ' is-mid' : ''}`} role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
-                <p class="np-now">Now playing</p>
-                <p class="np-rows-h">{PIECES[s.playing].name}</p>
-                {shown.map((r, i) => (
-                  <p class={first + i === s.row ? 'is-now' : first + i < s.row ? 'is-done' : ''}>
-                    {r.map((b, j) => <span class={first + i === s.row && j === s.pos ? 'is-struck' : b === 1 ? 'is-treble' : ''}>{bellMark(b)}</span>)}
-                  </p>
-                ))}
-              </div>
-            )}
-        </div>
-      </section>
+    <Page name="Listen" parent={trow ? { to: towerHash(tid), label: trow[1] } : HOME} fresh={alone ? 'playing' : ''}>
+      <section class="nb-left nl-left"><PageNav />{!phone && notes}</section>
       <section class="nb-right nl-right">
-        <h1 class="np-title" tabIndex={-1} ref={titleRef}>Listen</h1>
+        <h1 class="np-title" tabIndex={-1}>Listen</h1>
         <p class="np-sub">{trow ? `${trow[3]} bells.` : 'Six bells. Tenor 8-0-23 in G sharp.'}</p>
-        <div class={`np-list${PIECES.length > 4 ? ' is-many' : ''}`}>
+        <Leaves on={!phone && many} class="is-pieces" sheetClass={`np-list${many ? ' is-many' : ''}`} label="Pieces to hear">
           {PIECES.map((p, i) => (alone && s.playing !== i ? null :
             <button type="button" class={`np-play${s.playing === i ? ' is-on' : ''}`} data-tap="control" aria-pressed={s.playing === i} onClick={() => play(i)}>
               <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="#2a4778" stroke-width="5" filter="url(#nb-rough)" />{s.playing === i ? <rect x="22" y="22" width="20" height="20" rx="2" fill="#2a4778" /> : <path d="M25 18 L47 32 L25 46 Z" fill="#2a4778" />}</svg>
               <span>{p.name}<small>{s.playing === i ? 'tap to stop' : p.note}</small></span>
             </button>
           ))}
-        </div>
+        </Leaves>
+        {phone && notes}
         <p class="np-pencil np-foot">{trow ? `A general ring of ${n}, made in code, not this tower's own bells.` : "Sound made in code for now, not Horton's own bells."}</p>
       </section>
     </Page>
@@ -171,20 +191,20 @@ export function NotebookCounties() {
     <button type="button" class="np-tower" data-tap="control" data-row={c} onClick={go(countyHash(c))}><span>{c}</span><small>{n}</small><span aria-hidden="true" class="np-arrow">→</span></button>
   );
   return (
-    <Page name="Every county">
+    <Page name="Every county" parent={HOME}>
       <section class="nb-left">
-        <TopNav parent={HOME} />
+        <PageNav />
         <h1 class="np-title np-title-s" tabIndex={-1}>Counties</h1>
         <p class="np-sub">England and beyond</p>
         {rows && <p class="np-pencil np-count">{rows.length.toLocaleString('en-GB')} towers with bells: {counties.size} English counties and {beyond.size} places beyond.</p>}
       </section>
       <section class="nb-right">
-        <div class="np-index" tabIndex={0} aria-label="Counties">
+        <List label="Counties">
           {!rows && <p class="np-pencil">Opening the list…</p>}
           {[...counties].map(entry)}
           {beyond.size > 0 && <p class="np-pencil np-head">Beyond England</p>}
           {[...beyond].sort((a, b) => a[0].localeCompare(b[0])).map(entry)}
-        </div>
+        </List>
       </section>
     </Page>
   );
@@ -201,21 +221,21 @@ export function NotebookRang() {
   for (const [, list] of order) list.sort((a, b) => Number(b[0] === HORTON_ID) - Number(a[0] === HORTON_ID));
   usePlace(!!rows);
   return (
-    <Page name="Towers you rang at">
+    <Page name="Towers you rang at" parent={HOME}>
       <section class="nb-left">
-        <TopNav parent={HOME} />
+        <PageNav />
         <h1 class="np-title np-title-s np-title-xs np-title-rang" tabIndex={-1}>Towers you rang at</h1>
         {rows && <p class="np-pencil np-count">{mine.length} {mine.length === 1 ? 'church' : 'churches'} so far. To add one, open its page and tap "I rang here".</p>}
         <TowerMap ids={mine.map((t) => t[0])} />
       </section>
       <section class="nb-right">
-        <div class="np-index" tabIndex={0} aria-label="Towers you rang at">
+        <List label="Towers you rang at">
           {!rows && <p class="np-pencil">Opening the list…</p>}
           {order.map(([county, list]) => <>
             <h2 class="np-head">{county}</h2>
             {list.map((t) => <TowerLine t={t} tick home={t[0] === HORTON_ID} note={t[0] === FIRST_PEAL_TOWER ? 'your first peal' : ''} />)}
           </>)}
-        </div>
+        </List>
       </section>
     </Page>
   );
@@ -236,18 +256,18 @@ export function NotebookNear() {
   const near = where && rows ? nearest(where, id, 40).filter((x) => byId.has(x.id)).slice(0, 12) : [];
   usePlace(!!rows && !!where);
   return (
-    <Page name="Towers near here">
+    <Page name="Towers near here" parent={{ to: `#/notebook-church?id=${id}`, label: place || 'The church' }}>
       <section class="nb-left">
-        <TopNav parent={{ to: `#/notebook-church?id=${id}`, label: place || 'The church' }} />
+        <PageNav />
         <h1 class="np-title np-title-s np-title-xs np-title-rang" tabIndex={-1}>Towers near {place || 'here'}</h1>
         {rows && where && <p class="np-pencil np-count">{near.length ? 'The nearest towers with bells, nearest first. Miles are as the crow flies.' : 'This tower is not on the map yet, so its neighbours cannot be listed.'}</p>}
         <TowerMap ids={[id, ...near.map((x) => x.id)]} label={`Map with ${place || 'this church'} and the towers near it marked`} tight />
       </section>
       <section class="nb-right">
-        <div class="np-index" tabIndex={0} aria-label={`Towers near ${place || 'here'}`}>
+        <List label={`Towers near ${place || 'here'}`}>
           {(!rows || !where) && <p class="np-pencil">Opening the list…</p>}
           {near.map((x) => { const t = byId.get(x.id)!; return <TowerLine t={t} tick={t[0] === HORTON_ID || isRang(marks, t[0], onRecord(t[0], t))} home={t[0] === HORTON_ID} note={milesWords(x.miles)} />; })}
-        </div>
+        </List>
       </section>
     </Page>
   );
@@ -284,28 +304,43 @@ export function NotebookFind() {
   const [q, setQ] = useKept('q', hashQuery('q'));
   const want = q.trim().toLowerCase();
   const marks = rangIds();
-  const found = !rows || !want ? [] : rows.filter((t) => (want.length === 1 ? t[1].toLowerCase().startsWith(want) : t[1].toLowerCase().includes(want)))
+  const found = !rows || !want ? [] : rows.filter((t) => (want.length <= 2 ? t[1].toLowerCase().startsWith(want) : t[1].toLowerCase().includes(want)))
     .sort((a, b) => Number(b[1].toLowerCase().startsWith(want)) - Number(a[1].toLowerCase().startsWith(want)) || a[1].localeCompare(b[1]) || a[4].localeCompare(b[4]));
-  const shown = found.slice(0, want.length === 1 ? 1000 : 300);   // a whole letter is shown in full
+  const shown = found.slice(0, want.length <= 2 ? 1000 : 300);   // a whole letter is shown in full
+  // Some letters begin hundreds of names, so the second letter can be tapped too.
+  const letter = want.length <= 2 ? want[0] ?? '' : '';
+  const second = letter ? [...new Set((rows ?? []).filter((t) => t[1].toLowerCase().startsWith(letter)).map((t) => t[1][1]?.toLowerCase() ?? ''))].filter((c) => /[a-z]/.test(c)).sort() : [];
+  const phone = isPhone();
+  // On a phone the names start on the page after the letters: turn to it once they are drawn.
+  const [asked, setAsked] = useState(0);
+  const pick = (v: string) => { setQ(v); setAsked(asked + 1); };
+  useEffect(() => { if (asked && phone) turnTo('found'); }, [asked]);
+  const narrow = second.length > 1 && (
+    <div class="np-second" role="group" aria-label="Second letter">
+      {second.map((c) => <button type="button" class={`np-letter${want === letter + c ? ' is-on' : ''}`} data-tap="control" aria-pressed={want === letter + c} onClick={() => pick(letter.toUpperCase() + c)}>{letter.toUpperCase() + c}</button>)}
+    </div>
+  );
   usePlace(!!rows);
   return (
-    <Page name={want ? 'Your search' : 'Find a church'}>
+    <Page name={want ? 'Your search' : 'Find a church'} parent={HOME} start="Letters" fresh={want}>
       <section class="nb-left">
-        <TopNav parent={HOME} />
+        <PageNav />
         <h1 class="np-title np-title-s np-title-xs" tabIndex={-1}>Find a church</h1>
-        <label class="np-find"><span>Name</span><input type="text" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} autocomplete="off" autocapitalize="words" spellcheck={false} enterkeyhint="search" /></label>
+        <label class="np-find"><span>Name</span><input type="text" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} autocomplete="off" autocapitalize="words" spellcheck={false} enterkeyhint="search" onKeyDown={(e) => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); setAsked(asked + 1); } }} /></label>
         <div class="np-letters" role="group" aria-label="First letter">
-          {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => <button type="button" class={`np-letter${want === l.toLowerCase() ? ' is-on' : ''}`} data-tap="control" aria-pressed={want === l.toLowerCase()} onClick={() => setQ(l)}>{l}</button>)}
+          {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => <button type="button" class={`np-letter${letter === l.toLowerCase() ? ' is-on' : ''}`} data-tap="control" aria-pressed={letter === l.toLowerCase()} onClick={() => pick(l)}>{l}</button>)}
         </div>
+        {!phone && narrow}
       </section>
       <section class="nb-right">
-        <div class="np-index" tabIndex={0} aria-label="Churches found" aria-live="polite">
+        <List label="Churches found" live fresh={want}>
           {!rows && <p class="np-pencil">Opening the list…</p>}
+          {phone && want && <div class="np-over" data-row="found">{narrow}</div>}
           {rows && !want && <p class="np-pencil">Tap a letter, or type a name.</p>}
           {rows && want && !found.length && <p class="np-pencil">No church by that name in the list yet.</p>}
           {found.length > 0 && <p class="np-pencil np-found">{found.length.toLocaleString('en-GB')} {found.length === 1 ? 'church' : 'churches'}{found.length > shown.length ? `, first ${shown.length} shown. Type more of the name.` : ''}</p>}
           {shown.map((t) => <TowerLine t={t} tick={t[0] === HORTON_ID || isRang(marks, t[0], onRecord(t[0], t))} home={t[0] === HORTON_ID} note={`${fullDedication(t[2])}, ${t[4]}`} />)}
-        </div>
+        </List>
       </section>
     </Page>
   );
@@ -318,27 +353,29 @@ export function NotebookChurches({ county }: { county: string }) {
   const here = (rows ?? []).filter((t) => t[4] === county);
   const his = here.filter((t) => t[0] === HORTON_ID || isRang(marks, t[0], onRecord(t[0], t))).sort((a, b) => Number(b[0] === HORTON_ID) - Number(a[0] === HORTON_ID));
   const rest = here.filter((t) => !his.includes(t));
+  const long = here.length > 40;   // more than a few turns of the page: letters to turn straight to
   usePlace(!!rows);
   if (rows?.length && !here.length) { redirect('#/notebook-counties'); return null; }
   return (
-    <Page name={county}>
+    <Page name={county} parent={COUNTIES} start={long ? 'Letters' : undefined}>
       <section class="nb-left">
-        <TopNav parent={COUNTIES} />
+        <PageNav />
         <h1 class={`np-title np-title-s${county.length > 9 ? ' np-title-xs' : ''}${county.length > 14 ? ' np-title-xxs' : ''}`} tabIndex={-1}>{county}</h1>
         {rows && <p class="np-pencil np-count">{here.length} {here.length === 1 ? 'church' : 'churches'} with bells.{his.length > 0 && ` You rang at ${his.length}.`}</p>}
         <div class="np-links">
           {his.length > 0 && <Entry to="#/notebook-rang">Towers you rang at</Entry>}
           <Entry to="#/notebook-counties">Every county</Entry>
         </div>
+        {long && <><h2 class="np-head">Turn to a letter</h2><Letters names={rest.map((t) => [t[1], t[0]])} turnTo={turnTo} /></>}
       </section>
       <section class="nb-right">
-        <div class="np-index" tabIndex={0} aria-label={`Churches in ${county}`}>
+        <List label={`Churches in ${county}`}>
           {!rows && <p class="np-pencil">Opening the list…</p>}
           {his.length > 0 && <h2 class="np-head">Where you rang</h2>}
           {his.map((t) => <TowerLine t={t} tick home={t[0] === HORTON_ID} note={fullDedication(t[2])} />)}
           {his.length > 0 && rest.length > 0 && <h2 class="np-head">The other churches</h2>}
           {rest.map((t) => <TowerLine t={t} tick={false} note={fullDedication(t[2])} />)}
-        </div>
+        </List>
       </section>
     </Page>
   );
@@ -358,16 +395,14 @@ function ChurchOf() {
   if (!mine && rows?.length && !row) { redirect('#/notebook-counties'); return null; }
   const t = mine ? { place: mine.place, dedication: mine.dedication, bells: mine.bells, county: 'Staffordshire' }
     : row ? { place: row[1], dedication: fullDedication(row[2]), bells: row[3], county: row[4] } : null;
-  if (!t) return <Page name=""><section class="nb-left"><TopNav parent={COUNTIES} /><p class="np-pencil">Opening…</p></section></Page>;
+  if (!t) return <Page name="" parent={COUNTIES}><section class="nb-left"><PageNav /><p class="np-pencil">Opening…</p></section></Page>;
   return (
-    <ChurchBook id={id} place={t.place} parent={{ to: towerHash(id), label: t.place }} right={<ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />} left={<>
+    <ChurchBook id={id} place={t.place} parent={{ to: towerHash(id), label: t.place }} plate={<ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />}>
         <h1 class={`np-title np-title-s${t.place.length > 9 ? ' np-title-xs' : ''}${t.place.length > 14 ? ' np-title-xxs' : ''}`} tabIndex={-1}>{t.place}</h1>
-        {t.dedication && <p class="np-sub np-wrap">{t.dedication}</p>}
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>{t.bells}</dd></div>
         </dl>
-        <div class="np-links"><Entry to={countyHash(t.county)}>{t.county}</Entry><NearEntry id={id} /></div>
-      </>} />
+    </ChurchBook>
   );
 }
 
@@ -469,9 +504,10 @@ function blocksOf(c: Story | null, t: Story | null, place: string): Block[] | nu
   if (t) add(t, place);
   return out.length ? out : null;
 }
-type Telling = { blocks: Block[] | null; state: 'wait' | 'done' | 'failed'; again: () => void };
+type Telling = { blocks: Block[] | null; state: 'wait' | 'done' | 'failed'; none: boolean; again: () => void };
 function useBlocks(id: string, place: string): Telling {
-  const h = useOnce(loadHistory)?.[id];
+  const all = useOnce(loadHistory);
+  const h = all?.[id];
   const [blocks, setBlocks] = useState<Block[] | null>(() => (h?.every((x) => !x || told.has(x)) ? blocksOf(told.get(h[0]) ?? null, told.get(h[1]) ?? null, place) : null));
   const [state, setState] = useState<Telling['state']>(blocks ? 'done' : 'wait');
   const [tries, setTries] = useState(0);
@@ -482,7 +518,8 @@ function useBlocks(id: string, place: string): Telling {
     void tell(id, h).then(({ found: [c, t], failed }) => { if (live) { const b = blocksOf(c, t, place); setBlocks(b); setState(failed && !b ? 'failed' : 'done'); } });
     return () => { live = false; };
   }, [h, place, tries]);
-  return { blocks, state, again: () => setTries(tries + 1) };
+  // none: nothing has been written about this church or its place, so there is no history to wait for.
+  return { blocks, state, none: !!all && !h?.some(Boolean), again: () => setTries(tries + 1) };
 }
 
 const Blocks = ({ list }: { list: Block[] }) => (
@@ -493,12 +530,15 @@ const Blocks = ({ list }: { list: Block[] }) => (
   </>
 );
 
+type Size = { w: number; h: number };
 /** Fill pages of the given sizes with the blocks, a sentence at a time, measuring in a hidden page of the same style. */
-function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTMLDivElement): Block[][] {
+function paginate(blocks: Block[], sizes: { start: Size; left: Size; right: Size }, probe: HTMLDivElement): Block[][] {
   const pages: Block[][] = [];
   let page: Block[] = [];
-  // Page 0 is the space under the photograph; after it the pages go left, right, left, right.
-  const size = () => (pages.length === 0 ? sizes[0] : sizes[pages.length % 2 === 1 ? 1 : 2]);
+  // Page 0 is the space under the photograph, on the left; after it the pages go right, left, right, left.
+  const size = () => (pages.length === 0 ? sizes.start : pages.length % 2 ? sizes.right : sizes.left);
+  // Where the space under the photograph is too small for a line, it is left empty and the history starts on the right.
+  const mayLeave = () => page.length > 0 || pages.length === 0;
   const fits = (list: Block[]) => {
     const z = size();
     probe.style.width = `${z.w}px`;
@@ -518,7 +558,7 @@ function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTM
     if (b.k !== 'p') {
       // A heading keeps at least the first line of its paragraph with it.
       const keep = b.k === 'h' && blocks[i + 1]?.k === 'p' ? [b, { k: 'p' as const, t: blocks[i + 1].t.split(/\s+/).slice(0, 12).join(' ') }] : [b];
-      if (page.length && !fits([...page, ...keep])) next();
+      if (mayLeave() && !fits([...page, ...keep])) next();
       page.push(b);
       continue;
     }
@@ -531,7 +571,7 @@ function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTM
         const mid = (lo + hi + 1) >> 1;
         if (fits([...page, { k: 'p', t: words.slice(from, from + mid).join(' ') }])) lo = mid; else hi = mid - 1;
       }
-      if (lo === 0 && !page.length) lo = 1; // a page too small for one word still takes one, so nothing is lost
+      if (lo === 0 && !mayLeave()) lo = 1; // a page too small for one word still takes one, so nothing is lost
       if (lo > 0) page.push({ k: 'p', t: words.slice(from, from + lo).join(' ') });
       from += lo;
       if (from < words.length) next();
@@ -542,14 +582,15 @@ function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTM
 }
 
 /**
- * A church page whose history starts under the photograph and carries on over the page: "Turn the page" turns a
- * paper leaf over the spine onto the next two pages. On an upright phone the whole history simply follows the photo.
+ * A church page: its name, the facts, the photograph and the start of the history down the left page, carrying on down
+ * the right. "Turn the page" turns a paper leaf over the spine onto the next two pages. On an upright phone the whole
+ * history simply follows the photo. A church with no history has its photograph, larger, on the right page instead.
  */
 const cutPages = new Map<string, Block[][]>();   // pages already measured, so a church he comes back to opens where he left it
-function ChurchBook({ id, place, parent, left, right }: { id: string; place: string; parent: Parent; left: preact.ComponentChildren; right: preact.ComponentChildren }) {
+function ChurchBook({ id, place, parent, plate, children }: { id: string; place: string; parent: Parent; plate: preact.ComponentChildren; children: preact.ComponentChildren }) {
   document.documentElement.dataset.skin = 'notebook';
   namePage(place);
-  const { blocks, state, again } = useBlocks(id, place);
+  const { blocks, state, none, again } = useBlocks(id, place);
   const phone = isPhone();
   const startRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
@@ -557,7 +598,7 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
   const rightRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Block[][] | null>(() => (!phone && blocks && cutPages.get(id)) || null);
   const [spread, setSpread] = useKept('spread', 0);
-  const [leaf, setLeaf] = useState<{ dir: 1 | -1; list: Block[]; first: boolean; n: number } | null>(null);
+  const [leaf, setLeaf] = useState<{ dir: 1 | -1; list: Block[]; n: number } | null>(null);
   const [, bump] = useState(0);
   useEffect(() => {
     if (phone || !blocks) { setPages(null); return; }
@@ -566,7 +607,7 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
     const run = () => void Promise.all([document.fonts.load('700 31px Caveat'), document.fonts.load('700 44px Caveat')]).then(() => document.fonts.ready).then(() => {
       const s0 = startRef.current, l = leftRef.current, r = rightRef.current, pr = probeRef.current;
       if (!live || !s0 || !l || !r || !pr) return;
-      const pg = paginate(blocks, [{ w: s0.clientWidth, h: s0.clientHeight }, { w: l.clientWidth, h: l.clientHeight }, { w: r.clientWidth, h: r.clientHeight }], pr); cutPages.set(id, pg); setPages(pg);
+      const pg = paginate(blocks, { start: { w: s0.clientWidth, h: s0.clientHeight }, left: { w: l.clientWidth, h: l.clientHeight }, right: { w: r.clientWidth, h: r.clientHeight } }, pr); cutPages.set(id, pg); setPages(pg);
     });
     run();
     const ro = new ResizeObserver(run);
@@ -574,39 +615,43 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
     return () => { live = false; ro.disconnect(); };
   }, [blocks, phone]);
   useEffect(() => { const f = () => bump((n) => n + 1); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
-  const spreads = pages ? 1 + Math.ceil((pages.length - 1) / 2) : 1;
+  const spreads = pages ? Math.max(1, Math.ceil(pages.length / 2)) : 1;
   useEffect(() => { if (pages && spread > spreads - 1) setSpread(spreads - 1); }, [pages]);
-  const pageAt = (s: number, side: 0 | 1) => (pages ? pages[s * 2 - 1 + side] ?? [] : []);
+  const pageAt = (s: number, side: 0 | 1) => pages?.[s * 2 + side] ?? [];
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const turn = (dir: 1 | -1) => {
     const from = spread;
-    const list = dir === 1 ? (from === 0 ? pages?.[0] ?? [] : pageAt(from, 1)) : pageAt(from, 0);
+    const list = pageAt(from, dir === 1 ? 1 : 0);
     setSpread(from + dir);
-    if (!still) setLeaf({ dir, list, first: from === 0, n: Date.now() });
+    if (!still) setLeaf({ dir, list, n: Date.now() });
   };
-  const turnBtn = (dir: 1 | -1) => (
-    <button type="button" class={`np-turn ${dir === 1 ? 'is-next' : 'is-prev'}`} data-tap="control" onClick={() => turn(dir)}>
-      {dir === 1 ? <>Turn the page <span aria-hidden="true">→</span></> : <><span aria-hidden="true">←</span> Back a page</>}
-    </button>
-  );
+  const turnBtn = (dir: 1 | -1) => <TurnButton dir={dir} turn={() => turn(dir)} />;
   return (
     <div class="nb np" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
-      <section class="nb-left"><TopNav parent={parent} />{left}</section>
-      <section class="nb-right np-flow">
-        {right}
-        {blocks && (phone
-          ? <div class="np-text np-text-all"><Blocks list={blocks} /></div>
-          : <div class="np-text np-text-start" ref={startRef}>{pages && <Blocks list={pages[0]} />}</div>)}
-        {state === 'failed' && (
-          <div class="np-untold" role="status">
-            <p>The history of {place} could not be fetched just now.</p>
-            <button type="button" class="np-turn is-prev" data-tap="control" onClick={again}>Try again</button>
-          </div>
-        )}
-        {/* The button's room is always kept, so the space under the photo never changes size as pages come and go. */}
-        {!phone && blocks && (pages && pages.length > 1 && spread === 0 ? turnBtn(1) : <span class="np-turn-gap" />)}
-      </section>
+      {phone && <TopNav parent={parent} />}
+      <Leaves on={phone} class="is-page">
+        <section class="nb-left np-flow np-church">
+          {!phone && <TopNav parent={parent} />}
+          {children}
+          {!none && plate}
+          {blocks && !phone && <div class="np-text np-text-start" ref={startRef}>{pages && <Blocks list={pages[0]} />}</div>}
+        </section>
+        <section class="nb-right np-flow">
+          {none && plate}
+          {blocks && (phone
+            ? <div class="np-text np-text-all"><Blocks list={blocks} /></div>
+            : <div class="np-text np-text-next"><Blocks list={pageAt(0, 1)} /></div>)}
+          {state === 'failed' && (
+            <div class="np-untold" role="status">
+              <p>The history of {place} could not be fetched just now.</p>
+              <button type="button" class="np-turn is-prev" data-tap="control" onClick={again}>Try again</button>
+            </div>
+          )}
+          {/* The way to the towers nearby shares the foot of the page with the turn. */}
+          <div class="np-foots"><NearEntry id={id} />{!phone && blocks && spreads > 1 && spread === 0 && turnBtn(1)}</div>
+        </section>
+      </Leaves>
       {/* The spread used to measure page sizes, and the hidden page used to measure text. */}
       <div class="np-spread is-ghost" aria-hidden="true">
         <section class="nb-left"><TopNav parent={parent} /><div class="np-text" ref={leftRef} /><span class="np-turn-gap" /></section>
@@ -628,7 +673,7 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
       )}
       {leaf && (
         <div key={leaf.n} class={`np-leaf ${leaf.dir === 1 ? 'is-fwd' : 'is-back'}`} style={`background-image:url(${B}paper.jpg)`} onAnimationEnd={() => setLeaf(null)} aria-hidden="true">
-          <div class={`np-text${leaf.first ? ' np-leaf-first' : ''}`}><Blocks list={leaf.list} /></div>
+          <div class="np-text"><Blocks list={leaf.list} /></div>
         </div>
       )}
     </div>
@@ -639,17 +684,14 @@ export function NotebookChurch() {
   const other = hashQuery('id');
   if (other && other !== HORTON_ID) return <ChurchOf key={other} />;
   return (
-    <ChurchBook id={HORTON_ID} place="Horton" parent={HOME} right={<ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />} left={<>
+    <ChurchBook id={HORTON_ID} place="Horton" parent={HOME} plate={<ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />}>
         <h1 class="np-title np-title-s" tabIndex={-1}>The church</h1>
-        <p class="np-sub">St Michael and All Angels</p>
-        <p class="np-sub">Horton, Staffordshire</p>
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>6</dd></div>
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
-        <div class="np-links"><Entry to={countyHash('Staffordshire')}>Staffordshire</Entry><NearEntry id={HORTON_ID} /></div>
-      </>} />
+    </ChurchBook>
   );
 }
 
@@ -664,9 +706,9 @@ export function NotebookContents() {
     void somewhereNew().then((id) => { setLooking(false); if (id && location.hash === here) location.hash = `#/notebook-tower?id=${id}&new=1`; });
   };
   return (
-    <Page name="Contents">
+    <Page name="Contents" parent={HOME} contents={false}>
       <section class="nb-left">
-        <TopNav parent={HOME} contents={false} />
+        <PageNav />
         <h1 class="np-title np-title-s np-title-toc" tabIndex={-1}>Contents</h1>
         <div class="np-toc">
           <div>

@@ -18,16 +18,17 @@ async function start(shape, hash = 'notebook') {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  let taps = 0, scrolled = false;
+  let taps = 0, turns = 0;
   const visible = (at) => at.evaluate((e) => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return x > 0 && x < innerWidth && r.top >= -1 && r.bottom <= innerHeight + 1 && e.contains(document.elementFromPoint(x, y)); });
   const me = {
     page, width, height,
-    get taps() { return taps; }, get scrolled() { return scrolled; },
+    get taps() { return taps; }, get turns() { return turns; },
     async tap(selector, text) {
       const at = (text ? page.locator(selector).filter({ hasText: text }) : page.locator(selector)).first();
       await at.waitFor();
       await page.waitForTimeout(350);   // the page has settled
-      if (!(await visible(at))) { scrolled = true; await at.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); }
+      // Not on this page: turn the page, as he would, until it is.
+      while (!(await visible(at))) { const next = page.locator('.nb [data-turn="1"]').last(); if (!(await next.count())) throw new Error(`cannot be reached: ${selector} ${text ?? ''}`); await next.click(); turns++; await page.waitForTimeout(700); }
       const r = await at.boundingBox();
       await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
       taps++;
@@ -48,6 +49,29 @@ async function start(shape, hash = 'notebook') {
 
 const row = (name) => [`[data-row]`, new RegExp(`^\\W*${name}\\b`)];
 const JOURNEYS = {
+  'Turning pages: on, back, the keys, and the page kept': async (me) => {
+    const { page } = me;
+    await page.goto(`${base}#/notebook-churches?county=Devon`);
+    await page.waitForSelector('.tp-n');
+    await page.evaluate(() => document.fonts.ready);
+    const at = async () => { await page.waitForTimeout(700); return +(await page.locator('.tp-n').first().textContent()).match(/\d+/)[0]; };
+    const n = await at();
+    await me.tap('.np-turn.is-next'); await me.tap('.np-turn.is-next');
+    me.is(await at(), n + 2, 'after two turns');
+    await me.tap('.np-turn.is-prev');
+    me.is(await at(), n + 1, 'after one back');
+    await page.keyboard.press('ArrowRight');
+    me.is(await at(), n + 2, 'after the arrow key');
+    await page.mouse.wheel(0, 900);
+    me.is(await page.evaluate(() => scrollY), 0, 'scrolled');
+    // Every row is on some page, whole: none is split between two or lost past the last.
+    const lost = await page.evaluate(() => { const s = document.querySelector('.tp.is-on .tp-sheet').getBoundingClientRect(); return [...document.querySelectorAll('[data-row]')].filter((e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length !== 1 || r.top < s.top - 1 || r.bottom > s.bottom + 1; }).length; });
+    me.is(lost, 0, 'rows split or lost');
+    const last = +(await page.locator('.tp-n').first().textContent()).match(/of (\d+)/)[1];
+    const end = await page.evaluate(() => { const s = document.querySelector('.tp.is-on .tp-sheet').getBoundingClientRect(); return Math.floor(([...document.querySelectorAll('[data-row]')].pop().getBoundingClientRect().left - s.left) / s.width) + 1; });
+    me.is(end, last, 'the last church is on the last page');
+    return `${last} pages`;
+  },
   "Leek's history shows without asking Wikipedia": async (me) => {
     await me.tap('.nb-link', 'Contents');
     await me.tap('.np-entry', 'Find a church');
@@ -58,7 +82,7 @@ const JOURNEYS = {
     await text.waitFor({ timeout: 5000 });
     if (!(await text.textContent()).startsWith('St Edward the Confessor')) throw new Error(`the wrong words: ${await text.textContent()}`);
     // The town's part follows the church's, over the page on an iPad and further down on a phone.
-    const town = me.page.locator('.np-spread:not(.is-ghost) .np-text, .np-text-all, .np-text-start').filter({ hasText: 'market town' });
+    const town = me.page.locator('.np-spread:not(.is-ghost) .np-text, .np-text-all, .np-text-start, .np-text-next').filter({ hasText: 'market town' });
     for (let n = 0; n < 6 && !(await town.count()); n++) { await me.tap('.np-turn.is-next'); await me.page.waitForTimeout(900); }
     me.is(await town.count() > 0, true, "the town's history");
     return 'yes';
@@ -95,8 +119,8 @@ const JOURNEYS = {
     await me.tap('.np-first');
     await me.page.waitForSelector('.np-board');
     if (!/1959/.test(await me.page.textContent('.np-board'))) throw new Error('not the 1959 board');
-    me.is(me.taps, 3, 'taps'); me.is(me.scrolled, false, 'had to scroll');
-    return '3 taps, no scrolling';
+    me.is(me.taps, 3, 'taps'); me.is(me.turns, 0, 'pages turned');
+    return '3 taps, no turning';
   },
   'The first pull at Leek': async (me) => {
     await me.tap('.nb-back');
@@ -219,13 +243,14 @@ async function cornwall(me, turning) {
   await me.tap('.nb-link', 'Contents');
   await me.tap('.np-entry', 'Every county');
   await me.tap('[data-row]', /^\W*Cornwall/);
+  await me.tap('.np-letter', /^M$/);   // straight to the letter
   await me.tap(...row('Madron'));
   me.is(await me.title(), 'Madron', 'page opened');
   const n = me.taps;
   if (turning) await me.turn();
   await me.back();
   me.is(await me.title(), 'Cornwall', 'Back leads to');
-  const seen = await page.locator('[data-row]').filter({ hasText: /^\W*Madron\b/ }).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
+  const seen = await page.locator('[data-row]').filter({ hasText: /^\W*Madron\b/ }).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top > 0 && r.bottom < innerHeight; });
   me.is(seen, true, 'Madron is in view again');
   return `${n} taps${turning ? ', turned' : ''}`;
 }

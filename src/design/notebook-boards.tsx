@@ -1,7 +1,8 @@
 // The record boards: the wall of his boards for a tower, and one board up close.
 import { HORTON_ID, RINGER, firstPeal, fullDedication, hisBell, isPeal, kinds, lengthName, longDate, shortDate, towerHash, type Rec } from './towers';
-import { Entry, HOME, Page, hashQuery, placeOf, useRecords, useTowers } from './notebook-pages';
-import { TopNav, go, swap, usePlace } from './nav';
+import { Entry, HOME, List, Page, PageNav, hashQuery, placeOf, useRecords, useTowers } from './notebook-pages';
+import { isPhone, isShort } from './notebook';
+import { go, swap, usePlace } from './nav';
 
 /** Which look a record takes: his peals cycle the four lettered boards; everything else is a paper card on oak. */
 const boardLook = (recs: Rec[], r: Rec) => (isPeal(r) ? `is-v${(recs.filter(isPeal).indexOf(r) % 4) + 1}` : 'is-card');
@@ -22,9 +23,9 @@ export function NotebookRecords() {
   const title = 'Record boards';
   usePlace(!!recs);
   return (
-    <Page name={title}>
+    <Page name={title} parent={id && place ? { to: towerHash(id), label: place } : HOME}>
       <section class="nb-left">
-        <TopNav parent={id && place ? { to: towerHash(id), label: place } : HOME} />
+        <PageNav />
         <h1 class="np-title np-title-s np-title-xs" tabIndex={-1}>{title}</h1>
         {place ? <p class="np-sub np-wrap">{place}</p> : <p class="np-sub np-wrap">All your record boards</p>}
         {recs && <p class="np-pencil np-count">{mine.length ? `${kinds(mine)} on record. Tap a board to read it.` : 'No ringing of yours is on record here yet.'}</p>}
@@ -39,7 +40,7 @@ export function NotebookRecords() {
         <p class="np-pencil np-note">Copied from BellBoard, the Ringing World's record of performances.</p>
       </section>
       <section class="nb-right">
-        <div class={`np-index np-wall${mine.length <= 2 ? ' is-few' : ''}`} tabIndex={0} aria-label="Record boards">
+        <List label="Record boards" class={`np-wall${mine.length <= 2 ? ' is-few' : ''}`}>
           {!recs && <p class="np-pencil">Opening the records…</p>}
           {mine.map((r) => {
             const bell = hisBell(r);
@@ -52,7 +53,7 @@ export function NotebookRecords() {
               </button>
             );
           })}
-        </div>
+        </List>
       </section>
     </Page>
   );
@@ -78,41 +79,53 @@ export function NotebookBoards() {
       {back && <span aria-hidden="true">←</span>}<span>{label} <small>{x.date.slice(0, 4)}</small></span>{!back && <span aria-hidden="true" class="np-arrow">→</span>}
     </button>
   );
+  const pair = r && i >= 0 && (
+    <div class="np-pair">
+      {i > 0 ? step(wall[i - 1], 'Earlier', true) : <span />}
+      {i < wall.length - 1 ? step(wall[i + 1], 'Later', false) : <span />}
+    </div>
+  );
+  const title = <h1 class="np-title np-title-s" tabIndex={-1}>Record board</h1>;
+  const ways = r && i >= 0 && <>
+    <Entry to="#/notebook-records">All your record boards</Entry>
+    {t && <Entry to={towerHash(r.tower)}>{t[1]}</Entry>}
+  </>;
+  const note = r?.note && <p class="np-pencil np-note np-wrap">{r.note}</p>;
+  const board = !r ? <p class="np-pencil">{recs ? 'No board is on record yet.' : 'Opening the records…'}</p> : (
+    <div class={`np-board ${boardLook(all, r)}${r.band.length > 6 ? ' is-tall' : ''}`}>
+      {r.assoc && <p class="b-s">{r.assoc}</p>}
+      <p class="b-s">{t ? `${fullDedication(t[2])}, ${t[1]}` : ''}</p>
+      <p class="b-s">On {longDate(r.date)}</p>
+      {r.mins > 0 && <p class="b-s">in {h > 0 && `${h} ${h === 1 ? 'hour' : 'hours'}`}{h > 0 && m > 0 && ' and '}{m > 0 && `${m} minutes`}</p>}
+      <p class="b-i">{kindOf(r)}</p>
+      <p class="b-l">{r.method}</p>
+      {r.changes > 0 && <p class="b-s">{r.changes.toLocaleString('en-GB')} changes</p>}
+      <dl>
+        {r.band.map(([bell, name]) => <div class={name === RINGER ? 'is-me' : undefined}><dt>{!bell ? '' : bell === '1' ? 'Treble' : Number(bell) === top ? 'Tenor' : bell}</dt><dd>{name}</dd></div>)}
+      </dl>
+      {conductor && <p class="b-s">Conducted by {conductor}</p>}
+    </div>
+  );
+  const parent = r ? { to: `#/notebook-records${from ? `?id=${from}` : ''}`, label: from ? 'Record boards' : 'All your boards' } : HOME;
+  // On a phone the board itself comes first, and the ways on follow over the leaf.
+  if (isPhone()) {
+    return (
+      <Page name="Record board" parent={parent} fresh={r?.id}>
+        <section class="nb-left">{isShort() || (r?.band.length ?? 0) > 6 ? <>{board}{title}{pair}</> : <>{title}{pair}{board}</>}</section>
+        <section class="nb-right">{ways}{note}</section>
+      </Page>
+    );
+  }
   return (
-    <Page name="Record board">
+    <Page name="Record board" parent={parent}>
       <section class="nb-left">
-        <TopNav parent={r ? { to: `#/notebook-records${from ? `?id=${from}` : ''}`, label: from ? 'Record boards' : 'All your boards' } : HOME} />
-        <h1 class="np-title np-title-s" tabIndex={-1}>Record board</h1>
+        <PageNav />
+        {title}
         <p class="np-sub np-wrap">Lettered from the BellBoard record.</p>
-        {r && i >= 0 && (
-          <div class="np-step">
-            <div class="np-pair">
-              {i > 0 ? step(wall[i - 1], 'Earlier', true) : <span />}
-              {i < wall.length - 1 ? step(wall[i + 1], 'Later', false) : <span />}
-            </div>
-            <Entry to="#/notebook-records">All your record boards</Entry>
-            {t && <Entry to={towerHash(r.tower)}>{t[1]}</Entry>}
-          </div>
-        )}
-        {r?.note && <p class="np-pencil np-note np-wrap">{r.note}</p>}
+        {pair && <div class="np-step">{pair}{ways}</div>}
+        {note}
       </section>
-      <section class="nb-right">
-        {!r ? <p class="np-pencil">{recs ? 'No board is on record yet.' : 'Opening the records…'}</p> : (
-          <div class={`np-board ${boardLook(all, r)}${r.band.length > 6 ? ' is-tall' : ''}`}>
-            {r.assoc && <p class="b-s">{r.assoc}</p>}
-            <p class="b-s">{t ? `${fullDedication(t[2])}, ${t[1]}` : ''}</p>
-            <p class="b-s">On {longDate(r.date)}</p>
-            {r.mins > 0 && <p class="b-s">in {h > 0 && `${h} ${h === 1 ? 'hour' : 'hours'}`}{h > 0 && m > 0 && ' and '}{m > 0 && `${m} minutes`}</p>}
-            <p class="b-i">{kindOf(r)}</p>
-            <p class="b-l">{r.method}</p>
-            {r.changes > 0 && <p class="b-s">{r.changes.toLocaleString('en-GB')} changes</p>}
-            <dl>
-              {r.band.map(([bell, name]) => <div class={name === RINGER ? 'is-me' : undefined}><dt>{!bell ? '' : bell === '1' ? 'Treble' : Number(bell) === top ? 'Tenor' : bell}</dt><dd>{name}</dd></div>)}
-            </dl>
-            {conductor && <p class="b-s">Conducted by {conductor}</p>}
-          </div>
-        )}
-      </section>
+      <section class="nb-right">{board}</section>
     </Page>
   );
 }
