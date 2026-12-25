@@ -1,6 +1,7 @@
 // Old notebook concept: Horton's page as a ringer's well-used notebook. Exploration only.
 import '@fontsource/caveat/700.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Leaves } from './turn';
 import { TopNav, go, goToRoom, namePage, redirect, useBack, useEscape, useLayers } from './nav';
 import { LEAD_IN, bellMark, plainHunt, LESSON_ROWS, effortFor, missBreaksStay, nominalHz, plainCourse, ringBell, ringFor, ringRows, ropeSlap, rounds, sayBritish, standRow, stayCrack, strikeTimes, type Method, type Strike } from './ringing';
 import { methodsFor, touchFor, type Touch } from './methods';
@@ -125,6 +126,7 @@ export function Notebook({ id = '' }: { id?: string }) {
     void somewhereNew().then((next) => { setLooking(false); if (next && location.hash === here) location.hash = `#/notebook-tower?id=${next}&new=1`; });
   };
   const phone = isPhone();
+  const parent = { to: countyHash(county || 'Staffordshire'), label: county || 'Every county' };
   // "Look to" follows his bells and his tick on a phone or an upright iPad, and sits under the picture on the open book.
   const lookTo = enter
     ? (
@@ -138,8 +140,10 @@ export function Notebook({ id = '' }: { id?: string }) {
   return (
     <div class="nb nt" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
+      {phone && <TopNav parent={parent} />}
+      <Leaves on={phone} class="is-page">
       <section class="nb-left">
-        <TopNav parent={{ to: countyHash(county || 'Staffordshire'), label: county || 'Every county' }} />
+        {!phone && <TopNav parent={parent} />}
         {place.length <= 8
           ? (
             <h1 class="nb-title" tabIndex={-1} aria-label={place}>
@@ -180,6 +184,7 @@ export function Notebook({ id = '' }: { id?: string }) {
         </figure>
         {!phone && lookTo}
       </section>
+      </Leaves>
     </div>
   );
 }
@@ -190,7 +195,7 @@ const ROPES_WIDE = [{n:1,x:20,top:4,s:1},{n:2,x:31.5,top:9,s:.74},{n:3,x:41,top:
 // An upright phone: the same ring, spread across the full width and drawn smaller (see the phone rules in notebook.css).
 const ROPES_PHONE = [{n:1,x:9,top:10,s:1},{n:2,x:25,top:13,s:.8},{n:3,x:41.5,top:14.5,s:.72},{n:4,x:58.5,top:14.5,s:.72},{n:5,x:75,top:13,s:.8},{n:6,x:91,top:10,s:1}];
 export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)').matches;
-const isShort = () => typeof matchMedia !== 'undefined' && matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+export const isShort = () => typeof matchMedia !== 'undefined' && matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
 // Sideways phone: the six ropes spread across the left two thirds, clear of the line board on the right.
 const ROPES_SHORT = [{n:1,x:8,top:13,s:1},{n:2,x:19,top:16,s:.85},{n:3,x:30,top:18,s:.78},{n:4,x:41,top:18,s:.78},{n:5,x:52,top:16,s:.85},{n:6,x:63,top:13,s:1}];
 type Rope = { n: number; x: number; top: number; s: number };
@@ -307,13 +312,32 @@ export function NotebookChamber() {
 }
 
 /** An ivory board hung over the room. It closes by its own button, a tap outside, Escape or Back. */
-const Board = ({ title, wide, close, foot, children }: { title: string; wide?: boolean; close: () => void; foot?: preact.ComponentChildren; children: preact.ComponentChildren }) => {
+const Board = ({ title, wide, close, list, items, open = 0, children }: { title: string; wide?: boolean; close: () => void; list: string; items: preact.JSX.Element[]; open?: number; children?: preact.ComponentChildren }) => {
+  // Where the screen is too small for the whole list, it is cut into pages that turn from the foot of the board.
+  const ref = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState<{ per: number; h: number } | null>(null);
+  const [page, setPage] = useState(0);
+  useLayoutEffect(() => {
+    const e = ref.current;
+    if (cut || !e || e.scrollHeight <= e.clientHeight + 4) return;
+    const top = e.getBoundingClientRect().top, end = e.getBoundingClientRect().bottom + 1;
+    const per = Math.max(1, [...e.children].filter((x) => x.getBoundingClientRect().bottom <= end).length);
+    setCut({ per, h: (e.children[per - 1].getBoundingClientRect().bottom - top) / (e.getBoundingClientRect().height / e.offsetHeight || 1) });
+    setPage(Math.floor(open / per));   // at the one already chosen
+  });
+  useEffect(() => { const f = () => { setCut(null); setPage(0); }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  const pages = cut ? Math.ceil(items.length / cut.per) : 1;
   return (
     <div class="nc-veil" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div class={`nc-pick${wide ? ' is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <h2 class="nc-pick-h" tabIndex={-1}>{title}</h2>
+        <div class={list} ref={ref} style={cut ? { height: cut.h, flex: 'none' } : undefined}>{cut ? items.slice(page * cut.per, (page + 1) * cut.per) : items}</div>
         {children}
-        <div class="nc-pick-foot">{foot}<button type="button" class="nc-pick-i nc-pick-done" data-tap="control" onClick={close}>Close</button></div>
+        <div class="nc-pick-foot">
+          {pages > 1 && <button type="button" class={`nc-pick-i nc-pick-turn${page ? '' : ' is-end'}`} data-tap="control" data-turn="-1" disabled={!page} aria-label="Back a page" onClick={() => setPage(page - 1)}>← Back</button>}
+          <button type="button" class="nc-pick-i nc-pick-done" data-tap="control" onClick={close}>Close</button>
+          {pages > 1 && <button type="button" class={`nc-pick-i nc-pick-turn${page < pages - 1 ? '' : ' is-end'}`} data-tap="control" data-turn="1" disabled={page === pages - 1} aria-label="Turn the page" onClick={() => setPage(page + 1)}>Turn →</button>}
+        </div>
       </div>
     </div>
   );
@@ -323,10 +347,8 @@ const Board = ({ title, wide, close, foot, children }: { title: string; wide?: b
 function MethodBoard({ pieces, piece, calls, choose, close }: { pieces: Piece[]; piece: number; calls: number; choose: (i: number, calls: number) => void; close: () => void }) {
   const p = pieces[piece], plain = !p.method || p.name === 'Plain Hunt';
   return (
-    <Board title="What shall we ring?" close={close}>
-      <div class="nc-pick-list">
-        {pieces.map((x, i) => <button type="button" class={`nc-pick-i${i === piece ? ' is-on' : ''}`} data-tap="control" aria-pressed={i === piece} onClick={() => choose(i, calls)}>{x.name}</button>)}
-      </div>
+    <Board title="What shall we ring?" close={close} list="nc-pick-list" open={piece} items={
+        pieces.map((x, i) => <button key={x.name} type="button" class={`nc-pick-i${i === piece ? ' is-on' : ''}`} data-tap="control" aria-pressed={i === piece} onClick={() => choose(i, calls)}>{x.name}</button>)}>
       <div class="nc-pick-calls" role="radiogroup" aria-label="Calls">
         <span class="nc-pick-sub">Calls</span>
         {CALLS.map((c, i) => <button type="button" class={`nc-pick-i${i === calls ? ' is-on' : ''}`} data-tap="control" role="radio" aria-checked={i === calls} onClick={() => choose(piece, i)}>{c}</button>)}
@@ -339,21 +361,19 @@ function MethodBoard({ pieces, piece, calls, choose, close }: { pieces: Piece[];
 /** How he likes to ring, all in one place, and remembered. */
 function SettingsBoard({ room, change, close }: { room: RoomSettings; change: (v: Partial<RoomSettings>) => void; close: () => void }) {
   const line = (label: string, note: string, on: number, words: string[], set: (i: number) => void) => (
-    <div class="nc-set-row" role="radiogroup" aria-label={label}>
+    <div key={label} class="nc-set-row" role="radiogroup" aria-label={label}>
       <span class="nc-set-l">{label} <small>{note}</small></span>
       <span class="nc-set-o">{words.map((w, i) => <button type="button" class={`nc-pick-i${i === on ? ' is-on' : ''}`} data-tap="control" role="radio" aria-checked={i === on} onClick={() => set(i)}>{w}</button>)}</span>
     </div>
   );
   return (
-    <Board title="Settings" wide close={close}>
-      <div class="nc-set-list">
-        {line('Speed', 'how fast the band rings', room.speed, SPEEDS.map((s) => s.name), (i) => change({ speed: i }))}
-        {line('You ring', 'the sally, the tail end', room.tailOnly ? 1 : 0, ['Both strokes', 'Tail end only'], (i) => change({ tailOnly: i === 1 }))}
-        {line('Pull prompts', 'a glow when to pull', room.prompts ? 0 : 1, ['On', 'Off'], (i) => change({ prompts: i === 0 }))}
-        {line('Follow light', 'marks the bell to follow', room.follow ? 0 : 1, ['On', 'Off'], (i) => change({ follow: i === 0 }))}
-        {line('Practice', 'the stay never breaks', room.practice ? 0 : 1, ['On', 'Off'], (i) => change({ practice: i === 0 }))}
-      </div>
-    </Board>
+    <Board title="Settings" wide close={close} list="nc-set-list" items={[
+      line('Speed', 'how fast the band rings', room.speed, SPEEDS.map((s) => s.name), (i) => change({ speed: i })),
+      line('You ring', 'the sally, the tail end', room.tailOnly ? 1 : 0, ['Both strokes', 'Tail end only'], (i) => change({ tailOnly: i === 1 })),
+      line('Pull prompts', 'a glow when to pull', room.prompts ? 0 : 1, ['On', 'Off'], (i) => change({ prompts: i === 0 })),
+      line('Follow light', 'marks the bell to follow', room.follow ? 0 : 1, ['On', 'Off'], (i) => change({ follow: i === 0 })),
+      line('Practice', 'the stay never breaks', room.practice ? 0 : 1, ['On', 'Off'], (i) => change({ practice: i === 0 })),
+    ]} />
   );
 }
 
@@ -470,7 +490,7 @@ const PLACE = ['Lead', '2nds place', '3rds place', '4ths place', '5ths place', '
 // Horton's ring, set from its tenor as recorded: 8-0-23 in G sharp.
 export const HORTON = ringFor(6, 'G#', '8-0-23');
 /** The ring sounded for a room: Horton's own tenor at Horton, and a general ring elsewhere, lower and longer-humming as the bells grow in number. */
-function ringOf(bells: number, own: boolean): { tenorHz: number; hum: number } {
+export function ringOf(bells: number, own: boolean): { tenorHz: number; hum: number } {
   if (own && bells === 6) return HORTON;
   const note = bells <= 6 ? 'G#' : bells <= 8 ? 'F' : bells <= 10 ? 'D' : 'C';
   return { tenorHz: ringFor(bells, note, '8-0-0').tenorHz, hum: bells <= 6 ? 1 : bells <= 8 ? 1.15 : bells <= 10 ? 1.3 : 1.4 };

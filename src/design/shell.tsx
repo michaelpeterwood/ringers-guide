@@ -3,7 +3,7 @@ import { render } from 'preact';
 import type { JSX } from 'preact';
 import { Notebook, NotebookChamber, NotebookRinging } from './notebook';
 import { NotebookBoards, NotebookRecords } from './notebook-boards';
-import { NotebookChurch, NotebookContents, NotebookChurches, NotebookCounties, NotebookFind, NotebookListen, NotebookRang } from './notebook-pages';
+import { NotebookChurch, NotebookContents, NotebookChurches, NotebookCounties, NotebookFind, NotebookListen, NotebookNear, NotebookRang } from './notebook-pages';
 import { arrive, keepPlace, lastRow, onArrive, restorePlace, watchPlace, type Move } from './nav';
 import { loadPhotos, loadRecords, loadTowers } from './towers';
 import './shell.css';
@@ -18,6 +18,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   '#/notebook-church': () => <NotebookChurch />,
   '#/notebook-chamber': () => <NotebookChamber />,
   '#/notebook-rang': () => <NotebookRang />,
+  '#/notebook-near': () => <NotebookNear />,
   '#/notebook-records': () => <NotebookRecords />,
   '#/notebook-find': () => <NotebookFind />,
   '#/notebook-counties': () => <NotebookCounties />,
@@ -56,6 +57,7 @@ export function startNotebook(app: HTMLElement): void {
   app.setAttribute('role', 'main');
   document.documentElement.classList.add('nb-shell');
   document.documentElement.style.setProperty('--tz', String(textScale()));
+  document.documentElement.classList.toggle('nb-big', textScale() > 1.1);   // the turn buttons use fewer words
   const size = () => {
     if (matchMedia(PHONE).matches) { fit.style.transform = ''; return; }
     const k = Math.min(innerWidth / 1180, innerHeight / 820);
@@ -89,7 +91,6 @@ export function startNotebook(app: HTMLElement): void {
     last.classList.add('nb-gone');
     last.setAttribute('aria-hidden', 'true');
     last.inert = true;
-    last.style.top = `${-scrollY}px`;
     last.querySelector('.nb-go')?.classList.add('is-pull');
     fit.appendChild(last);
     setTimeout(() => last.remove(), 460);
@@ -99,7 +100,9 @@ export function startNotebook(app: HTMLElement): void {
   addEventListener('hashchange', next);
   watchPlace();
   show(arrive());
-  addEventListener('pagehide', () => keepPlace());
+  addEventListener('pagehide', () => keepPlace(true));
+  // The iPad and iPhone nudge the whole page up to clear the keyboard: put it back when the typing is done.
+  document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 50));
   document.addEventListener('touchstart', () => {}, { passive: true });   // lets iOS show the pressed look at once
   // Fetched early, so later pages open with their rows and pictures already there.
   void loadTowers(); void loadRecords(); void loadPhotos();
