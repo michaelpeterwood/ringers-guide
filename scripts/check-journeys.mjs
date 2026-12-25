@@ -58,7 +58,7 @@ const JOURNEYS = {
     await text.waitFor({ timeout: 5000 });
     if (!(await text.textContent()).startsWith('St Edward the Confessor')) throw new Error(`the wrong words: ${await text.textContent()}`);
     // The town's part follows the church's, over the page on an iPad and further down on a phone.
-    const town = me.page.locator('.np-spread:not(.is-ghost) .np-text, .np-text-all, .np-text-start').filter({ hasText: 'market town' });
+    const town = me.page.locator('.np-spread:not(.is-ghost) .np-text, .np-text-all, .np-text-start, .np-text-next').filter({ hasText: 'market town' });
     for (let n = 0; n < 6 && !(await town.count()); n++) { await me.tap('.np-turn.is-next'); await me.page.waitForTimeout(900); }
     me.is(await town.count() > 0, true, "the town's history");
     return 'yes';
