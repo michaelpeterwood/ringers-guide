@@ -103,8 +103,30 @@ export function NotebookListen() {
   const shown = s.playing < 0 ? [] : s.rows.slice(first, first + 10);
   return (
     <Page name="Listen">
-      <section class="nb-left">
+      <section class="nb-left nl-left">
         <TopNav parent={trow ? { to: towerHash(tid), label: trow[1] } : HOME} />
+        <div class="nl-notes">
+          {s.playing < 0
+            ? (
+              <div class="np-about">
+                <p class="np-about-h">Tap a piece to hear the bells.</p>
+                {PIECES.filter((p) => p.about).map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
+              </div>
+            )
+            : (
+              <div class={`np-rows${n > 8 ? ' is-wide' : n > 6 ? ' is-mid' : ''}`} role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
+                <p class="np-now">Now playing</p>
+                <p class="np-rows-h">{PIECES[s.playing].name}</p>
+                {shown.map((r, i) => (
+                  <p class={first + i === s.row ? 'is-now' : first + i < s.row ? 'is-done' : ''}>
+                    {r.map((b, j) => <span class={first + i === s.row && j === s.pos ? 'is-struck' : b === 1 ? 'is-treble' : ''}>{bellMark(b)}</span>)}
+                  </p>
+                ))}
+              </div>
+            )}
+        </div>
+      </section>
+      <section class="nb-right nl-right">
         <h1 class="np-title" tabIndex={-1} ref={titleRef}>Listen</h1>
         <p class="np-sub">{trow ? `${trow[3]} bells.` : 'Six bells. Tenor 8-0-23 in G sharp.'}</p>
         <div class={`np-list${PIECES.length > 4 ? ' is-many' : ''}`}>
@@ -115,26 +137,6 @@ export function NotebookListen() {
             </button>
           ))}
         </div>
-      </section>
-      <section class="nb-right">
-        {s.playing < 0
-          ? (
-            <div class="np-about">
-              <p class="np-about-h">Tap a piece to hear the bells.</p>
-              {PIECES.filter((p) => p.about).map((p) => <p><b>{p.name}:</b> {p.about}</p>)}
-            </div>
-          )
-          : (
-            <div class={`np-rows${n > 8 ? ' is-wide' : n > 6 ? ' is-mid' : ''}`} role="img" aria-label={`${PIECES[s.playing].name}, row by row`}>
-              <p class="np-now">Now playing</p>
-              <p class="np-rows-h">{PIECES[s.playing].name}</p>
-              {shown.map((r, i) => (
-                <p class={first + i === s.row ? 'is-now' : first + i < s.row ? 'is-done' : ''}>
-                  {r.map((b, j) => <span class={first + i === s.row && j === s.pos ? 'is-struck' : b === 1 ? 'is-treble' : ''}>{bellMark(b)}</span>)}
-                </p>
-              ))}
-            </div>
-          )}
         <p class="np-pencil np-foot">{trow ? `A general ring of ${n}, made in code, not this tower's own bells.` : "Sound made in code for now, not Horton's own bells."}</p>
       </section>
     </Page>
