@@ -675,7 +675,7 @@
 .np-text p{margin:0 0 .4em;font-size:31px;line-height:1.3}
 .np-th{font-family:var(--nb-serif);font-style:normal;font-weight:700;font-size:44px;line-height:1.1;margin:.15em 0 .2em}
 .np-th:first-child{margin-top:0}
-.nb .np-tc{display:flex;align-items:center;min-height:48px;margin:0 0 .6em;font-size:24px;line-height:1.15;color:#3f3a35;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.nb .np-tc{display:flex;align-items:center;min-height:56px;margin:0 0 .6em;font-size:24px;line-height:1.15;color:#3f3a35;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .np-text-start{flex:1;min-height:0;overflow:hidden;margin-top:4px}
 .np-text-next{flex:1;min-height:0;overflow:hidden;margin-top:16px}
 /* The photograph under the facts: one height for every church, so the history always has room to start below it. */
