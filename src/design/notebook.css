@@ -678,7 +678,9 @@
   .np-church>.np-photo .nb-plate{width:fit-content;padding:8px}
   .np-church>.np-photo .np-photo-box{height:258px}
   .nb .np-church .np-credit{min-height:56px;margin-top:0;font-size:24px}
-  .np-church>.nb-plate{margin-top:16px;width:360px}
+  /* The empty plate takes the same room as a photograph and its credit, so the words are not cut again when one arrives. */
+  .np-church>.nb-plate{margin:16px 0 56px;width:360px;padding:8px}
+  .np-church>.np-empty div{height:258px;aspect-ratio:auto;box-sizing:border-box;font-size:34px}
 }
 .nb .np-turn{flex:none;height:66px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.4em;font-size:38px;color:#1d1916;background:none;border:0;padding:0 6px;align-self:flex-end;border-bottom:2.5px solid #1d1916}
 .nb .np-turn.is-prev{align-self:flex-start}
