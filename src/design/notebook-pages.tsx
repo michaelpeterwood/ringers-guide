@@ -293,14 +293,12 @@ function ChurchOf() {
     : row ? { place: row[1], dedication: fullDedication(row[2]), bells: row[3], county: row[4] } : null;
   if (!t) return <Page name=""><section class="nb-left"><TopNav parent={COUNTIES} /><p class="np-pencil">Opening…</p></section></Page>;
   return (
-    <ChurchBook id={id} place={t.place} parent={{ to: towerHash(id), label: t.place }} right={<ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />} left={<>
+    <ChurchBook id={id} place={t.place} parent={{ to: towerHash(id), label: t.place }} plate={<ChurchPlate id={id} alt={`${t.dedication}, ${t.place}`} />}>
         <h1 class={`np-title np-title-s${t.place.length > 9 ? ' np-title-xs' : ''}${t.place.length > 14 ? ' np-title-xxs' : ''}`} tabIndex={-1}>{t.place}</h1>
-        {t.dedication && <p class="np-sub np-wrap">{t.dedication}</p>}
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>{t.bells}</dd></div>
         </dl>
-        <div class="np-links"><Entry to={countyHash(t.county)}>{t.county}</Entry></div>
-      </>} />
+    </ChurchBook>
   );
 }
 
@@ -402,9 +400,10 @@ function blocksOf(c: Story | null, t: Story | null, place: string): Block[] | nu
   if (t) add(t, place);
   return out.length ? out : null;
 }
-type Telling = { blocks: Block[] | null; state: 'wait' | 'done' | 'failed'; again: () => void };
+type Telling = { blocks: Block[] | null; state: 'wait' | 'done' | 'failed'; none: boolean; again: () => void };
 function useBlocks(id: string, place: string): Telling {
-  const h = useOnce(loadHistory)?.[id];
+  const all = useOnce(loadHistory);
+  const h = all?.[id];
   const [blocks, setBlocks] = useState<Block[] | null>(() => (h?.every((x) => !x || told.has(x)) ? blocksOf(told.get(h[0]) ?? null, told.get(h[1]) ?? null, place) : null));
   const [state, setState] = useState<Telling['state']>(blocks ? 'done' : 'wait');
   const [tries, setTries] = useState(0);
@@ -415,7 +414,8 @@ function useBlocks(id: string, place: string): Telling {
     void tell(id, h).then(({ found: [c, t], failed }) => { if (live) { const b = blocksOf(c, t, place); setBlocks(b); setState(failed && !b ? 'failed' : 'done'); } });
     return () => { live = false; };
   }, [h, place, tries]);
-  return { blocks, state, again: () => setTries(tries + 1) };
+  // none: nothing has been written about this church or its place, so there is no history to wait for.
+  return { blocks, state, none: !!all && !h?.some(Boolean), again: () => setTries(tries + 1) };
 }
 
 const Blocks = ({ list }: { list: Block[] }) => (
@@ -426,12 +426,15 @@ const Blocks = ({ list }: { list: Block[] }) => (
   </>
 );
 
+type Size = { w: number; h: number };
 /** Fill pages of the given sizes with the blocks, a sentence at a time, measuring in a hidden page of the same style. */
-function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTMLDivElement): Block[][] {
+function paginate(blocks: Block[], sizes: { start: Size; left: Size; right: Size }, probe: HTMLDivElement): Block[][] {
   const pages: Block[][] = [];
   let page: Block[] = [];
-  // Page 0 is the space under the photograph; after it the pages go left, right, left, right.
-  const size = () => (pages.length === 0 ? sizes[0] : sizes[pages.length % 2 === 1 ? 1 : 2]);
+  // Page 0 is the space under the photograph, on the left; after it the pages go right, left, right, left.
+  const size = () => (pages.length === 0 ? sizes.start : pages.length % 2 ? sizes.right : sizes.left);
+  // Where the space under the photograph is too small for a line, it is left empty and the history starts on the right.
+  const mayLeave = () => page.length > 0 || pages.length === 0;
   const fits = (list: Block[]) => {
     const z = size();
     probe.style.width = `${z.w}px`;
@@ -451,7 +454,7 @@ function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTM
     if (b.k !== 'p') {
       // A heading keeps at least the first line of its paragraph with it.
       const keep = b.k === 'h' && blocks[i + 1]?.k === 'p' ? [b, { k: 'p' as const, t: blocks[i + 1].t.split(/\s+/).slice(0, 12).join(' ') }] : [b];
-      if (page.length && !fits([...page, ...keep])) next();
+      if (mayLeave() && !fits([...page, ...keep])) next();
       page.push(b);
       continue;
     }
@@ -464,7 +467,7 @@ function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTM
         const mid = (lo + hi + 1) >> 1;
         if (fits([...page, { k: 'p', t: words.slice(from, from + mid).join(' ') }])) lo = mid; else hi = mid - 1;
       }
-      if (lo === 0 && !page.length) lo = 1; // a page too small for one word still takes one, so nothing is lost
+      if (lo === 0 && !mayLeave()) lo = 1; // a page too small for one word still takes one, so nothing is lost
       if (lo > 0) page.push({ k: 'p', t: words.slice(from, from + lo).join(' ') });
       from += lo;
       if (from < words.length) next();
@@ -475,14 +478,15 @@ function paginate(blocks: Block[], sizes: { w: number; h: number }[], probe: HTM
 }
 
 /**
- * A church page whose history starts under the photograph and carries on over the page: "Turn the page" turns a
- * paper leaf over the spine onto the next two pages. On an upright phone the whole history simply follows the photo.
+ * A church page: its name, the facts, the photograph and the start of the history down the left page, carrying on down
+ * the right. "Turn the page" turns a paper leaf over the spine onto the next two pages. On an upright phone the whole
+ * history simply follows the photo. A church with no history has its photograph, larger, on the right page instead.
  */
 const cutPages = new Map<string, Block[][]>();   // pages already measured, so a church he comes back to opens where he left it
-function ChurchBook({ id, place, parent, left, right }: { id: string; place: string; parent: Parent; left: preact.ComponentChildren; right: preact.ComponentChildren }) {
+function ChurchBook({ id, place, parent, plate, children }: { id: string; place: string; parent: Parent; plate: preact.ComponentChildren; children: preact.ComponentChildren }) {
   document.documentElement.dataset.skin = 'notebook';
   namePage(place);
-  const { blocks, state, again } = useBlocks(id, place);
+  const { blocks, state, none, again } = useBlocks(id, place);
   const phone = isPhone();
   const startRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
@@ -490,7 +494,7 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
   const rightRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Block[][] | null>(() => (!phone && blocks && cutPages.get(id)) || null);
   const [spread, setSpread] = useKept('spread', 0);
-  const [leaf, setLeaf] = useState<{ dir: 1 | -1; list: Block[]; first: boolean; n: number } | null>(null);
+  const [leaf, setLeaf] = useState<{ dir: 1 | -1; list: Block[]; n: number } | null>(null);
   const [, bump] = useState(0);
   useEffect(() => {
     if (phone || !blocks) { setPages(null); return; }
@@ -499,7 +503,7 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
     const run = () => void Promise.all([document.fonts.load('700 31px Caveat'), document.fonts.load('700 44px Caveat')]).then(() => document.fonts.ready).then(() => {
       const s0 = startRef.current, l = leftRef.current, r = rightRef.current, pr = probeRef.current;
       if (!live || !s0 || !l || !r || !pr) return;
-      const pg = paginate(blocks, [{ w: s0.clientWidth, h: s0.clientHeight }, { w: l.clientWidth, h: l.clientHeight }, { w: r.clientWidth, h: r.clientHeight }], pr); cutPages.set(id, pg); setPages(pg);
+      const pg = paginate(blocks, { start: { w: s0.clientWidth, h: s0.clientHeight }, left: { w: l.clientWidth, h: l.clientHeight }, right: { w: r.clientWidth, h: r.clientHeight } }, pr); cutPages.set(id, pg); setPages(pg);
     });
     run();
     const ro = new ResizeObserver(run);
@@ -507,15 +511,15 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
     return () => { live = false; ro.disconnect(); };
   }, [blocks, phone]);
   useEffect(() => { const f = () => bump((n) => n + 1); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
-  const spreads = pages ? 1 + Math.ceil((pages.length - 1) / 2) : 1;
+  const spreads = pages ? Math.max(1, Math.ceil(pages.length / 2)) : 1;
   useEffect(() => { if (pages && spread > spreads - 1) setSpread(spreads - 1); }, [pages]);
-  const pageAt = (s: number, side: 0 | 1) => (pages ? pages[s * 2 - 1 + side] ?? [] : []);
+  const pageAt = (s: number, side: 0 | 1) => pages?.[s * 2 + side] ?? [];
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const turn = (dir: 1 | -1) => {
     const from = spread;
-    const list = dir === 1 ? (from === 0 ? pages?.[0] ?? [] : pageAt(from, 1)) : pageAt(from, 0);
+    const list = pageAt(from, dir === 1 ? 1 : 0);
     setSpread(from + dir);
-    if (!still) setLeaf({ dir, list, first: from === 0, n: Date.now() });
+    if (!still) setLeaf({ dir, list, n: Date.now() });
   };
   const turnBtn = (dir: 1 | -1) => (
     <button type="button" class={`np-turn ${dir === 1 ? 'is-next' : 'is-prev'}`} data-tap="control" onClick={() => turn(dir)}>
@@ -525,20 +529,24 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
   return (
     <div class="nb np" style={`background-image:url(${B}paper.jpg)`}>
       <Defs />
-      <section class="nb-left"><TopNav parent={parent} />{left}</section>
+      <section class="nb-left np-flow np-church">
+        <TopNav parent={parent} />
+        {children}
+        {!none && plate}
+        {blocks && !phone && <div class="np-text np-text-start" ref={startRef}>{pages && <Blocks list={pages[0]} />}</div>}
+      </section>
       <section class="nb-right np-flow">
-        {right}
+        {none && plate}
         {blocks && (phone
           ? <div class="np-text np-text-all"><Blocks list={blocks} /></div>
-          : <div class="np-text np-text-start" ref={startRef}>{pages && <Blocks list={pages[0]} />}</div>)}
+          : <div class="np-text np-text-next"><Blocks list={pageAt(0, 1)} /></div>)}
         {state === 'failed' && (
           <div class="np-untold" role="status">
             <p>The history of {place} could not be fetched just now.</p>
             <button type="button" class="np-turn is-prev" data-tap="control" onClick={again}>Try again</button>
           </div>
         )}
-        {/* The button's room is always kept, so the space under the photo never changes size as pages come and go. */}
-        {!phone && blocks && (pages && pages.length > 1 && spread === 0 ? turnBtn(1) : <span class="np-turn-gap" />)}
+        {!phone && blocks && (spreads > 1 && spread === 0 ? turnBtn(1) : <span class="np-turn-gap" />)}
       </section>
       {/* The spread used to measure page sizes, and the hidden page used to measure text. */}
       <div class="np-spread is-ghost" aria-hidden="true">
@@ -561,7 +569,7 @@ function ChurchBook({ id, place, parent, left, right }: { id: string; place: str
       )}
       {leaf && (
         <div key={leaf.n} class={`np-leaf ${leaf.dir === 1 ? 'is-fwd' : 'is-back'}`} style={`background-image:url(${B}paper.jpg)`} onAnimationEnd={() => setLeaf(null)} aria-hidden="true">
-          <div class={`np-text${leaf.first ? ' np-leaf-first' : ''}`}><Blocks list={leaf.list} /></div>
+          <div class="np-text"><Blocks list={leaf.list} /></div>
         </div>
       )}
     </div>
@@ -572,17 +580,14 @@ export function NotebookChurch() {
   const other = hashQuery('id');
   if (other && other !== HORTON_ID) return <ChurchOf key={other} />;
   return (
-    <ChurchBook id={HORTON_ID} place="Horton" parent={HOME} right={<ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />} left={<>
+    <ChurchBook id={HORTON_ID} place="Horton" parent={HOME} plate={<ChurchPlate id={HORTON_ID} alt="St Michael and All Angels, Horton" />}>
         <h1 class="np-title np-title-s" tabIndex={-1}>The church</h1>
-        <p class="np-sub">St Michael and All Angels</p>
-        <p class="np-sub">Horton, Staffordshire</p>
         <dl class="nb-facts">
           <div><dt>Bells</dt><dd>6</dd></div>
           <div><dt>Tenor</dt><dd>8-0-23</dd></div>
           <div><dt>Note</dt><dd>G sharp</dd></div>
         </dl>
-        <div class="np-links"><Entry to={countyHash('Staffordshire')}>Staffordshire</Entry></div>
-      </>} />
+    </ChurchBook>
   );
 }
 
